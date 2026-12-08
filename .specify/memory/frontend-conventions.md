@@ -1,0 +1,69 @@
+# Convenciones de trabajo frontend
+
+> Memoria operativa. Aplica a toda implementación de CRAMERFRONT. Complementa la constitución; no la sustituye.
+
+## 1. Breadcrumbs obligatorios [IMPORTANTE]
+
+Toda vista interna debe tener breadcrumbs y un único contexto de navegación comprensible.
+
+- Se construyen en un solo lugar (`useBreadcrumbs`) y se renderizan con el componente reutilizable `Breadcrumbs` mediante `props`.
+- La fuente de verdad es la **jerarquía real del sistema**, no los segmentos crudos de la URL ni el nombre de la tabla.
+- Orden: `Inicio` → ancestros → contexto actual.
+- El **último ítem representa la vista actual y no es un enlace**. Los ítems intermedios sí son navegables.
+- No duplicar etiquetas consecutivas (`Institución / Institución`) ni agregar niveles que no tienen vista propia.
+- No mostrar IDs ni slugs técnicos: usar nombres legibles de nivel, grado, curso, estudiante, etc.
+- Las rutas de detalle y los procesos usan breadcrumbs de entidad (`Estudiante / Matrícula 2026`), no solo el árbol del menú.
+- Los parámetros de contexto (`nivel`, `grado`, `periodo`, `tab`, …) alimentan el breadcrumb y los enlaces de retorno.
+- Cada ítem intermedio debe llevar a una vista real y distinta. Si al hacer clic no cambia nada, el ítem está mal definido.
+
+## 2. Trabajo estructurado [IMPORTANTE]
+
+Antes de programar, dejar explícito y mínimo:
+
+1. **Objetivo** de la tarea y usuario que la ejecuta.
+2. **Contexto** que se hereda (año, periodo, grupo, dependiente, rol activo).
+3. **Datos** reales y relaciones verificadas, sin inventar campos ni endpoints.
+4. **Reglas e invariantes** de negocio.
+5. **Estados**: vacío, carga, error, incompleto, sin permiso, éxito.
+6. **Acciones** y permisos por acción y alcance.
+7. **Archivos** que se tocarán y contrato afectado.
+8. **Criterio de aceptación** verificable.
+
+Reglas:
+
+- Una tarea o slice por vez; no mezclar dominios.
+- SDD: `spec → plan → tasks → implement → verify`.
+- Las specs de pantalla/UX siguen `.specify/memory/ux-spec-protocol.md`.
+- Si falta una decisión marcada `[DECISIÓN]`, detenerse y preguntar.
+- No tocar backend sin autorización explícita del usuario.
+- Verificar con `npx tsc -b`, `npm run lint` y `npm run build`; en backend, con su suite de pruebas cuando se haya autorizado.
+
+## 3. Reutilizar y escribir menos código [IMPORTANTE]
+
+- Usar primero los componentes de `src/components/ui` (`Button`, `Input`, `Select`, `Checkbox`, `Badge`, `Modal`, `DataTable`, `Pagination`, `PageHeader`, `Breadcrumbs`, `EmptyState`, `Spinner`).
+- Si falta un control, crearlo genérico en `components/ui`, no duplicarlo dentro de una feature.
+- No copiar y pegar formularios, tablas, tabs, filtros ni lógica de estados.
+- Una sola fuente de verdad por concepto: derivar en vez de duplicar estado; reutilizar tipos, presets, utilidades y catálogos.
+- Configuración para catálogos simples; página propia solo cuando exista un proceso real.
+- Lógica de negocio fuera de los componentes atómicos.
+- Abstraer solo cuando haya repetición real; evitar wrappers que únicamente pasan props.
+- Reducir código eliminando duplicación y texto redundante, no ocultando lógica.
+- Cada palabra visible debe cumplir una función: títulos solos cuando el subtítulo no aporta.
+
+## 4. Diseño y mínimo privilegio
+
+- Respetar el diseño monochrome y los tokens del proyecto; la fase de spec no describe colores ni medidas.
+- Geometría rectilínea y compacta; sin píldoras, sombras decorativas ni tarjetas anidadas pesadas.
+- Una acción primaria por contexto; destructivas separadas.
+- Toda decisión de acceso se valida en backend por capacidad y alcance; ocultar un botón no es seguridad.
+- No exponer en el sidebar catálogos o herramientas secundarias si pertenecen a un módulo: integrarlos dentro del proceso.
+
+## 5. Checklist antes de entregar
+
+- [ ] ¿Existe breadcrumb y refleja la jerarquía real sin duplicados?
+- [ ] ¿El último ítem es la vista actual y los anteriores navegan a lugares distintos?
+- [ ] ¿Se heredó contexto en vez de pedirlo otra vez?
+- [ ] ¿Se reutilizaron componentes y utilidades existentes?
+- [ ] ¿Se eliminó código y texto redundante en vez de agregar capas?
+- [ ] ¿Los estados y permisos están contemplados?
+- [ ] ¿Las verificaciones del proyecto pasan?

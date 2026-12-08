@@ -1,0 +1,102 @@
+import type { SelectOption } from '@/components/ui/Select'
+
+export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox'
+
+export interface FieldConfig {
+  name: string
+  label: string
+  type: FieldType
+  required?: boolean
+  maxLength?: number
+  min?: number
+  max?: number
+  placeholder?: string
+  /** Opciones estáticas para type='select' */
+  options?: SelectOption[]
+  /** Clave en CrudConfig.selectSources para cargar opciones de otro recurso (FK) */
+  source?: string
+  /** Valor al crear un registro nuevo */
+  defaultValue?: string | number | boolean
+  /** Ocultar en el formulario (solo visible en tabla/detalle) */
+  hideInForm?: boolean
+  /** No se envía al backend; existe solo como control del formulario. */
+  virtual?: boolean
+  /** Filtra las opciones de un select según el valor de otro campo del formulario. */
+  filterBy?: { field: string; formField: string }
+}
+
+export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation'
+
+export interface ColumnConfig {
+  key: string
+  label: string
+  kind?: ColumnKind
+  /** Para kind='relation': ruta anidada, ej. 'usuario.email' */
+  path?: string
+  /** Une varios campos/rutas con espacio, ej. ['nombres', 'apellidos'] */
+  parts?: string[]
+  /** Etiquetas para boolean: [valorFalse, valorTrue] */
+  booleanLabels?: [string, string]
+  /** Badge sólido cuando el boolean es false (por defecto: cuando es true) */
+  solidWhenFalse?: boolean
+}
+
+export interface SelectSource {
+  resource: string
+  /** Campo(s) para armar la etiqueta; admite rutas anidadas como 'nivel.nombre' */
+  labelField: string | string[]
+  /** Campo por el que ordenar la lista de opciones (default 'id') */
+  sort?: string
+  /** Filtros del listado del recurso, ej. [{ field: 'rol_id', value: 7 }] */
+  fields?: Array<{ field: string; value: string | number | boolean }>
+}
+
+export interface FilterConfig {
+  field: string
+  label: string
+  options: SelectOption[]
+  /** Valor seleccionado por defecto (debe coincidir con el value de una opción). */
+  defaultValue?: string
+}
+
+export interface CrudConfig {
+  /** Prefijo del recurso en la API, ej. 'anio-lectivo' */
+  resource: string
+  /** Ruta del menú, ej. '/anio-lectivo' */
+  ruta: string
+  title: string
+  /** Nombre en singular para diálogos ("Nuevo periodo"), por defecto title */
+  singular?: string
+  description?: string
+  queryKey: string
+  initialSort?: string
+  initialDirection?: 'asc' | 'desc'
+  perPage?: number
+  /** Campo whitelist del backend para la búsqueda de texto */
+  searchField?: string
+  searchPlaceholder?: string
+  columns: ColumnConfig[]
+  fields: FieldConfig[]
+  filters?: FilterConfig[]
+  selectSources?: Record<string, SelectSource>
+  /** Valores fijos: filtran el listado, se ocultan del formulario y se envían siempre. */
+  fixedFields?: Record<string, string | number | boolean>
+  /** Filtrado en cliente sobre las filas ya cargadas (post-paginación del servidor). */
+  rowFilter?: (row: Record<string, unknown>) => boolean
+  /** Se ejecuta tras crear un registro (para crear registros derivados). */
+  onCreated?: (record: Record<string, unknown>) => void | Promise<void>
+  /** Transforma el payload antes de enviarlo al backend. */
+  beforeSubmit?: (payload: Record<string, unknown>) => Record<string, unknown>
+}
+
+/** Lee un valor anidado tipo 'usuario.email' de un registro. */
+export function getNestedValue(record: Record<string, unknown>, path: string): unknown {
+  let current: unknown = record
+  for (const segment of path.split('.')) {
+    if (current === null || current === undefined || typeof current !== 'object') return undefined
+    const source = current as Record<string, unknown>
+    const snake = segment.replace(/[A-Z]/g, (match) => `_${match.toLowerCase()}`)
+    current = source[segment] ?? source[snake]
+  }
+  return current
+}

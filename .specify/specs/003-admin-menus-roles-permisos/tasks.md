@@ -1,0 +1,22 @@
+# Tasks 003 — Administración de Menús, Roles y Permisos
+
+- [x] Migración `roles.area` y `menus.es_tecnico` + semilla.
+- [x] Modelos `Rol` y `Menu` con nuevos campos.
+- [x] `MenuService::syncRole`.
+- [x] `MenuService::cloneRole`.
+- [x] `MenuService::batchApply`.
+- [x] Endpoints y validaciones en `MenuController`.
+- [x] Rutas protegidas por permiso de menú.
+- [x] `area` en store/update de roles.
+- [x] Limpieza de `menu_rol` al eliminar rol.
+- [x] Tipos y métodos en `features/roles/api.ts`.
+- [x] Utilidades `features/roles/access.ts`.
+- [x] `MenuMatrixPage` como tabla única Menús × Roles.
+- [x] Pestañas de módulos y submenús en la misma tabla.
+- [x] Celdas compactas (`—`, `Ver`, `Edit`, `Total`, `Parcial`) con popover de presets y checks.
+- [x] Acción en lote desde fila padre.
+- [x] Filtro de Área y columnas/cabecera fijas.
+- [x] Barra superior única con `Guardar cambios` habilitado solo con cambios.
+- [x] Endpoint `bulk-sync` para guardar en una sola petición.
+- [x] Verificación `tsc`, `lint`, `build`.
+- [x] Pruebas curl de endpoints nuevos y limpieza.

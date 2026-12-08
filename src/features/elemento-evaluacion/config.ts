@@ -1,0 +1,52 @@
+import type { CrudConfig } from '@/features/crud/types'
+
+export const elementoEvaluacionConfig: CrudConfig = {
+  resource: 'elemento-evaluacion',
+  ruta: '/elemento-evaluacion',
+  title: 'Elementos de Evaluación',
+  singular: 'elemento de evaluación',
+  description: 'Elementos evaluables de la programación.',
+  queryKey: 'elemento-evaluacion',
+  searchField: 'nombre',
+  searchPlaceholder: 'Buscar por nombre…',
+  columns: [
+    { key: 'nombre', label: 'Nombre' },
+    { key: 'tipo_evaluacion', label: 'Tipo' },
+    { key: 'fecha', label: 'Fecha', kind: 'date' },
+    { key: 'nota_maxima', label: 'Nota máx.' },
+    { key: 'estado', label: 'Estado' },
+    { key: 'programacion_competencia_id', label: 'Programación' },
+    { key: 'capacidad_id', label: 'Capacidad' },
+    { key: 'desempeno_id', label: 'Desempeño' },
+    { key: 'instrumento_id', label: 'Instrumento' },
+  ],
+  fields: [
+    {
+      name: 'programacion_competencia_id',
+      label: 'Programación de competencia',
+      type: 'select',
+      required: true,
+      source: 'programaciones',
+    },
+    { name: 'capacidad_id', label: 'Capacidad', type: 'select', source: 'capacidades' },
+    { name: 'desempeno_id', label: 'Desempeño', type: 'select', source: 'desempenos' },
+    { name: 'instrumento_id', label: 'Instrumento', type: 'select', source: 'instrumentos' },
+    { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 200 },
+    {
+      name: 'tipo_evaluacion',
+      label: 'Tipo de evaluación',
+      type: 'text',
+      maxLength: 30,
+      placeholder: 'ej. diagnóstico',
+    },
+    { name: 'fecha', label: 'Fecha', type: 'date' },
+    { name: 'nota_maxima', label: 'Nota máxima', type: 'number' },
+    { name: 'estado', label: 'Estado', type: 'text', maxLength: 20, placeholder: 'ej. planificado' },
+  ],
+  selectSources: {
+    programaciones: { resource: 'programacion-competencia', labelField: 'id' },
+    capacidades: { resource: 'capacidad', labelField: 'nombre' },
+    desempenos: { resource: 'desempeno', labelField: 'nombre' },
+    instrumentos: { resource: 'instrumento-evaluacion', labelField: 'nombre' },
+  },
+}

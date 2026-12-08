@@ -1,0 +1,73 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { Navigate, Outlet } from 'react-router-dom'
+import { Spinner } from '@/components/ui/Spinner'
+import { ChangePasswordGate } from '@/features/auth/ChangePasswordGate'
+import { fetchMe } from '@/features/auth/api'
+import { useAuthStore } from '@/stores/auth'
+
+function CenteredStatus({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-white">{children}</div>
+  )
+}
+
+export function RequireAuth() {
+  const token = useAuthStore((state) => state.token)
+  const usuario = useAuthStore((state) => state.usuario)
+  const setSession = useAuthStore((state) => state.setSession)
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['me'],
+    queryFn: fetchMe,
+    enabled: Boolean(token) && !usuario,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  useEffect(() => {
+    if (data) setSession(data)
+  }, [data, setSession])
+
+  if (!token) return <Navigate to="/login" replace />
+
+  if (isLoading) {
+    return (
+      <CenteredStatus>
+        <Spinner />
+      </CenteredStatus>
+    )
+  }
+
+  if (isError) {
+    return (
+      <CenteredStatus>
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-sm text-zinc-500">No se pudo cargar la sesión.</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-none bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700"
+          >
+            Reintentar
+          </button>
+        </div>
+      </CenteredStatus>
+    )
+  }
+
+  if (!usuario) {
+    return (
+      <CenteredStatus>
+        <Spinner />
+      </CenteredStatus>
+    )
+  }
+
+  if (usuario.must_change_password) {
+    return <ChangePasswordGate />
+  }
+
+  return <Outlet />
+}

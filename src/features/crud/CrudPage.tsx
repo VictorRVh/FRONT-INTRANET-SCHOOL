@@ -1,0 +1,219 @@
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Eye, Pencil, Plus, Trash } from '@phosphor-icons/react'
+import { ActionButton } from '@/components/ui/ActionButton'
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DataTable } from '@/components/ui/DataTable'
+import type { DataTableColumn } from '@/components/ui/DataTable'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
+import { Select } from '@/components/ui/Select'
+import { DebouncedSearch } from '@/features/shared/DebouncedSearch'
+import { ListError } from '@/features/shared/ListError'
+import { useList } from '@/features/shared/useList'
+import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
+import { deleteOne, fetchList } from '../shared/api'
+import { CellValue } from './CellValue'
+import { CrudDetailModal } from './CrudDetailModal'
+import { CrudFormModal } from './CrudFormModal'
+import type { CrudConfig } from './types'
+
+interface CrudPageProps {
+  config: CrudConfig
+  rowAction?: (row: Record<string, unknown>) => ReactNode
+  /** Elementos extras junto al botón "Nuevo" en el encabezado. */
+  headerExtra?: ReactNode
+}
+
+export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
+  const perms = useMenuPermissions(config.ruta)
+  const queryClient = useQueryClient()
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
+  const [detailId, setDetailId] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<Record<string, unknown> | null>(null)
+  const initialFields = (config.filters ?? [])
+    .filter((filter) => filter.defaultValue)
+    .map((filter) => ({ field: filter.field, value: filter.defaultValue as string }))
+
+  const [filterValues, setFilterValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (config.filters ?? [])
+        .filter((filter) => filter.defaultValue)
+        .map((filter) => [filter.field, filter.defaultValue as string]),
+    ),
+  )
+
+  const list = useList<Record<string, unknown>>({
+    queryKey: config.queryKey,
+    fetcher: (query) =>
+      fetchList<Record<string, unknown>>(config.resource, {
+        ...query,
+        fields: [
+          ...Object.entries(config.fixedFields ?? {}).map(([field, value]) => ({ field, value })),
+          ...query.fields,
+        ],
+      }),
+    initialSort: config.initialSort,
+    initialDirection: config.initialDirection,
+    perPage: config.perPage,
+    initialFields,
+  })
+
+  const removeMutation = useMutation({
+    mutationFn: (id: number) => deleteOne(config.resource, id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [config.queryKey] })
+      setDeleting(null)
+    },
+  })
+
+  const rows = config.rowFilter ? list.rows.filter(config.rowFilter) : list.rows
+
+  const columns: DataTableColumn<Record<string, unknown>>[] = config.columns.map((column) => ({
+    key: column.key,
+    label: column.label,
+    render: (row) => <CellValue column={column} record={row} />,
+  }))
+
+  const firstColumn = config.columns[0]
+  if (firstColumn) {
+    const original = columns[0].render
+    columns[0].render = (row) => (
+      <span className="font-medium text-zinc-900">{original?.(row)}</span>
+    )
+  }
+
+  function labelOf(row: Record<string, unknown>): string {
+    if (!firstColumn) return 'este registro'
+    if (firstColumn.parts) {
+      const joined = firstColumn.parts
+        .map((part) => {
+          const value = part.split('.').reduce<unknown>((acc, key) => {
+            if (acc && typeof acc === 'object') return (acc as Record<string, unknown>)[key]
+            return undefined
+          }, row)
+          return value == null ? '' : String(value)
+        })
+        .filter(Boolean)
+        .join(' ')
+      if (joined) return joined
+    }
+    const raw = firstColumn.path
+      ? firstColumn.path.split('.').reduce<unknown>((acc, key) => {
+          if (acc && typeof acc === 'object') return (acc as Record<string, unknown>)[key]
+          return undefined
+        }, row)
+      : row[firstColumn.key]
+    return String(raw ?? `#${row.id}`)
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title={config.title}
+        action={
+          perms?.crear && (
+            <Button
+              onClick={() => {
+                setEditing(null)
+                setFormOpen(true)
+              }}
+            >
+              <Plus size={16} weight="bold" />
+              Nuevo
+            </Button>
+          )
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        {headerExtra}
+        {config.searchField && (
+          <DebouncedSearch
+            placeholder={config.searchPlaceholder ?? 'Buscar…'}
+            onSearch={(value) => list.updateFilter(config.searchField as string, value || null)}
+          />
+        )}
+        {config.filters?.map((filter) => (
+          <Select
+            key={filter.field}
+            label={filter.label}
+            labelHidden
+            options={filter.options}
+            value={filterValues[filter.field] ?? ''}
+            onChange={(event) => {
+              const value = event.target.value
+              setFilterValues((prev) => ({ ...prev, [filter.field]: value }))
+              list.updateFilter(filter.field, value || null)
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-black/5 bg-white">
+        {list.error ? (
+          <ListError error={list.error} onRetry={() => void list.refetch()} />
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              rows={rows}
+              rowKey={(row) => String(row.id)}
+              loading={list.isLoading}
+              emptyTitle={`Sin ${config.title.toLowerCase()}`}
+              rowActions={(row) => (
+                <>
+                  {rowAction?.(row)}
+                  <ActionButton label="Ver detalle" onClick={() => setDetailId(Number(row.id))}>
+                    <Eye size={17} />
+                  </ActionButton>
+                  {perms?.editar && (
+                    <ActionButton
+                      label="Editar"
+                      onClick={() => {
+                        setEditing(row)
+                        setFormOpen(true)
+                      }}
+                    >
+                      <Pencil size={17} />
+                    </ActionButton>
+                  )}
+                  {perms?.eliminar && (
+                    <ActionButton label="Eliminar" onClick={() => setDeleting(row)}>
+                      <Trash size={17} />
+                    </ActionButton>
+                  )}
+                </>
+              )}
+            />
+            {list.pagination && (
+              <Pagination pagination={list.pagination} onPageChange={list.setPage} loading={list.isFetching} />
+            )}
+          </>
+        )}
+      </div>
+
+      {formOpen && <CrudFormModal config={config} record={editing} onClose={() => setFormOpen(false)} />}
+      <CrudDetailModal config={config} recordId={detailId} onClose={() => setDetailId(null)} />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Eliminar — ${config.singular ?? config.title}`}
+        message={`¿Seguro que quieres eliminar "${deleting ? labelOf(deleting) : ''}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        loading={removeMutation.isPending}
+        error={removeMutation.error}
+        onConfirm={() => {
+          if (deleting) removeMutation.mutate(Number(deleting.id))
+        }}
+        onCancel={() => {
+          removeMutation.reset()
+          setDeleting(null)
+        }}
+      />
+    </div>
+  )
+}
