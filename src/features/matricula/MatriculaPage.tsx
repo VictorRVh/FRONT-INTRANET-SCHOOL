@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowsLeftRight, Clock } from '@phosphor-icons/react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { ActionButton } from '@/components/ui/ActionButton'
@@ -62,16 +63,63 @@ export function MatriculaPage() {
     setBuscaError('')
   }
 
-  const config = useMemo(
-    () =>
-      estudiante
-        ? {
-            ...matriculaConfig,
-            fixedFields: { estudiante_id: estudiante.id },
-          }
-        : matriculaConfig,
-    [estudiante],
-  )
+  const filtrosQuery = useQuery({
+    queryKey: ['matricula', 'filtros'],
+    queryFn: async () => {
+      const [niveles, grados] = await Promise.all([
+        fetchList<{ id: number; nombre: string }>('nivel', {
+          perPage: 100,
+          page: 1,
+          sort: 'orden',
+          direction: 'asc',
+          fields: [],
+        }),
+        fetchList<{ id: number; nombre: string }>('grado-area', {
+          perPage: 100,
+          page: 1,
+          sort: 'orden',
+          direction: 'asc',
+          fields: [],
+        }),
+      ])
+      return { niveles: niveles.data, grados: grados.data }
+    },
+    enabled: ver,
+  })
+
+  const config = useMemo(() => {
+    const filtros = [
+      {
+        field: 'nivel_id',
+        label: 'Nivel',
+        options: [
+          { value: '', label: 'Todos los niveles' },
+          ...(filtrosQuery.data?.niveles ?? []).map((nivel) => ({
+            value: String(nivel.id),
+            label: nivel.nombre,
+          })),
+        ],
+      },
+      {
+        field: 'grado_id',
+        label: 'Grado',
+        options: [
+          { value: '', label: 'Todos los grados' },
+          ...(filtrosQuery.data?.grados ?? []).map((grado) => ({
+            value: String(grado.id),
+            label: grado.nombre,
+          })),
+        ],
+      },
+    ]
+    return estudiante
+      ? {
+          ...matriculaConfig,
+          fixedFields: { estudiante_id: estudiante.id },
+          filters: filtros,
+        }
+      : { ...matriculaConfig, filters: filtros }
+  }, [estudiante, filtrosQuery.data])
 
   if (!ver) return <ForbiddenPage />
 
@@ -82,11 +130,12 @@ export function MatriculaPage() {
           <Input
             label="DNI del estudiante"
             value={dni}
-            onChange={(event) => setDni(event.target.value)}
+            onChange={(event) => setDni(event.target.value.replace(/\D/g, '').slice(0, 12))}
             onKeyDown={(event) => {
               if (event.key === 'Enter') void buscar()
             }}
             placeholder="73456789"
+            inputMode="numeric"
             maxLength={12}
           />
         </div>
@@ -128,6 +177,11 @@ export function MatriculaPage() {
       <CrudPage
         key={estudiante?.id ?? 'todos'}
         config={config}
+        headerExtra={
+          <span className="text-xs text-zinc-500">
+            Cambio de aula o colegio: botón Trasladar en cada fila.
+          </span>
+        }
         rowAction={(fila) => (
           <>
             <ActionButton

@@ -3,11 +3,13 @@ import type { CrudConfig } from '@/features/crud/types'
 export const periodoConfig: CrudConfig = {
   resource: 'periodo',
   ruta: '/periodo',
-  title: 'Bimestres',
-  singular: 'bimestre',
+  title: 'Periodos',
+  singular: 'periodo',
   queryKey: 'periodo',
   searchField: 'nombre',
   searchPlaceholder: 'Buscar por nombre…',
+  /** El alta de periodos solo existe al crear el año lectivo (los genera solo). */
+  hideCreate: true,
   columns: [
     { key: 'nombre', label: 'Nombre' },
     { key: 'fecha_inicio', label: 'Inicio', kind: 'date' },
@@ -21,6 +23,7 @@ export const periodoConfig: CrudConfig = {
       type: 'select',
       required: true,
       source: 'anios',
+      hideInForm: true,
     },
     { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 100 },
     { name: 'fecha_inicio', label: 'Fecha de inicio', type: 'date', required: true },

@@ -5,19 +5,34 @@ const ANIOS = [ANIO_ACTUAL - 1, ANIO_ACTUAL, ANIO_ACTUAL + 1, ANIO_ACTUAL + 2, A
 
 const ORDINALES = ['1er', '2do', '3er', '4to', '5to', '6to']
 
-/** Periodos al año según la duración de cada uno. */
-const CANTIDADES: Record<string, number> = {
-  bimestre: 6,
-  trimestre: 4,
-  cuatrimestre: 3,
-  semestre: 2,
+/** Meses que dura cada periodo según la periodización. */
+const DURACION_MESES: Record<string, number> = {
+  bimestre: 2,
+  trimestre: 3,
+  cuatrimestre: 4,
+  semestre: 6,
 }
 
 const ETIQUETAS: Record<string, string> = {
-  bimestre: 'Bimestre (2 meses · 6 al año)',
-  trimestre: 'Trimestre (3 meses · 4 al año)',
-  cuatrimestre: 'Cuatrimestre (4 meses · 3 al año)',
-  semestre: 'Semestre (6 meses · 2 al año)',
+  bimestre: 'Bimestre (2 meses)',
+  trimestre: 'Trimestre (3 meses)',
+  cuatrimestre: 'Cuatrimestre (4 meses)',
+  semestre: 'Semestre (6 meses)',
+}
+
+/** Meses naturales que abarca el rango (inicio y fin incluidos). */
+function mesesRango(inicio: string, fin: string): number {
+  const start = new Date(`${inicio.slice(0, 10)}T00:00:00`)
+  const end = new Date(`${fin.slice(0, 10)}T00:00:00`)
+  const meses =
+    (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1
+  return Math.max(1, meses)
+}
+
+/** Cantidad de periodos: el rango real del año dividido entre la duración elegida. */
+function cantidadPeriodos(tipo: string, inicio: string, fin: string): number {
+  const duracion = DURACION_MESES[tipo] ?? 3
+  return Math.max(1, Math.ceil(mesesRango(inicio, fin) / duracion))
 }
 
 function iso(date: Date): string {
@@ -54,6 +69,7 @@ export const anioLectivoConfig: CrudConfig = {
   columns: [
     { key: 'nombre', label: 'Año' },
     { key: 'tipo_periodo', label: 'Periodización' },
+    { key: 'periodos_count', label: 'Periodos' },
     { key: 'fecha_inicio', label: 'Inicio', kind: 'date' },
     { key: 'fecha_fin', label: 'Fin', kind: 'date' },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
@@ -78,21 +94,21 @@ export const anioLectivoConfig: CrudConfig = {
     { name: 'fecha_fin', label: 'Fecha de fin', type: 'date', required: true },
     { name: 'activo', label: 'Activo', type: 'checkbox', defaultValue: true },
   ],
-  /** Al crear el año, genera automáticamente sus periodos según la duración elegida. */
+  /** Al crear el año, genera automáticamente sus periodos dividiendo el rango real. */
   onCreated: async (record) => {
     const tipo = String(record.tipo_periodo ?? 'trimestre')
-    const cantidad = CANTIDADES[tipo] ?? 4
     const singular = tipo.charAt(0).toUpperCase() + tipo.slice(1)
     const inicio = String(record.fecha_inicio ?? '')
     const fin = String(record.fecha_fin ?? '')
     if (!inicio || !fin) return
 
-    const partes = dividirRango(inicio, fin, cantidad)
+    const partes = dividirRango(inicio, fin, cantidadPeriodos(tipo, inicio, fin))
     const { storeOne } = await import('@/features/shared/api')
     for (let index = 0; index < partes.length; index++) {
       await storeOne('periodo', {
         anio_lectivo_id: record.id,
-        nombre: `${ORDINALES[index]} ${singular}`,        ...partes[index],
+        nombre: `${ORDINALES[index] ?? String(index + 1)} ${singular}`,
+        ...partes[index],
         activo: true,
       })
     }

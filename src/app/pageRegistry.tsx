@@ -43,6 +43,7 @@ import { pagoConfig } from '@/features/pago/config'
 import { periodoConfig } from '@/features/periodo/config'
 import { PermisosPage } from '@/features/permisos/PermisosPage'
 import { PreinscripcionPage } from '@/features/preinscripcion/PreinscripcionPage'
+import { PreinscripcionMiaPage } from '@/features/preinscripcion/PreinscripcionMiaPage'
 import { programacionCompetenciaConfig } from '@/features/programacion-competencia/config'
 import { recursoConfig } from '@/features/recurso/config'
 import { MenuMatrixPage } from '@/features/roles/MenuMatrixPage'
@@ -119,5 +120,6 @@ export const PAGE_REGISTRY: Record<string, ComponentType> = {
   '/notificacion': NotificacionesPage,
   '/matricula': MatriculaPage,
   '/preinscripcion': PreinscripcionPage,
+  '/preinscripcion-mia': PreinscripcionMiaPage,
   ...crudPages,
 }

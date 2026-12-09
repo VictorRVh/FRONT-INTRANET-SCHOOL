@@ -49,6 +49,11 @@ Reglas:
 - Abstraer solo cuando haya repetición real; evitar wrappers que únicamente pasan props.
 - Reducir código eliminando duplicación y texto redundante, no ocultando lógica.
 - Cada palabra visible debe cumplir una función: títulos solos cuando el subtítulo no aporta.
+- **Textos de UI: al grano, sin relleno** [CLAVE]. Prohibido:
+  - Frases explicativas obvias o redundantes tipo "Revisa el voucher, acepta… o rechaza…" (los botones ya lo dicen) o subtítulos que repiten el título.
+  - Tono condescendiente o de manual hacia el usuario ("guardar en lugar seguro", "entregue en lugar seguro", "para que no se le olvide").
+  - Emojis ni símbolos Unicode como iconos (🔑, ⇄, 🕐…): usar solo la iconografía del sistema (Phosphor a través de los componentes/`menuIcon`).
+  - Textos de relleno generados "por si acaso": si no tiene función concreta, se elimina.
 
 ## 4. Diseño y mínimo privilegio
 

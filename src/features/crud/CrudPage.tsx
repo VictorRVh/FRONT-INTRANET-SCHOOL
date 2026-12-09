@@ -115,7 +115,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
       <PageHeader
         title={config.title}
         action={
-          perms?.crear && (
+          perms?.crear && !config.hideCreate && (
             <Button
               onClick={() => {
                 setEditing(null)

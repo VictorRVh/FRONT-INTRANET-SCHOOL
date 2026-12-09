@@ -63,6 +63,7 @@ export function LoginPage() {
             placeholder="correo@institucion.pe o 12345678"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
+            maxLength={150}
           />
           <Input
             label="Contraseña"

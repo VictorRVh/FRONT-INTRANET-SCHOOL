@@ -81,6 +81,8 @@ export interface CrudConfig {
   selectSources?: Record<string, SelectSource>
   /** Valores fijos: filtran el listado, se ocultan del formulario y se envían siempre. */
   fixedFields?: Record<string, string | number | boolean>
+  /** Oculta el botón "Nuevo" (el alta se hace desde otro flujo). */
+  hideCreate?: boolean
   /** Filtrado en cliente sobre las filas ya cargadas (post-paginación del servidor). */
   rowFilter?: (row: Record<string, unknown>) => boolean
   /** Se ejecuta tras crear un registro (para crear registros derivados). */

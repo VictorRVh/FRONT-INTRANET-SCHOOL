@@ -193,6 +193,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
             )
           }
 
+          const esDni = field.name === 'dni' || field.name.endsWith('_dni')
           return (
             <div key={field.name}>
               <Input
@@ -200,10 +201,18 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
                 type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'datetime' ? 'datetime-local' : 'text'}
                 step={field.type === 'number' ? 'any' : undefined}
                 value={String(values[field.name] ?? '')}
-                onChange={(event) => setValues((prev) => ({ ...prev, [field.name]: event.target.value }))}
+                onChange={(event) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    [field.name]: esDni
+                      ? event.target.value.replace(/\D/g, '').slice(0, field.maxLength ?? 20)
+                      : event.target.value,
+                  }))
+                }
                 error={errors[field.name]}
                 required={field.required}
-                maxLength={field.maxLength}
+                inputMode={esDni ? 'numeric' : undefined}
+                maxLength={esDni ? Math.min(field.maxLength ?? 20, 20) : field.maxLength}
                 min={field.min}
                 max={field.max}
                 placeholder={field.placeholder}
