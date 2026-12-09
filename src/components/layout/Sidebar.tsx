@@ -1,5 +1,5 @@
 import { createElement, Fragment } from 'react'
-import { X } from '@phosphor-icons/react'
+import { CheckCircle, X } from '@phosphor-icons/react'
 import { NavLink } from 'react-router-dom'
 import { menuIcon } from '@/components/icons/menuIcon'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -87,7 +87,15 @@ function MenuGlyph({ icono }: { icono: string | null }) {
   return createElement(menuIcon(icono), { size: 18 })
 }
 
-function NavItem({ menu, onClose }: { menu: Menu; onClose: () => void }) {
+function NavItem({
+  menu,
+  onClose,
+  check,
+}: {
+  menu: Menu
+  onClose: () => void
+  check?: boolean
+}) {
   return (
     <NavLink
       to={menu.ruta ?? '/'}
@@ -102,6 +110,7 @@ function NavItem({ menu, onClose }: { menu: Menu; onClose: () => void }) {
     >
       <MenuGlyph icono={menu.icono} />
       <span className="truncate">{menu.nombre}</span>
+      {check && <CheckCircle weight="fill" size={14} className="ml-auto text-emerald-600" />}
     </NavLink>
   )
 }
@@ -135,6 +144,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             icono: root.icono ?? 'cog',
           }}
           onClose={onClose}
+          check
         />
       )
     }
@@ -145,19 +155,19 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <>
           <NavItem menu={{ ...root, ruta: hubRuta(root.nombre) }} onClose={onClose} />
           {esAcademico && puedeVerAnioLectivo && (
-            <NavItem menu={ANIO_LECTIVO_MENU} onClose={onClose} />
+            <NavItem menu={ANIO_LECTIVO_MENU} onClose={onClose} check />
           )}
           {esAcademico && puedeEntrarAulas && (
-            <NavItem menu={AULAS_MENU} onClose={onClose} />
+            <NavItem menu={AULAS_MENU} onClose={onClose} check />
           )}
           {esAcademico && puedeVerMisPreinscripcion && (
             <NavItem menu={MIS_PREINS_MENU} onClose={onClose} />
           )}
           {esAcademico && puedeVerPreinscripcion && (
-            <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} />
+            <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} check />
           )}
           {esAcademico && puedeVerMatriculas && (
-            <NavItem menu={MATRICULAS_MENU} onClose={onClose} />
+            <NavItem menu={MATRICULAS_MENU} onClose={onClose} check />
           )}
         </>
       )
@@ -202,14 +212,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           )}
 
           {roots.length === 0 && puedeVerInstitucion && (
-            <NavItem menu={INSTITUCION_MENU} onClose={onClose} />
+            <NavItem menu={INSTITUCION_MENU} onClose={onClose} check />
           )}
 
           {roots.map((root, index) => (
             <Fragment key={root.id}>
               {renderRoot(root)}
               {index === 0 && puedeVerInstitucion && (
-                <NavItem menu={INSTITUCION_MENU} onClose={onClose} />
+                <NavItem menu={INSTITUCION_MENU} onClose={onClose} check />
               )}
             </Fragment>
           ))}
