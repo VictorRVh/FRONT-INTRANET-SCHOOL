@@ -1,5 +1,6 @@
 import { http } from '@/lib/http'
 import type { Envelope, Usuario } from '@/lib/types'
+import { useAuthStore } from '@/stores/auth'
 
 export interface ProfilePayload {
   nombres: string
@@ -13,6 +14,7 @@ export interface ProfilePayload {
 }
 
 export async function updateProfile(payload: ProfilePayload): Promise<Usuario> {
-  const { data } = await http.post<Envelope<Usuario>>('/usuario/update-profile', payload)
+  const id = useAuthStore.getState().usuario?.id
+  const { data } = await http.post<Envelope<Usuario>>('/usuario/update', { ...payload, id })
   return data.data
 }

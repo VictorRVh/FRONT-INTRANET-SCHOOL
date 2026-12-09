@@ -15,8 +15,9 @@ export async function fetchMe(): Promise<Usuario> {
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
-  await http.post<Envelope<null>>('/usuario/change-password', {
-    password_hash: currentPassword,
-    new_password_hash: newPassword,
+  await http.post<Envelope<null>>('/usuario/cambiar-password', {
+    password_actual: currentPassword,
+    nueva_password: newPassword,
+    nueva_password_confirmation: newPassword,
   })
 }

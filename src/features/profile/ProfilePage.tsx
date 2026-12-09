@@ -212,7 +212,7 @@ export function ProfilePage() {
               required
               value={current}
               onChange={(event) => setCurrent(event.target.value)}
-              error={passwordErrors.password_hash}
+              error={passwordErrors.password_actual}
             />
             <Input
               label="Nueva contraseña"
@@ -223,7 +223,7 @@ export function ProfilePage() {
               placeholder="Mínimo 6 caracteres"
               value={next}
               onChange={(event) => setNext(event.target.value)}
-              error={passwordErrors.new_password_hash}
+              error={passwordErrors.nueva_password}
             />
             <Input
               label="Confirmar contraseña"
