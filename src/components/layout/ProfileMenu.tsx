@@ -14,7 +14,7 @@ export function ProfileMenu() {
 
   if (!usuario) return null
 
-  const iniciales = `${usuario.nombres.charAt(0)}${usuario.apellidos.charAt(0)}`.toUpperCase()
+  const iniciales = `${usuario.nombres?.charAt(0) ?? ''}${usuario.apellidos?.charAt(0) ?? ''}`.toUpperCase()
 
   function handleLogout() {
     clearSession()

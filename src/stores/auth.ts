@@ -24,7 +24,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ token })
   },
   setSession: (usuario) => {
-    set({ usuario, menus: usuario.menus ?? [] })
+    // `/usuario/login` devuelve `apellidos`, pero `/usuario/me` devuelve
+    // `apellido_paterno` y `apellido_materno`. Normalizamos para que toda la
+    // app pueda usar `usuario.apellidos` sin romperse tras recargar.
+    const apellidos =
+      usuario.apellidos?.trim() ||
+      [usuario.apellido_paterno, usuario.apellido_materno]
+        .filter((parte): parte is string => Boolean(parte))
+        .join(' ')
+        .trim()
+
+    set({ usuario: { ...usuario, apellidos }, menus: usuario.menus ?? [] })
   },
   clearSession: () => {
     localStorage.removeItem(TOKEN_KEY)

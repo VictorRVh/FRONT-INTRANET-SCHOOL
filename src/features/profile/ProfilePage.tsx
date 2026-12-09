@@ -63,7 +63,7 @@ export function ProfilePage() {
 
   if (!usuario) return null
 
-  const iniciales = `${usuario.nombres.charAt(0)}${usuario.apellidos.charAt(0)}`.toUpperCase()
+  const iniciales = `${usuario.nombres?.charAt(0) ?? ''}${usuario.apellidos?.charAt(0) ?? ''}`.toUpperCase()
 
   function set<K extends keyof ProfilePayload>(key: K, value: ProfilePayload[K]) {
     setProfileOk(false)
