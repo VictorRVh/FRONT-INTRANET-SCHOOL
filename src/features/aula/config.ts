@@ -35,7 +35,7 @@ export const aulaConfig: CrudConfig = {
   selectSources: {
     anios: { resource: 'anio-lectivo', labelField: 'nombre' },
     niveles: { resource: 'nivel', labelField: 'nombre' },
-    grados: { resource: 'grado-area', labelField: ['nombre', 'nivel.nombre'] },
+    grados: { resource: 'grado', labelField: ['nombre', 'nivel.nombre'] },
     secciones: { resource: 'seccion', labelField: 'nombre' },
     docentes: {
       resource: 'usuario',
