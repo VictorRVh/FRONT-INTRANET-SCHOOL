@@ -29,7 +29,7 @@ export const RESOURCE_PATHS: Record<string, string> = {
   'entrega-tarea': 'academico/entrega-tarea',
   estudiante: 'academico/estudiante',
   examen: 'academico/examen',
-  'grado-area': 'academico/grado-area',
+  grado: 'academico/grado',
   grupo: 'academico/grupo',
   'historial-matricula': 'academico/historial-matricula',
   horario: 'academico/horario',

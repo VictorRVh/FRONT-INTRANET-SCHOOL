@@ -52,7 +52,7 @@ export const matriculaConfig: CrudConfig = {
     { key: 'dni', label: 'DNI', kind: 'relation', path: 'estudiante.dni' },
     { key: 'periodo', label: 'Periodo', kind: 'relation', path: 'periodo.nombre' },
     { key: 'aula', label: 'Aula', kind: 'relation', path: 'aula.nombre' },
-    { key: 'grado', label: 'Grado', kind: 'relation', path: 'aula.grado_area.nombre' },
+    { key: 'grado', label: 'Grado', kind: 'relation', path: 'aula.grado.nombre' },
     { key: 'fecha_matricula', label: 'Fecha', kind: 'date' },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
@@ -79,7 +79,7 @@ export const matriculaConfig: CrudConfig = {
   selectSources: {
     estudiantes: { resource: 'estudiante', labelField: ['nombres', 'apellidos'] },
     periodos: { resource: 'periodo', labelField: 'nombre' },
-    aulas: { resource: 'aula', labelField: ['nombre', 'grado_area.nombre'] },
+    aulas: { resource: 'aula', labelField: ['nombre', 'grado.nombre'] },
   },
   onCreated: historialDeMatricula,
 }

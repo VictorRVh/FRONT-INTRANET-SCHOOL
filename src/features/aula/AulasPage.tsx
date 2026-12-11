@@ -12,6 +12,21 @@ import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { calendarioApi } from '@/features/anio-lectivo/calendarioApi'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 
+interface NivelResumen {
+  id: number
+  nombre: string
+}
+
+/** Nombre del nivel del aula; usa la relación o el `nivel_id` del grado como respaldo. */
+function nivelDeAula(row: Record<string, unknown>, niveles: NivelResumen[]): string {
+  const grado = row.grado as
+    | { nivel_id?: number; nivel?: { nombre?: string } }
+    | undefined
+  if (grado?.nivel?.nombre) return grado.nivel.nombre
+  const nivel = niveles.find((item) => item.id === Number(grado?.nivel_id))
+  return nivel?.nombre ?? ''
+}
+
 export function AulasPage() {
   const [params, setParams] = useSearchParams()
   const aulaId = Number(params.get('aula')) || null
@@ -38,7 +53,7 @@ export function AulasPage() {
     enabled: puedeVerAulas && aulaId === null,
   })
 
-  const niveles = nivelesQuery.data?.data ?? []
+  const niveles = useMemo(() => nivelesQuery.data?.data ?? [], [nivelesQuery.data])
   const nivelFilter = params.get('nivel') || niveles[0]?.nombre || ''
 
   function setNivel(nombre: string) {
@@ -57,14 +72,21 @@ export function AulasPage() {
   const aulaConfigFiltrada = useMemo<CrudConfig>(() => {
     const listaAnios = aniosData ?? []
     const ultimo = listaAnios[0]
+    const nivelActual = niveles.find((nivel) => nivel.nombre === nivelFilter)
     return {
       ...aulaConfig,
+      fields: aulaConfig.fields.map((field) => {
+        if (field.name === 'anio_lectivo_id' && ultimo) {
+          return { ...field, defaultValue: ultimo.id }
+        }
+        if (field.name === 'nivel_id' && nivelActual) {
+          return { ...field, defaultValue: nivelActual.id }
+        }
+        return field
+      }),
       rowFilter: (row) => {
         if (!nivelFilter) return true
-        const nivel = String(
-          (row.grado_area as { nivel?: { nombre?: string } } | undefined)?.nivel?.nombre ?? '',
-        )
-        return nivel === nivelFilter
+        return nivelDeAula(row, niveles) === nivelFilter
       },
       filters: [
         {
@@ -81,13 +103,25 @@ export function AulasPage() {
         },
       ],
     }
-  }, [aniosData, nivelFilter])
+  }, [aniosData, nivelFilter, niveles])
 
   const aulaQuery = useQuery({
     queryKey: ['aula', 'view', aulaId],
-    queryFn: () => viewOne<{ nombre: string }>('aula', aulaId!),
+    queryFn: () =>
+      viewOne<{
+        nombre?: string
+        grado_id?: number
+        grado?: { nombre?: string }
+        seccion?: { nombre?: string }
+      }>('aula', aulaId!),
     enabled: aulaId !== null,
   })
+
+  const aulaDetalle = aulaQuery.data
+  const aulaEtiqueta =
+    [aulaDetalle?.grado?.nombre, aulaDetalle?.seccion?.nombre].filter(Boolean).join(' ') ||
+    aulaDetalle?.nombre ||
+    ''
 
   if (aulaId) {
     if (!puedeVerAulas || !puedeVerCursos) return <ForbiddenPage />
@@ -96,8 +130,19 @@ export function AulasPage() {
       <CrudPage
         config={{
           ...grupoConfig,
-          title: `Cursos del aula ${aulaQuery.data?.nombre ?? ''}`.trim(),
+          title: `Cursos del aula ${aulaEtiqueta}`.trim(),
           fixedFields: { aula_id: aulaId },
+          selectSources: {
+            ...grupoConfig.selectSources,
+            cursos: {
+              resource: 'curso',
+              labelField: ['grado.nombre', 'nombre'],
+              sort: 'nombre',
+              fields: aulaDetalle?.grado_id
+                ? [{ field: 'grado_id', value: aulaDetalle.grado_id }]
+                : [],
+            },
+          },
         }}
         headerExtra={
           <button

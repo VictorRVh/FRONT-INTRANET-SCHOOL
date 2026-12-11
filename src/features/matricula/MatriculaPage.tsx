@@ -74,7 +74,7 @@ export function MatriculaPage() {
           direction: 'asc',
           fields: [],
         }),
-        fetchList<{ id: number; nombre: string }>('grado-area', {
+        fetchList<{ id: number; nombre: string }>('grado', {
           perPage: 100,
           page: 1,
           sort: 'orden',

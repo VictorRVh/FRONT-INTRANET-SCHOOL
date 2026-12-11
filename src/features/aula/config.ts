@@ -9,8 +9,8 @@ export const aulaConfig: CrudConfig = {
   perPage: 100,
   columns: [
     { key: 'anio', label: 'Año', kind: 'relation', path: 'anio_lectivo.nombre' },
-    { key: 'nivel', label: 'Nivel', kind: 'relation', path: 'grado.nivel.nombre' },
-    { key: 'grado', label: 'Grado', kind: 'relation', path: 'grado.nombre' },
+    { key: 'nivel', label: 'Nivel', kind: 'relation', path: 'grado_area.nivel.nombre' },
+    { key: 'grado', label: 'Grado', kind: 'relation', path: 'grado_area.nombre' },
     { key: 'seccion', label: 'Sección', kind: 'relation', path: 'seccion.nombre' },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
@@ -18,7 +18,7 @@ export const aulaConfig: CrudConfig = {
     { name: 'anio_lectivo_id', label: 'Año lectivo', type: 'select', required: true, source: 'anios' },
     { name: 'nivel_id', label: 'Nivel', type: 'select', source: 'niveles', virtual: true },
     {
-      name: 'grado_id',
+      name: 'grado_area_id',
       label: 'Grado',
       type: 'select',
       required: true,

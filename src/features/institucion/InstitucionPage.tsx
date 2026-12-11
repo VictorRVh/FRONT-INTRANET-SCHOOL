@@ -15,7 +15,7 @@ export function InstitucionPage() {
   const [params, setParams] = useSearchParams()
 
   const puedeVerNiveles = useMenuPermissions('/nivel')?.ver ?? false
-  const puedeVerGrados = useMenuPermissions('/grado-area')?.ver ?? false
+  const puedeVerGrados = useMenuPermissions('/grado')?.ver ?? false
   const puedeVerCursos = useMenuPermissions('/curso')?.ver ?? false
 
   const nivelId = Number(params.get('nivel')) || null
@@ -42,7 +42,7 @@ export function InstitucionPage() {
 
     return (
       <div>
-        <CrudPage config={cursoConfig} />
+        <CrudPage config={{ ...cursoConfig, fixedFields: { grado_id: gradoId } }} />
       </div>
     )
   }
