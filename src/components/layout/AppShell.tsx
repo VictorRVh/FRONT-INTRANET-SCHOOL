@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { useBreadcrumbs } from '@/features/navigation/useBreadcrumbs'
 import { Navbar } from './Navbar'
 import { Sidebar } from './Sidebar'
@@ -11,12 +10,11 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar onMenuClick={() => setSidebarOpen(true)} />
+      <Navbar onMenuClick={() => setSidebarOpen(true)} breadcrumbs={breadcrumbs} />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <main className="pt-14 lg:pl-64">
+      <main className="lg:pl-64" style={{ paddingTop: '3.5rem' }}>
         <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-10 lg:py-8">
-          <Breadcrumbs items={breadcrumbs} />
           <Outlet />
         </div>
       </main>

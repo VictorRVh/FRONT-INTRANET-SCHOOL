@@ -33,7 +33,7 @@ export function AdministracionPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-1 border-b border-black/10">
+      <div className="mb-6 flex flex-wrap gap-1">
         {tabs.map((tab) => {
           const isActive = tab.id === active.id
           return (

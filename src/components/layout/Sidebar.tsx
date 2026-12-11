@@ -188,23 +188,18 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed top-14 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-line-soft bg-white transition-transform duration-200 lg:z-20 lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-line-soft bg-white transition-transform duration-200 lg:z-20 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between px-4 pt-3 lg:hidden">
-          <span className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
-            Menú
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar menú"
-            className="flex size-10 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100"
-          >
-            <X size={20} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar menú"
+          className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 lg:hidden"
+        >
+          <X size={20} />
+        </button>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {roots.length === 0 && !puedeVerInstitucion && (
@@ -224,6 +219,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             </Fragment>
           ))}
         </nav>
+
+        <div className="px-4 py-4">
+          <span className="text-sm font-bold tracking-[0.18em] text-zinc-900">CRAMER</span>
+        </div>
       </aside>
     </>
   )

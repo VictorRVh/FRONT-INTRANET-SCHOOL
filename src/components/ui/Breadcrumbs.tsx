@@ -13,7 +13,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   if (items.length <= 1) return null
 
   return (
-    <nav aria-label="Ruta de navegación" className="mb-4">
+    <nav aria-label="Ruta de navegación">
       <ol className="flex flex-wrap items-center gap-1.5 text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1
