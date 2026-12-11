@@ -8,7 +8,7 @@ export interface Nivel {
   activo: boolean
 }
 
-export interface GradoArea {
+export interface Grado {
   id: number
   nivel_id: number
   nombre: string
@@ -35,6 +35,6 @@ function query(sort: string): ListQuery {
 
 export const institucionApi = {
   niveles: () => fetchList<Nivel>('nivel', query('orden')),
-  grados: () => fetchList<GradoArea>('grado-area', query('orden')),
+  grados: () => fetchList<Grado>('grado', query('orden')),
   cursos: () => fetchList<Curso>('curso', query('nombre')),
 }

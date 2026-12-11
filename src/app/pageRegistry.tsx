@@ -28,7 +28,7 @@ import { elementoEvaluacionConfig } from '@/features/elemento-evaluacion/config'
 import { entregaTareaConfig } from '@/features/entrega-tarea/config'
 import { estudianteConfig } from '@/features/estudiante/config'
 import { examenConfig } from '@/features/examen/config'
-import { gradoAreaConfig } from '@/features/grado-area/config'
+import { gradoConfig } from '@/features/grado/config'
 import { grupoConfig } from '@/features/grupo/config'
 import { historialMatriculaConfig } from '@/features/historial-matricula/config'
 import { horarioConfig } from '@/features/horario/config'
@@ -60,7 +60,7 @@ import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 const crudConfigs: Array<[string, CrudConfig]> = [
   ['/periodo', periodoConfig],
   ['/nivel', nivelConfig],
-  ['/grado-area', gradoAreaConfig],
+  ['/grado', gradoConfig],
   ['/seccion', seccionConfig],
   ['/curso', cursoConfig],
   ['/dia-semana', diaSemanaConfig],

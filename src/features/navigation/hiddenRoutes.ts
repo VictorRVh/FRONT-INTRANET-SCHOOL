@@ -9,7 +9,7 @@ export const HIDDEN_ROUTES = new Set([
   '/notificacion',
   '/notificaciones-test',
   '/nivel',
-  '/grado-area',
+  '/grado',
   '/curso',
   '/periodo',
   '/grupo',

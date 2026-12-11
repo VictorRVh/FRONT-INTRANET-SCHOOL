@@ -78,7 +78,7 @@ function isAdminRoot(menu: Menu) {
 }
 
 function tieneAccesoInstitucion(menus: Menu[]): boolean {
-  return ['/nivel', '/grado-area', '/curso'].every(
+  return ['/nivel', '/grado', '/curso'].every(
     (ruta) => findMenuByRuta(menus, ruta)?.permisos.ver,
   )
 }

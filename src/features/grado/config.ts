@@ -1,12 +1,12 @@
 import type { CrudConfig } from '@/features/crud/types'
 
-export const gradoAreaConfig: CrudConfig = {
-  resource: 'grado-area',
-  ruta: '/grado-area',
+export const gradoConfig: CrudConfig = {
+  resource: 'grado',
+  ruta: '/grado',
   title: 'Grados',
   singular: 'grado',
   description: 'Grados por nivel educativo.',
-  queryKey: 'grado-area',
+  queryKey: 'grado',
   searchField: 'nombre',
   searchPlaceholder: 'Buscar por nombre…',
   columns: [

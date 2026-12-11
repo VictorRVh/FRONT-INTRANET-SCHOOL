@@ -10,7 +10,7 @@ export const egresoConfig: CrudConfig = {
   columns: [
     { key: 'estudiante_id', label: 'Estudiante' },
     { key: 'nivel_id', label: 'Nivel' },
-    { key: 'grado_area_id', label: 'Grado' },
+    { key: 'grado_id', label: 'Grado', kind: 'relation', path: 'grado.nombre' },
     { key: 'anio_lectivo_id', label: 'Año lectivo' },
     { key: 'fecha_egreso', label: 'Fecha', kind: 'date' },
     { key: 'estado', label: 'Estado' },
@@ -18,7 +18,7 @@ export const egresoConfig: CrudConfig = {
   fields: [
     { name: 'estudiante_id', label: 'Estudiante', type: 'select', required: true, source: 'estudiantes' },
     { name: 'nivel_id', label: 'Nivel', type: 'select', required: true, source: 'niveles' },
-    { name: 'grado_area_id', label: 'Grado', type: 'select', required: true, source: 'grados' },
+    { name: 'grado_id', label: 'Grado', type: 'select', required: true, source: 'grados' },
     {
       name: 'anio_lectivo_id',
       label: 'Año lectivo',
@@ -33,7 +33,7 @@ export const egresoConfig: CrudConfig = {
   selectSources: {
     estudiantes: { resource: 'estudiante', labelField: ['nombres', 'apellidos'] },
     niveles: { resource: 'nivel', labelField: 'nombre' },
-    grados: { resource: 'grado-area', labelField: 'nombre' },
+    grados: { resource: 'grado', labelField: 'nombre' },
     anios: { resource: 'anio-lectivo', labelField: 'nombre' },
   },
 }

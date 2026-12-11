@@ -43,7 +43,7 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
   const aulasQuery = useQuery({
     queryKey: ['aula', 'traslado'],
     queryFn: () =>
-      fetchList<{ id: number; nombre: string; grado_area?: { nombre?: string } }>('aula', {
+      fetchList<{ id: number; nombre: string; grado?: { nombre?: string } }>('aula', {
         perPage: 100,
         page: 1,
         sort: 'nombre',
@@ -56,7 +56,7 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
     .filter((aula) => aula.id !== aulaActualId)
     .map((aula) => ({
       value: String(aula.id),
-      label: aula.grado_area?.nombre ? `${aula.nombre} — ${aula.grado_area.nombre}` : aula.nombre,
+      label: aula.grado?.nombre ? `${aula.nombre} — ${aula.grado.nombre}` : aula.nombre,
     }))
 
   const mutation = useMutation({
