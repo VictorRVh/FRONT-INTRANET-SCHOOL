@@ -34,22 +34,22 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-zinc-200 bg-white p-4"
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-line bg-white p-5 shadow-[0_16px_40px_rgba(24,24,27,.16)]"
       >
-        <div className="mb-3 flex items-start justify-between gap-4 border-b border-zinc-200 pb-2">
-          <h2 className="text-sm font-semibold tracking-wide text-zinc-900 uppercase">{title}</h2>
+        <div className="mb-4 flex items-start justify-between gap-4 border-b border-line-soft pb-3">
+          <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-none text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
           >
             <X size={16} />
           </button>
         </div>
         {children}
         {footer && (
-          <div className="mt-4 flex flex-col-reverse gap-2 border-t border-zinc-200 pt-3 sm:flex-row sm:justify-end">
+          <div className="mt-5 flex flex-col-reverse gap-2 border-t border-line-soft pt-4 sm:flex-row sm:justify-end">
             {footer}
           </div>
         )}

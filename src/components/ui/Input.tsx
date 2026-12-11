@@ -18,7 +18,7 @@ export function Input({ label, error, id, className = '', ...props }: InputProps
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}
-        className={`h-9 w-full rounded-none border bg-white px-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-0 disabled:opacity-50 ${
+        className={`h-11 w-full rounded-none border bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-0 disabled:opacity-50 ${
           error ? 'border-zinc-900/40 focus:outline-zinc-900' : 'border-zinc-300 focus:outline-zinc-400'
         } ${className}`}
         {...props}

@@ -51,12 +51,12 @@ export function DataTable<T>({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
-          <tr className="border-b border-zinc-200">
+          <tr className="border-b border-line">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className="px-3 py-2 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase"
+                className="px-3 py-3 text-xs font-semibold text-zinc-500"
               >
                 {column.label}
               </th>
@@ -64,7 +64,7 @@ export function DataTable<T>({
             {rowActions && (
               <th
                 scope="col"
-                className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-zinc-500 uppercase"
+                className="px-3 py-3 text-right text-xs font-semibold text-zinc-500"
               >
                 {actionsLabel}
               </th>
@@ -82,14 +82,14 @@ export function DataTable<T>({
             </tr>
           ) : (
             rows.map((row) => (
-              <tr key={rowKey(row)} className="border-t border-zinc-200 hover:bg-zinc-50">
+              <tr key={rowKey(row)} className="border-t border-line-soft hover:bg-zinc-50">
                 {columns.map((column) => (
-                  <td key={column.key} className="px-3 py-2 text-zinc-700">
+                  <td key={column.key} className="px-3 py-3 text-zinc-700">
                     {column.render ? column.render(row) : String(row[column.key as keyof T] ?? '')}
                   </td>
                 ))}
                 {rowActions && (
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-3">
                     <div className="flex flex-nowrap items-center justify-end gap-0.5">
                       {rowActions(row)}
                     </div>

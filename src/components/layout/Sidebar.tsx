@@ -101,9 +101,9 @@ function NavItem({
       to={menu.ruta ?? '/'}
       onClick={onClose}
       className={({ isActive }) =>
-        `flex min-h-9 items-center gap-2 rounded-none px-2 text-sm transition-colors ${
+        `flex min-h-10 items-center gap-2 rounded-full px-3 text-sm transition-colors ${
           isActive
-            ? 'bg-zinc-100 font-medium text-zinc-900'
+            ? 'bg-zinc-900 font-medium text-white'
             : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
         }`
       }
@@ -188,7 +188,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed top-14 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-zinc-200 bg-white transition-transform duration-200 lg:z-20 lg:translate-x-0 ${
+        className={`fixed top-14 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-line-soft bg-white transition-transform duration-200 lg:z-20 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -200,13 +200,13 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar menú"
-            className="flex size-9 items-center justify-center rounded-none text-zinc-600 transition-colors hover:bg-zinc-100"
+            className="flex size-10 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100"
           >
             <X size={20} />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {roots.length === 0 && !puedeVerInstitucion && (
             <EmptyState title="Sin secciones" description="No hay menús disponibles." />
           )}

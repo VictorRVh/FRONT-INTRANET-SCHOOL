@@ -15,7 +15,7 @@ export function AppShell() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="pt-14 lg:pl-64">
-        <div className="mx-auto w-full max-w-7xl px-4 py-4 lg:px-6 lg:py-5">
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-6 lg:px-10 lg:py-8">
           <Breadcrumbs items={breadcrumbs} />
           <Outlet />
         </div>

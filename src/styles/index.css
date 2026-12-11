@@ -7,6 +7,8 @@
   --color-ink: #111111;
   --color-ink-strong: #18181b;
   --color-muted: #6b7280;
+  --color-line: #d6d6d6;
+  --color-line-soft: #ededed;
 
   --radius: 0px;
   --radius-xs: 0px;
@@ -26,12 +28,10 @@
   --shadow-lg: 0 0 #0000;
   --shadow-xl: 0 0 #0000;
   --shadow-2xl: 0 0 #0000;
-}
 
-@layer utilities {
-  .rounded-full {
-    border-radius: 0;
-  }
+  --spacing-control-sm: 2rem;
+  --spacing-control: 2.5rem;
+  --spacing-control-lg: 2.75rem;
 }
 
 html,
@@ -49,4 +49,48 @@ body {
     "Segoe UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-color: #d4d4d8 transparent;
+  scrollbar-width: thin;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #e4e4e7;
+  color: #111111;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
 }
