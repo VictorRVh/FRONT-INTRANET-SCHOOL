@@ -8,17 +8,20 @@ export const aulaConfig: CrudConfig = {
   queryKey: 'aula',
   perPage: 100,
   columns: [
+    { key: 'codigo', label: 'Código' },
     { key: 'anio', label: 'Año', kind: 'relation', path: 'anio_lectivo.nombre' },
-    { key: 'nivel', label: 'Nivel', kind: 'relation', path: 'grado_area.nivel.nombre' },
-    { key: 'grado', label: 'Grado', kind: 'relation', path: 'grado_area.nombre' },
+    { key: 'nivel', label: 'Nivel', kind: 'relation', path: 'grado.nivel.nombre' },
+    { key: 'grado', label: 'Grado', kind: 'relation', path: 'grado.nombre' },
     { key: 'seccion', label: 'Sección', kind: 'relation', path: 'seccion.nombre' },
+    { key: 'turno', label: 'Turno', kind: 'badge' },
+    { key: 'vacantes', label: 'Vacantes' },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
   fields: [
     { name: 'anio_lectivo_id', label: 'Año lectivo', type: 'select', required: true, source: 'anios' },
     { name: 'nivel_id', label: 'Nivel', type: 'select', source: 'niveles', virtual: true },
     {
-      name: 'grado_area_id',
+      name: 'grado_id',
       label: 'Grado',
       type: 'select',
       required: true,
@@ -26,6 +29,17 @@ export const aulaConfig: CrudConfig = {
       filterBy: { field: 'nivel_id', formField: 'nivel_id' },
     },
     { name: 'seccion_id', label: 'Sección', type: 'select', required: true, source: 'secciones' },
+    {
+      name: 'turno',
+      label: 'Turno',
+      type: 'select',
+      defaultValue: 'Mañana',
+      options: [
+        { value: 'Mañana', label: 'Mañana' },
+        { value: 'Tarde', label: 'Tarde' },
+      ],
+    },
+    { name: 'vacantes', label: 'Vacantes', type: 'number', min: 1 },
     { name: 'asesor_id', label: 'Asesor', type: 'select', source: 'docentes' },
     { name: 'co_asesor_id', label: 'Co-Asesor', type: 'select', source: 'docentes' },
     { name: 'auxiliar_id', label: 'Auxiliar', type: 'select', source: 'docentes' },
@@ -35,7 +49,7 @@ export const aulaConfig: CrudConfig = {
   selectSources: {
     anios: { resource: 'anio-lectivo', labelField: 'nombre' },
     niveles: { resource: 'nivel', labelField: 'nombre' },
-    grados: { resource: 'grado', labelField: ['nombre', 'nivel.nombre'] },
+    grados: { resource: 'grado', labelField: ['nombre', 'nivel.nombre'], sort: 'orden' },
     secciones: { resource: 'seccion', labelField: 'nombre' },
     docentes: {
       resource: 'usuario',
@@ -44,9 +58,5 @@ export const aulaConfig: CrudConfig = {
       fields: [{ field: 'rol_id', value: 7 }],
     },
   },
-  /** El backend exige nombre único: se genera solo, el usuario no lo escribe. */
-  beforeSubmit: (payload) =>
-    payload.nombre
-      ? payload
-      : { ...payload, nombre: `Aula ${Date.now().toString(36)}` },
+  /** El backend genera el código y el nombre del aula si no se envían. */
 }
