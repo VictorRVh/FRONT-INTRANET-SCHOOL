@@ -37,7 +37,7 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
         className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-zinc-200 bg-white p-4"
       >
         <div className="mb-3 flex items-start justify-between gap-4 border-b border-zinc-200 pb-2">
-          <h2 className="text-sm font-semibold tracking-wide text-zinc-900 uppercase">{title}</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-zinc-900 uppercase">{title} </h2>
           <button
             type="button"
             onClick={onClose}
