@@ -23,7 +23,7 @@ export function ModuloPage({ root }: { root: Menu }) {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-zinc-200 pb-2">
+      <div className="mb-6 flex flex-wrap gap-1 border-b border-zinc-200">
         {children.map((menu) => {
           const selected = menu.id === active.id
           return (
@@ -31,10 +31,10 @@ export function ModuloPage({ root }: { root: Menu }) {
               key={menu.id}
               type="button"
               onClick={() => setParams({ moduloTab: tabId(menu) })}
-              className={`rounded-none px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
                 selected
-                  ? 'bg-zinc-900 text-white'
-                  : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                  ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
+                  : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               {menu.nombre}

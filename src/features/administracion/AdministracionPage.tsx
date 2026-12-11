@@ -33,7 +33,7 @@ export function AdministracionPage() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap gap-1 border-b border-black/5 pb-2">
+      <div className="mb-6 flex flex-wrap gap-1 border-b border-black/10">
         {tabs.map((tab) => {
           const isActive = tab.id === active.id
           return (
@@ -41,10 +41,10 @@ export function AdministracionPage() {
               key={tab.id}
               type="button"
               onClick={() => setParams({ adminTab: (tab.ruta ?? '').replace(/^\//, '') })}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-zinc-900 text-white'
-                  : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                  ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
+                  : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               {tab.nombre}

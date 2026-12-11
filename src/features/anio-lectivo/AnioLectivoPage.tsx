@@ -48,16 +48,16 @@ export function AnioLectivoPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-zinc-200 pb-2">
+      <div className="mb-6 flex flex-wrap gap-1 border-b border-zinc-200">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setParams({ anioTab: tab.id })}
-            className={`rounded-none px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`px-3 py-2 text-sm font-medium transition-colors ${
               tab.id === active.id
-                ? 'bg-zinc-900 text-white'
-                : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
+                : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
             {tab.label}

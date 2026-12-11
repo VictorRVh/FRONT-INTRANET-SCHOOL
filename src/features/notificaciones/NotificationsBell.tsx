@@ -52,11 +52,19 @@ export function NotificationsBell() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={count > 0 ? `Notificaciones (${count} sin leer)` : 'Notificaciones'}
-        className="relative flex size-11 items-center justify-center rounded-xl text-zinc-700 transition-colors hover:bg-zinc-100"
+        className="group relative flex size-11 items-center justify-center text-zinc-700"
       >
-        <Bell size={20} />
+        <span
+          className="flex size-11 items-center justify-center transition-colors group-hover:bg-zinc-100"
+          style={{ borderRadius: '9999px' }}
+        >
+          <Bell size={20} />
+        </span>
         {count > 0 && (
-          <span className="absolute right-1.5 top-1.5 flex min-w-4 items-center justify-center rounded-none bg-zinc-900 px-1 text-[10px] font-semibold leading-4 text-white">
+          <span
+            className="absolute top-0 right-0 flex size-4 items-center justify-center bg-zinc-900 text-[10px] font-semibold leading-none text-white"
+            style={{ borderRadius: '9999px' }}
+          >
             {count > 99 ? '99+' : count}
           </span>
         )}
@@ -70,7 +78,7 @@ export function NotificationsBell() {
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-black/5 bg-white">
+          <div className="absolute right-0 z-50 mt-4 w-80 overflow-hidden rounded-2xl border border-black/5 bg-white">
             <div className="flex items-center justify-between border-b border-black/5 px-4 py-3">
               <p className="text-sm font-semibold text-zinc-900">Notificaciones</p>
               {count > 0 && (
@@ -110,7 +118,12 @@ export function NotificationsBell() {
                     }`}
                   >
                     <span className="flex items-center gap-2">
-                      {!notificacion.leida && <span className="size-1.5 shrink-0 rounded-none bg-zinc-900" />}
+                      {!notificacion.leida && (
+                        <span
+                          className="size-1.5 shrink-0 bg-zinc-900"
+                          style={{ borderRadius: '9999px' }}
+                        />
+                      )}
                       <span className="text-sm font-medium text-zinc-900">{notificacion.titulo}</span>
                     </span>
                     {notificacion.mensaje && (

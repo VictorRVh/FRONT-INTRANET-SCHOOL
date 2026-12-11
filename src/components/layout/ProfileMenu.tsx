@@ -34,9 +34,9 @@ export function ProfileMenu() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-h-9 items-center gap-2 rounded-none pr-2 pl-0 transition-colors hover:bg-zinc-100"
+        className="flex min-h-9 items-center gap-2 rounded-xl pr-2 pl-0 transition-colors hover:bg-zinc-100"
       >
-        <span className="flex size-8 items-center justify-center rounded-none bg-zinc-900 text-[11px] font-medium text-white">
+        <span className="flex size-8 items-center justify-center rounded-full bg-zinc-900 text-[11px] font-medium text-white">
           {iniciales}
         </span>
         <span className="hidden text-left sm:block">
@@ -57,7 +57,7 @@ export function ProfileMenu() {
           />
           <div
             role="menu"
-            className="absolute right-0 z-50 mt-2 w-60 border border-zinc-200 bg-white p-1"
+            className="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-zinc-200 bg-white p-1"
           >
             <div className="border-b border-zinc-200 px-2 py-2">
               <p className="text-xs font-medium text-zinc-900">
@@ -72,7 +72,7 @@ export function ProfileMenu() {
               type="button"
               role="menuitem"
               onClick={handleProfile}
-              className="mt-1 flex min-h-9 w-full items-center gap-2 rounded-none px-2 text-xs text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+              className="mt-1 flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-xs text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
             >
               <User size={15} />
               Mi perfil
@@ -81,7 +81,7 @@ export function ProfileMenu() {
               type="button"
               role="menuitem"
               onClick={handleLogout}
-              className="mt-0.5 flex min-h-9 w-full items-center gap-2 rounded-none px-2 text-xs text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+              className="mt-0.5 flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-xs text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
             >
               <SignOut size={15} />
               Cerrar sesión
