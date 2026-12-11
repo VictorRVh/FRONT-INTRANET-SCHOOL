@@ -32,7 +32,7 @@ export function useList<T>({
   fetcher,
   initialSort = 'id',
   initialDirection = 'desc',
-  perPage = 15,
+  perPage = 12,
   initialFields = [],
 }: UseListOptions<T>) {
   const [query, setQuery] = useState<ListQuery>({

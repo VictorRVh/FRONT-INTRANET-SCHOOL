@@ -53,7 +53,8 @@ Reglas:
 - Los elementos hermanos de una barra de herramientas deben compartir altura de `32px` y el mismo eje visual. No mezclar controles rectos con botones pill; usar radio suave consistente entre inputs, selects y acciones principales.
 - Cards, tablas y menús desplegables pueden usar bordes rectos o muy suaves (`0px`–`4px`) con aire interno, fondos diferenciados y sombras difusas solo cuando aporten jerarquía. Evitar cajas blancas con borde gris duro en los cuatro lados.
 - **Tablas modernas:** usar contenedor con radio suave (`8px`), cabecera tonal, filas compactas y separadores horizontales muy tenues. No usar líneas verticales, bordes negros ni esquinas rectas; el hover debe ser la principal señal de interacción.
-- Las tablas de listado usan paginación de `15` registros por página. Las excepciones solo se permiten para procesos que requieran cargar un catálogo completo de forma explícita; nunca para tablas operativas normales.
+- **Tipografía de tablas:** usar IBM Plex Sans con escala 12/16 para encabezados y 14/20 para datos. Encabezados en peso 600, datos en 400, sin mayúsculas ni tracking expandido.
+- Las tablas de listado usan paginación de `12` registros por página. Las excepciones solo se permiten para procesos que requieran cargar un catálogo completo de forma explícita; nunca para tablas operativas normales.
 - Los iconos dentro de cards deben ser planos y funcionales: usar una sola biblioteca consistente (Phosphor, estilo `regular`), tamaño de `20px`, sin contenedor con fondo, radio o sombra. El color debe derivar del texto; nunca crear “botones dentro de botones”.
 - Reservar `rounded-full` para badges, estados, chips y buscadores destacados; no usarlo de forma aislada junto a controles cuadrados o rectos.
 - Si falta un control, crearlo genérico en `components/ui`, no duplicarlo dentro de una feature.

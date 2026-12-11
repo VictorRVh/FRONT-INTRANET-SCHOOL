@@ -400,7 +400,7 @@ export function MenuMatrixPage() {
             <tr>
               <th
                 scope="col"
-                className="sticky top-0 left-0 z-30 w-40 bg-white px-2 py-2 text-left text-xs font-semibold tracking-wide text-zinc-500 uppercase"
+                className="sticky top-0 left-0 z-30 w-40 bg-white px-2 py-2 text-left text-[12px] leading-4 font-semibold text-zinc-500"
               >
                 Rol
               </th>
@@ -410,7 +410,7 @@ export function MenuMatrixPage() {
                   scope="col"
                   className="sticky top-0 z-20 bg-white px-1 py-2 align-bottom"
                 >
-                  <span className="line-clamp-2 block break-words text-[11px] leading-tight font-medium text-zinc-600">
+                  <span className="line-clamp-2 block break-words text-[12px] leading-4 font-medium text-zinc-600">
                     {menu.nombre}
                   </span>
                 </th>

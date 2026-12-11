@@ -49,14 +49,14 @@ export function DataTable<T>({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-black/5 bg-white">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="w-full min-w-[640px] text-left text-[14px] leading-5">
         <thead>
           <tr className="bg-zinc-50">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className="px-4 py-1.5 text-xs font-semibold text-zinc-500"
+                className="px-4 py-1.5 text-[12px] leading-4 font-semibold text-zinc-500"
               >
                 {column.label}
               </th>
@@ -64,7 +64,7 @@ export function DataTable<T>({
             {rowActions && (
               <th
                 scope="col"
-                className="px-4 py-1.5 text-right text-xs font-semibold text-zinc-500"
+                className="px-4 py-1.5 text-right text-[12px] leading-4 font-semibold text-zinc-500"
               >
                 {actionsLabel}
               </th>

@@ -2,7 +2,7 @@ import type { CrudConfig } from '@/features/crud/types'
 import { fetchList, storeOne } from '@/features/shared/api'
 
 const tipoQuery = {
-  perPage: 15,
+  perPage: 12,
   page: 1,
   sort: 'id' as const,
   direction: 'asc' as const,

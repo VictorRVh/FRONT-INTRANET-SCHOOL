@@ -75,7 +75,7 @@ export function AppShell() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="lg:pl-64" style={{ paddingTop: '3.5rem' }}>
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-4 lg:px-10 lg:py-4">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pt-8 pb-4 lg:px-10 lg:pt-8 lg:pb-4">
           <Outlet />
         </div>
       </main>

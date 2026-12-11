@@ -32,6 +32,8 @@
   --spacing-control-sm: 2rem;
   --spacing-control: 2.5rem;
   --spacing-control-lg: 2.75rem;
+
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 html,
@@ -42,12 +44,7 @@ body,
 
 body {
   @apply bg-canvas text-ink antialiased;
-  font-family:
-    "Helvetica Neue",
-    Helvetica,
-    Arial,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 

@@ -27,7 +27,7 @@ export function NotificacionesPage() {
         soloNoLeidas: Boolean(soloNoLeidas?.value),
       })
     },
-    perPage: 15,
+    perPage: 12,
   })
 
   const invalidate = () => {
