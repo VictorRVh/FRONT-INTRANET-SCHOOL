@@ -246,8 +246,8 @@ function TextareaField({ field, value, error, onChange }: TextareaFieldProps) {
         maxLength={field.maxLength}
         placeholder={field.placeholder}
         rows={3}
-        className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 ${
-          error ? 'border-zinc-900/40 focus:outline-zinc-900' : 'border-black/10 focus:outline-zinc-400'
+        className={`w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 ${
+          error ? 'focus:outline-zinc-900' : 'focus:outline-zinc-400'
         }`}
       />
       {error && <p className="text-xs text-zinc-700">{error}</p>}

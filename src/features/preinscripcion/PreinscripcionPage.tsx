@@ -183,7 +183,7 @@ export function PreinscripcionPage() {
               maxLength={200}
               rows={3}
               placeholder="ej. Falta comprobante de pago"
-              className="w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
+              className="h-8 w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
             />
           </div>
         </Modal>

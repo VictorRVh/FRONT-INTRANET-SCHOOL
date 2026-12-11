@@ -78,8 +78,8 @@ export function NotificationsBell() {
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 z-50 mt-4 w-80 overflow-hidden rounded-2xl border border-black/5 bg-white">
-            <div className="flex items-center justify-between border-b border-black/5 px-4 py-3">
+          <div className="absolute right-0 z-50 mt-4 w-80 overflow-hidden rounded-sm border border-black/5 bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)]">
+            <div className="flex items-center justify-between px-4 py-3">
               <p className="text-sm font-semibold text-zinc-900">Notificaciones</p>
               {count > 0 && (
                 <button
@@ -138,7 +138,7 @@ export function NotificationsBell() {
             <Link
               to="/notificacion"
               onClick={() => setOpen(false)}
-              className="block border-t border-black/5 px-4 py-3 text-center text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+              className="block px-4 py-3 text-center text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
             >
               Ver todas
             </Link>

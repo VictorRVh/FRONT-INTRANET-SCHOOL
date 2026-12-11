@@ -78,7 +78,7 @@ export function SesionesPage() {
         <DebouncedSearch placeholder="Buscar por IP…" onSearch={(value) => list.updateFilter('ip_address', value || null)} />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-black/5 bg-white">
+      <div className="overflow-hidden rounded-sm border border-black/5 bg-white">
         {list.error ? (
           <ListError error={list.error} onRetry={() => void list.refetch()} />
         ) : (

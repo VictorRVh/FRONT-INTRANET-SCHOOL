@@ -57,9 +57,9 @@ export function ProfileMenu() {
           />
           <div
             role="menu"
-            className="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-zinc-200 bg-white p-1"
+            className="absolute right-0 z-50 mt-2 w-60 rounded-sm border border-zinc-200 bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,.06)]"
           >
-            <div className="border-b border-zinc-200 px-2 py-2">
+            <div className="px-2 py-2">
               <p className="text-xs font-medium text-zinc-900">
                 {usuario.nombres} {usuario.apellidos}
               </p>

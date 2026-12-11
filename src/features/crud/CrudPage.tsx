@@ -115,45 +115,44 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
       <PageHeader
         title={config.title}
         action={
-          perms?.crear && !config.hideCreate && (
-            <Button
-              onClick={() => {
-                setEditing(null)
-                setFormOpen(true)
-              }}
-            >
-              <Plus size={16} weight="bold" />
-              Nuevo
-            </Button>
-          )
+          <>
+            {headerExtra}
+            {config.searchField && (
+              <DebouncedSearch
+                placeholder={config.searchPlaceholder ?? 'Buscar…'}
+                onSearch={(value) => list.updateFilter(config.searchField as string, value || null)}
+              />
+            )}
+            {config.filters?.map((filter) => (
+              <Select
+                key={filter.field}
+                label={filter.label}
+                labelHidden
+                options={filter.options}
+                value={filterValues[filter.field] ?? ''}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setFilterValues((prev) => ({ ...prev, [filter.field]: value }))
+                  list.updateFilter(filter.field, value || null)
+                }}
+              />
+            ))}
+            {perms?.crear && !config.hideCreate && (
+              <Button
+                onClick={() => {
+                  setEditing(null)
+                  setFormOpen(true)
+                }}
+              >
+                <Plus size={16} weight="bold" />
+                Nuevo
+              </Button>
+            )}
+          </>
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        {headerExtra}
-        {config.searchField && (
-          <DebouncedSearch
-            placeholder={config.searchPlaceholder ?? 'Buscar…'}
-            onSearch={(value) => list.updateFilter(config.searchField as string, value || null)}
-          />
-        )}
-        {config.filters?.map((filter) => (
-          <Select
-            key={filter.field}
-            label={filter.label}
-            labelHidden
-            options={filter.options}
-            value={filterValues[filter.field] ?? ''}
-            onChange={(event) => {
-              const value = event.target.value
-              setFilterValues((prev) => ({ ...prev, [filter.field]: value }))
-              list.updateFilter(filter.field, value || null)
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-black/5 bg-white">
+      <div className="overflow-hidden rounded-sm border border-black/5 bg-white">
         {list.error ? (
           <ListError error={list.error} onRetry={() => void list.refetch()} />
         ) : (

@@ -77,7 +77,7 @@ export function InstitucionPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setParams({ nivel: String(nivelId), grado: String(item.id) })}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-black/5 bg-white px-4 py-3 text-left transition-colors hover:bg-zinc-50"
+                className="flex items-center justify-between gap-2 rounded-sm border border-black/5 bg-white px-4 py-3 text-left transition-colors hover:bg-zinc-50"
               >
                 <span className="text-sm font-medium text-zinc-800">{item.nombre}</span>
                 <CaretRight size={15} className="shrink-0 text-zinc-400" />
@@ -118,7 +118,7 @@ export function InstitucionPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setParams({ nivel: String(item.id) })}
-                className="flex items-center gap-3 rounded-2xl border border-black/5 bg-white p-4 text-left transition-colors hover:bg-zinc-50"
+                className="flex items-center gap-3 rounded-sm border border-black/5 bg-white p-4 text-left transition-colors hover:bg-zinc-50"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100">
                   <GraduationCap size={20} />

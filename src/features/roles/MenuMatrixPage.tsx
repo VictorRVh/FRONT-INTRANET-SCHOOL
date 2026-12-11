@@ -324,7 +324,7 @@ export function MenuMatrixPage() {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
           Roles y permisos
         </h1>
         <div className="flex items-center gap-2">
@@ -333,7 +333,7 @@ export function MenuMatrixPage() {
             <select
               value={areaFilter}
               onChange={(event) => setAreaFilter(event.target.value as AreaFilter)}
-              className="h-9 rounded-lg border border-black/10 bg-white px-2 text-sm text-zinc-700 focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
+              className="h-8 rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-700 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
             >
               {AREA_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -346,7 +346,7 @@ export function MenuMatrixPage() {
             type="button"
             onClick={handleSave}
             disabled={!canEdit || dirtyCells.length === 0 || saveMutation.isPending}
-            className="h-9 rounded-lg bg-zinc-900 px-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-8 rounded-lg bg-zinc-900 px-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saveMutation.isPending
               ? 'Guardando…'
@@ -392,7 +392,7 @@ export function MenuMatrixPage() {
       </p>
 
       <div
-        className="overflow-y-auto rounded-2xl border border-black/5 bg-white"
+        className="overflow-y-auto rounded-sm border border-black/5 bg-white"
         style={{ maxHeight: 'calc(100vh - 250px)' }}
       >
         <table className="w-full table-fixed border-collapse text-sm">
@@ -472,7 +472,7 @@ export function MenuMatrixPage() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setPopover(null)} />
           <div
-            className="fixed z-50 w-56 rounded-none border border-black/10 bg-white p-2"
+            className="fixed z-50 w-56 rounded-sm border border-black/10 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.06)]"
             style={{
               left: popover.left,
               top: popover.top,

@@ -229,7 +229,7 @@ export function PreinscripcionMiaPage() {
         </p>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-black/5 bg-white">
+      <div className="overflow-hidden rounded-sm border border-black/5 bg-white">
         {query.isLoading ? (
           <div className="flex items-center justify-center py-10">
             <Spinner />
@@ -352,7 +352,7 @@ export function PreinscripcionMiaPage() {
                 onChange={(event) => setForm({ ...form, situacion_economica: event.target.value })}
                 rows={4}
                 placeholder="Ocupación, ingresos aproximados, situación familiar…"
-                className="mt-1 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
+                className="mt-1 h-8 w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
               />
             </div>
             <div className="sm:col-span-2">

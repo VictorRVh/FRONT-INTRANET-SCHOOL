@@ -13,7 +13,7 @@ export function Pagination({ pagination, onPageChange, loading = false }: Pagina
   if (total === 0) return null
 
   return (
-    <div className="flex flex-col items-center justify-between gap-2 border-t border-zinc-200 px-3 py-2 sm:flex-row">
+    <div className="flex flex-col items-center justify-between gap-2 px-3 py-2 sm:flex-row">
       <p className="text-xs text-zinc-500">
         Mostrando {from}–{to} de {total}
       </p>

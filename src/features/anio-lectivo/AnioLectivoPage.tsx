@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDots } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
 import { Button } from '@/components/ui/Button'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
 import { periodoConfig } from '@/features/periodo/config'
@@ -48,22 +49,12 @@ export function AnioLectivoPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-1 border-b border-zinc-200">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setParams({ anioTab: tab.id })}
-            className={`px-3 py-2 text-sm font-medium transition-colors ${
-              tab.id === active.id
-                ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
-                : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <TabNavigation
+        label="Secciones de Años Lectivos"
+        items={tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
+        activeId={active.id}
+        onSelect={(id) => setParams({ anioTab: id })}
+      />
 
       {active.id === 'calendarizacion' ? (
         <CalendarioAnual />

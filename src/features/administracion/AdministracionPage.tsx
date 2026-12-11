@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PAGE_REGISTRY } from '@/app/pageRegistry'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { isHiddenMenu } from '@/features/navigation/hiddenRoutes'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { childMenus, rootMenus, useAuthStore } from '@/stores/auth'
@@ -33,25 +34,15 @@ export function AdministracionPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-1">
-        {tabs.map((tab) => {
-          const isActive = tab.id === active.id
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setParams({ adminTab: (tab.ruta ?? '').replace(/^\//, '') })}
-              className={`px-3 py-2 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
-                  : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              {tab.nombre}
-            </button>
-          )
-        })}
-      </div>
+      <TabNavigation
+        label="Submenús de Administración"
+        items={tabs.map((tab) => ({
+          id: (tab.ruta ?? '').replace(/^\//, ''),
+          label: tab.nombre,
+        }))}
+        activeId={(active.ruta ?? '').replace(/^\//, '')}
+        onSelect={(id) => setParams({ adminTab: id })}
+      />
       {Page ? <Page /> : null}
     </div>
   )

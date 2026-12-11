@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { UsersThree } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router-dom'
 import { ActionButton } from '@/components/ui/ActionButton'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { aulaConfig } from '@/features/aula/config'
 import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
@@ -161,27 +162,15 @@ export function AulasPage() {
 
   return (
     <div>
+      <TabNavigation
+        label="Niveles de Aulas"
+        items={niveles.map((nivel) => ({ id: nivel.nombre, label: nivel.nombre }))}
+        activeId={nivelFilter}
+        onSelect={setNivel}
+      />
       <CrudPage
         key={ultimoAnio?.id ?? 'sin-anio'}
         config={aulaConfigFiltrada}
-        headerExtra={
-          <div className="flex gap-1">
-            {niveles.map((nivel) => (
-              <button
-                key={nivel.id}
-                type="button"
-                onClick={() => setNivel(nivel.nombre)}
-                className={`rounded-none px-3 py-1.5 text-sm font-medium transition-colors ${
-                  nivelFilter === nivel.nombre
-                    ? 'bg-zinc-900 text-white'
-                    : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
-                }`}
-              >
-                {nivel.nombre}
-              </button>
-            ))}
-          </div>
-        }
         rowAction={
           puedeVerCursos
             ? (row) => (

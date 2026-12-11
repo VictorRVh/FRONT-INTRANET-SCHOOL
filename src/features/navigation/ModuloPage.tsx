@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { PAGE_REGISTRY } from '@/app/pageRegistry'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { childMenus, useAuthStore } from '@/stores/auth'
@@ -23,25 +24,12 @@ export function ModuloPage({ root }: { root: Menu }) {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-1 border-b border-zinc-200">
-        {children.map((menu) => {
-          const selected = menu.id === active.id
-          return (
-            <button
-              key={menu.id}
-              type="button"
-              onClick={() => setParams({ moduloTab: tabId(menu) })}
-              className={`px-3 py-2 text-sm font-medium transition-colors ${
-                selected
-                  ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
-                  : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              {menu.nombre}
-            </button>
-          )
-        })}
-      </div>
+      <TabNavigation
+        label={`Submenús de ${root.nombre}`}
+        items={children.map((menu) => ({ id: tabId(menu), label: menu.nombre }))}
+        activeId={tabId(active)}
+        onSelect={(id) => setParams({ moduloTab: id })}
+      />
 
       {Page ? <Page /> : <PlaceholderPage title={active.nombre} />}
     </div>
