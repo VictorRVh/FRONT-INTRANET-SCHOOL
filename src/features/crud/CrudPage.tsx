@@ -128,6 +128,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
                 key={filter.field}
                 label={filter.label}
                 labelHidden
+                containerClassName={filter.containerClassName ?? 'w-44'}
                 options={filter.options}
                 value={filterValues[filter.field] ?? ''}
                 onChange={(event) => {
@@ -152,7 +153,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
         }
       />
 
-      <div className="overflow-hidden rounded-sm border border-black/5 bg-white">
+      <div className="overflow-hidden rounded-lg bg-white">
         {list.error ? (
           <ListError error={list.error} onRetry={() => void list.refetch()} />
         ) : (

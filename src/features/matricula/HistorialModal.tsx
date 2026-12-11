@@ -28,7 +28,7 @@ export function HistorialModal({ matricula, onClose }: HistorialModalProps) {
     queryKey: ['historial-matricula', 'by-matricula', matriculaId],
     queryFn: () =>
       fetchList<Movimiento>('historial-matricula', {
-        perPage: 50,
+        perPage: 15,
         page: 1,
         sort: 'fecha_movimiento',
         direction: 'desc',

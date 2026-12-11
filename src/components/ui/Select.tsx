@@ -12,14 +12,24 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   options: SelectOption[]
   error?: string
   labelHidden?: boolean
+  containerClassName?: string
 }
 
-export function Select({ label, options, error, id, labelHidden = false, className = '', ...props }: SelectProps) {
+export function Select({
+  label,
+  options,
+  error,
+  id,
+  labelHidden = false,
+  containerClassName = '',
+  className = '',
+  ...props
+}: SelectProps) {
   const autoId = useId()
   const selectId = id ?? autoId
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className={`flex flex-col gap-1 ${containerClassName || 'w-full'}`}>
       <label
         htmlFor={selectId}
         className={labelHidden ? 'sr-only' : 'text-xs font-medium text-zinc-600'}

@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { ArrowLeft, CalendarDots } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
 import { Button } from '@/components/ui/Button'
-import { TabNavigation } from '@/components/ui/TabNavigation'
 import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
 import { periodoConfig } from '@/features/periodo/config'
@@ -13,7 +12,8 @@ import { CalendarioAnual } from './CalendarioPage'
 import { anioLectivoConfig } from './config'
 
 export function AnioLectivoPage() {
-  const [params, setParams] = useSearchParams()
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
   const [periodosDe, setPeriodosDe] = useState<{ id: number; nombre: string } | null>(null)
 
   const puedeVerAnios = useMenuPermissions('/anio-lectivo')?.ver ?? false
@@ -49,13 +49,6 @@ export function AnioLectivoPage() {
 
   return (
     <div>
-      <TabNavigation
-        label="Secciones de Años Lectivos"
-        items={tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
-        activeId={active.id}
-        onSelect={(id) => setParams({ anioTab: id })}
-      />
-
       {active.id === 'calendarizacion' ? (
         <CalendarioAnual />
       ) : (

@@ -4,15 +4,26 @@ import type { InputHTMLAttributes } from 'react'
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
+  labelHidden?: boolean
 }
 
-export function Input({ label, error, id, className = '', ...props }: InputProps) {
+export function Input({
+  label,
+  error,
+  id,
+  labelHidden = false,
+  className = '',
+  ...props
+}: InputProps) {
   const autoId = useId()
   const inputId = id ?? autoId
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-xs font-medium text-zinc-600">
+      <label
+        htmlFor={inputId}
+        className={labelHidden ? 'sr-only' : 'text-xs font-medium text-zinc-600'}
+      >
         {label}
       </label>
       <input

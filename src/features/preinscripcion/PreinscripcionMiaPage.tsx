@@ -229,7 +229,7 @@ export function PreinscripcionMiaPage() {
         </p>
       )}
 
-      <div className="overflow-hidden rounded-sm border border-black/5 bg-white">
+      <div className="overflow-hidden rounded-lg bg-white">
         {query.isLoading ? (
           <div className="flex items-center justify-center py-10">
             <Spinner />

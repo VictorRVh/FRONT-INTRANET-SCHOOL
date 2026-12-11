@@ -6,7 +6,6 @@ export const aulaConfig: CrudConfig = {
   title: 'Aulas',
   singular: 'aula',
   queryKey: 'aula',
-  perPage: 100,
   columns: [
     { key: 'codigo', label: 'Código' },
     { key: 'anio', label: 'Año', kind: 'relation', path: 'anio_lectivo.nombre' },

@@ -23,9 +23,9 @@ function SkeletonRows({ columns }: { columns: number }) {
   return (
     <>
       {Array.from({ length: 5 }, (_, rowIndex) => (
-        <tr key={rowIndex} className="border-t border-zinc-200">
+        <tr key={rowIndex}>
           {Array.from({ length: columns }, (_, cellIndex) => (
-            <td key={cellIndex} className="px-3 py-2">
+            <td key={cellIndex} className="px-4 py-1">
               <span className="block h-3.5 w-24 animate-pulse bg-zinc-100" />
             </td>
           ))}
@@ -48,15 +48,15 @@ export function DataTable<T>({
   const columnCount = columns.length + (rowActions ? 1 : 0)
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-lg border border-black/5 bg-white">
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
-          <tr className="border-b border-line">
+          <tr className="bg-zinc-50">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className="px-3 py-3 text-xs font-semibold text-zinc-500"
+                className="px-4 py-1.5 text-xs font-semibold text-zinc-500"
               >
                 {column.label}
               </th>
@@ -64,7 +64,7 @@ export function DataTable<T>({
             {rowActions && (
               <th
                 scope="col"
-                className="px-3 py-3 text-right text-xs font-semibold text-zinc-500"
+                className="px-4 py-1.5 text-right text-xs font-semibold text-zinc-500"
               >
                 {actionsLabel}
               </th>
@@ -82,14 +82,14 @@ export function DataTable<T>({
             </tr>
           ) : (
             rows.map((row) => (
-              <tr key={rowKey(row)} className="border-t border-line-soft hover:bg-zinc-50">
+              <tr key={rowKey(row)} className="border-t border-zinc-100 transition-colors hover:bg-zinc-50">
                 {columns.map((column) => (
-                  <td key={column.key} className="px-3 py-3 text-zinc-700">
+                  <td key={column.key} className="px-4 py-1 text-zinc-700">
                     {column.render ? column.render(row) : String(row[column.key as keyof T] ?? '')}
                   </td>
                 ))}
                 {rowActions && (
-                  <td className="px-3 py-3">
+                  <td className="px-4 py-1">
                     <div className="flex flex-nowrap items-center justify-end gap-0.5">
                       {rowActions(row)}
                     </div>
@@ -101,7 +101,7 @@ export function DataTable<T>({
         </tbody>
       </table>
       {loading && rows.length > 0 && (
-        <div className="flex items-center justify-center gap-2 border-t border-zinc-200 py-2">
+        <div className="flex items-center justify-center gap-2 border-t border-zinc-100 py-2">
           <Spinner />
         </div>
       )}

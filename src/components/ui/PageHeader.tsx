@@ -14,7 +14,9 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
         {description && <p className="mt-0.5 text-xs leading-5 text-zinc-500">{description}</p>}
       </div>
       {action && (
-        <div className="flex flex-wrap items-center justify-end gap-2">{action}</div>
+        <div className="flex min-w-0 max-w-full items-center justify-end gap-2 overflow-x-auto whitespace-nowrap">
+          {action}
+        </div>
       )}
     </div>
   )

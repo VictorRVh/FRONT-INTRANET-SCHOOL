@@ -92,54 +92,58 @@ export function UsuariosPage() {
       <PageHeader
         title="Usuarios"
         action={
-          perms?.crear && (
-            <Button
-              onClick={() => {
-                setEditing(null)
-                setFormOpen(true)
-              }}
-            >
-              <Plus size={16} weight="bold" />
-              Nuevo usuario
-            </Button>
-          )
+          <>
+            <DebouncedSearch
+              placeholder="Buscar por nombre, correo o DNI…"
+              onSearch={(value) => list.updateFilter('nombre_completo', value || null)}
+            />
+            <Select
+              label="Rol"
+              labelHidden
+              containerClassName="w-44"
+              options={rolOptions}
+              value={String(list.query.fields.find((f) => f.field === 'rol_id')?.value ?? '')}
+              onChange={(event) =>
+                list.updateFilter('rol_id', event.target.value ? Number(event.target.value) : null)
+              }
+            />
+            <Select
+              label="Estado"
+              labelHidden
+              containerClassName="w-28"
+              options={[
+                { value: '', label: 'Todos' },
+                { value: '1', label: 'Activos' },
+                { value: '0', label: 'Inactivos' },
+              ]}
+              value={(() => {
+                const field = list.query.fields.find((f) => f.field === 'activo')
+                if (!field) return ''
+                return field.value ? '1' : '0'
+              })()}
+              onChange={(event) =>
+                list.updateFilter(
+                  'activo',
+                  event.target.value === '' ? null : event.target.value === '1',
+                )
+              }
+            />
+            {perms?.crear && (
+              <Button
+                onClick={() => {
+                  setEditing(null)
+                  setFormOpen(true)
+                }}
+              >
+                <Plus size={16} weight="bold" />
+                Nuevo usuario
+              </Button>
+            )}
+          </>
         }
       />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <DebouncedSearch
-          placeholder="Buscar por nombre, correo o DNI…"
-          onSearch={(value) => list.updateFilter('nombre_completo', value || null)}
-        />
-        <Select
-          label="Rol"
-          labelHidden
-          options={rolOptions}
-          value={String(list.query.fields.find((f) => f.field === 'rol_id')?.value ?? '')}
-          onChange={(event) =>
-            list.updateFilter('rol_id', event.target.value ? Number(event.target.value) : null)
-          }
-        />
-        <Select
-          label="Estado"
-          labelHidden
-          options={[
-            { value: '', label: 'Todos' },
-            { value: '1', label: 'Activos' },
-            { value: '0', label: 'Inactivos' },
-          ]}
-          value={(() => {
-            const field = list.query.fields.find((f) => f.field === 'activo')
-            if (!field) return ''
-            return field.value ? '1' : '0'
-          })()}
-          onChange={(event) =>
-            list.updateFilter('activo', event.target.value === '' ? null : event.target.value === '1')
-          }
-        />
-      </div>
-
-      <div className="overflow-hidden rounded-sm border border-black/5 bg-white">
+      <div className="overflow-hidden rounded-lg bg-white">
         {list.error ? (
           <ListError error={list.error} onRetry={() => void list.refetch()} />
         ) : (

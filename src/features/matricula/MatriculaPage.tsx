@@ -92,6 +92,7 @@ export function MatriculaPage() {
       {
         field: 'nivel_id',
         label: 'Nivel',
+        containerClassName: 'w-40',
         options: [
           { value: '', label: 'Todos los niveles' },
           ...(filtrosQuery.data?.niveles ?? []).map((nivel) => ({
@@ -103,6 +104,7 @@ export function MatriculaPage() {
       {
         field: 'grado_id',
         label: 'Grado',
+        containerClassName: 'w-44',
         options: [
           { value: '', label: 'Todos los grados' },
           ...(filtrosQuery.data?.grados ?? []).map((grado) => ({
@@ -124,63 +126,47 @@ export function MatriculaPage() {
   if (!ver) return <ForbiddenPage />
 
   return (
-    <div className="grid gap-5">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-44">
-          <Input
-            label="DNI del estudiante"
-            value={dni}
-            onChange={(event) => setDni(event.target.value.replace(/\D/g, '').slice(0, 12))}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') void buscar()
-            }}
-            placeholder="73456789"
-            inputMode="numeric"
-            maxLength={12}
-          />
-        </div>
-        <Button variant="secondary" onClick={() => void buscar()} loading={buscando}>
-          Buscar
-        </Button>
-        {estudiante && (
-          <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2">
-            <span className="text-sm">
-              <span className="font-semibold text-zinc-900">
-                {estudiante.nombres} {estudiante.apellidos}
-              </span>
-              <span className="text-zinc-500"> · DNI {estudiante.dni}</span>
-            </span>
-            <button
-              type="button"
-              onClick={limpiar}
-              className="text-xs font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline"
-            >
-              Limpiar
-            </button>
-          </div>
-        )}
-      </div>
-
-      {buscaError && (
-        <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
-          {buscaError}
-        </p>
-      )}
-
-      {estudiante && (
-        <p className="text-sm text-zinc-500">
-          Pulsa <span className="font-medium text-zinc-900">Nuevo</span> para matricularlo en un
-          aula, o revisa su historial con los botones de la tabla.
-        </p>
-      )}
-
+    <div>
       <CrudPage
         key={estudiante?.id ?? 'todos'}
         config={config}
         headerExtra={
-          <span className="text-xs text-zinc-500">
-            Cambio de aula o colegio: botón Trasladar en cada fila.
-          </span>
+          <>
+            <div className="w-44">
+              <Input
+                label="DNI del estudiante"
+                labelHidden
+                value={dni}
+                onChange={(event) => setDni(event.target.value.replace(/\D/g, '').slice(0, 12))}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') void buscar()
+                }}
+                placeholder="DNI del estudiante"
+                inputMode="numeric"
+                maxLength={12}
+              />
+            </div>
+            <Button variant="secondary" onClick={() => void buscar()} loading={buscando}>
+              Buscar
+            </Button>
+            {estudiante && (
+              <span className="max-w-48 truncate text-xs text-zinc-600" title={`${estudiante.nombres} ${estudiante.apellidos}`}>
+                {estudiante.nombres} {estudiante.apellidos}
+                <button
+                  type="button"
+                  onClick={limpiar}
+                  className="ml-2 font-medium text-zinc-900 hover:underline"
+                >
+                  Limpiar
+                </button>
+              </span>
+            )}
+            {buscaError && (
+              <span className="max-w-56 truncate text-xs text-zinc-700" title={buscaError}>
+                {buscaError}
+              </span>
+            )}
+          </>
         }
         rowAction={(fila) => (
           <>

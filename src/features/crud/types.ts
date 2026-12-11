@@ -55,6 +55,7 @@ export interface FilterConfig {
   field: string
   label: string
   options: SelectOption[]
+  containerClassName?: string
   /** Valor seleccionado por defecto (debe coincidir con el value de una opción). */
   defaultValue?: string
 }

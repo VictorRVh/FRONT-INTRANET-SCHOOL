@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
+import { CaretDown } from '@phosphor-icons/react'
+
 interface TabItem {
   id: string
   label: string
@@ -8,6 +11,7 @@ interface TabNavigationProps {
   activeId: string
   label: string
   onSelect: (id: string) => void
+  compact?: boolean
 }
 
 export function TabNavigation({
@@ -15,14 +19,97 @@ export function TabNavigation({
   activeId,
   label,
   onSelect,
+  compact = false,
 }: TabNavigationProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const measureRef = useRef<HTMLDivElement>(null)
+  const closeTimerRef = useRef<number | null>(null)
+  const [overflow, setOverflow] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const container = containerRef.current
+    const measurement = measureRef.current
+    if (!compact || !container || !measurement) return
+
+    const updateOverflow = () => setOverflow(measurement.scrollWidth > container.clientWidth)
+    updateOverflow()
+
+    const observer = new ResizeObserver(updateOverflow)
+    observer.observe(container)
+    observer.observe(measurement)
+    return () => observer.disconnect()
+  }, [compact, items])
+
+  useEffect(() => {
+    if (!open) return
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
+    }
+  }, [])
+
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+  }
+
+  const scheduleClose = () => {
+    cancelClose()
+    closeTimerRef.current = window.setTimeout(() => setOpen(false), 180)
+  }
+
+  const visibleItems = compact && overflow ? [] : items
+
   return (
-    <div
-      role="tablist"
-      aria-label={label}
-      className="mb-6 flex flex-wrap gap-1"
-    >
-      {items.map((item) => {
+    <>
+      {compact && (
+        <div
+          ref={measureRef}
+          aria-hidden
+          className="pointer-events-none invisible absolute flex whitespace-nowrap"
+        >
+          {items.map((item) => (
+            <span key={item.id} className="shrink-0 px-2 py-1 text-sm font-medium">
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
+      <div
+        ref={containerRef}
+        role="tablist"
+        aria-label={label}
+        onMouseEnter={() => {
+          cancelClose()
+          if (overflow) setOpen(true)
+        }}
+        onMouseLeave={scheduleClose}
+        className={
+          compact
+            ? 'relative flex w-[48vw] max-w-[48vw] items-center justify-center gap-1'
+            : 'mb-6 flex flex-wrap gap-1'
+        }
+      >
+      {visibleItems.map((item) => {
         const isActive = item.id === activeId
         return (
           <button
@@ -31,7 +118,9 @@ export function TabNavigation({
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelect(item.id)}
-            className={`px-3 py-2 text-sm font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap px-2 text-sm font-medium transition-colors ${
+              compact ? 'py-1' : 'py-2'
+            } ${
               isActive
                 ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
                 : 'text-zinc-600 hover:text-zinc-900'
@@ -41,6 +130,47 @@ export function TabNavigation({
           </button>
         )
       })}
-    </div>
+        {compact && overflow && (
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+            className="flex shrink-0 items-center gap-1 px-2 py-1 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900"
+          >
+            Más
+            <CaretDown size={14} className={open ? 'rotate-180' : undefined} />
+          </button>
+        )}
+        {open && overflow && (
+          <div
+            role="menu"
+            className="absolute top-10 left-1/2 z-50 grid max-h-72 w-[48vw] max-w-[48vw] -translate-x-1/2 grid-cols-3 gap-1 overflow-y-auto rounded-lg border border-black/5 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
+          >
+            {items.map((item) => {
+              const isActive = item.id === activeId
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onSelect(item.id)
+                    setOpen(false)
+                  }}
+                  className={`w-full min-w-0 px-3 py-1.5 text-left text-sm transition-colors ${
+                    isActive
+                      ? 'font-medium text-zinc-900 underline decoration-2 underline-offset-[5px]'
+                      : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </>
   )
 }

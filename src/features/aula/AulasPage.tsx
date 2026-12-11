@@ -3,15 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { UsersThree } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router-dom'
 import { ActionButton } from '@/components/ui/ActionButton'
-import { TabNavigation } from '@/components/ui/TabNavigation'
 import { aulaConfig } from '@/features/aula/config'
 import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
 import { grupoConfig } from '@/features/grupo/config'
-import { fetchList, viewOne } from '@/features/shared/api'
+import { viewOne } from '@/features/shared/api'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { calendarioApi } from '@/features/anio-lectivo/calendarioApi'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
+import { useAulaNavigation } from './useAulaNavigation'
 
 interface NivelResumen {
   id: number
@@ -41,30 +41,9 @@ export function AulasPage() {
     enabled: puedeVerAulas && aulaId === null,
   })
 
-  const nivelesQuery = useQuery({
-    queryKey: ['nivel', 'list'],
-    queryFn: () =>
-      fetchList<{ id: number; nombre: string }>('nivel', {
-        perPage: 100,
-        page: 1,
-        sort: 'orden',
-        direction: 'asc',
-        fields: [],
-      }),
-    enabled: puedeVerAulas && aulaId === null,
-  })
-
-  const niveles = useMemo(() => nivelesQuery.data?.data ?? [], [nivelesQuery.data])
-  const nivelFilter = params.get('nivel') || niveles[0]?.nombre || ''
-
-  function setNivel(nombre: string) {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev)
-      next.set('nivel', nombre)
-      next.delete('aula')
-      return next
-    })
-  }
+  const aulaNavigation = useAulaNavigation(puedeVerAulas && aulaId === null)
+  const niveles = aulaNavigation.niveles
+  const nivelFilter = aulaNavigation.activeId
 
   const aniosData = aniosQuery.data?.data
   // Último año lectivo creado (la lista viene ordenada por id desc).
@@ -162,12 +141,6 @@ export function AulasPage() {
 
   return (
     <div>
-      <TabNavigation
-        label="Niveles de Aulas"
-        items={niveles.map((nivel) => ({ id: nivel.nombre, label: nivel.nombre }))}
-        activeId={nivelFilter}
-        onSelect={setNivel}
-      />
       <CrudPage
         key={ultimoAnio?.id ?? 'sin-anio'}
         config={aulaConfigFiltrada}

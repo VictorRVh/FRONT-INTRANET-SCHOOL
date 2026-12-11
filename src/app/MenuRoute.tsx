@@ -45,7 +45,7 @@ export function MenuRoute() {
   if (root) return <ModuloPage root={root} />
 
   const adminTab = ADMIN_TAB_ROUTES[pathname]
-  if (adminTab) return <Navigate to={`/administracion?tab=${adminTab}`} replace />
+  if (adminTab) return <Navigate to={`/administracion?adminTab=${adminTab}`} replace />
 
   const menu = findMenuByRuta(menus, pathname)
 

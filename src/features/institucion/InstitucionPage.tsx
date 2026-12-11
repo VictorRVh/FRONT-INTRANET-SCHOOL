@@ -118,11 +118,9 @@ export function InstitucionPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setParams({ nivel: String(item.id) })}
-                className="flex items-center gap-3 rounded-sm border border-black/5 bg-white p-4 text-left transition-colors hover:bg-zinc-50"
+                className="flex items-center gap-3 rounded-sm border border-black/5 bg-zinc-50 p-4 text-left transition-colors hover:bg-zinc-100"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100">
-                  <GraduationCap size={20} />
-                </span>
+                <GraduationCap size={20} className="shrink-0 text-zinc-700" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-semibold text-zinc-900">
                     {item.nombre}
