@@ -77,10 +77,10 @@ export function InstitucionPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setParams({ nivel: String(nivelId), grado: String(item.id) })}
-                className="flex items-center justify-between gap-2 rounded-sm border border-black/5 bg-white px-4 py-3 text-left transition-colors hover:bg-zinc-50"
+                className="flex items-center justify-between gap-2 rounded-sm border border-gray-100 bg-white px-4 py-4 text-left transition-colors hover:bg-gray-50"
               >
-                <span className="text-sm font-medium text-zinc-800">{item.nombre}</span>
-                <CaretRight size={15} className="shrink-0 text-zinc-400" />
+                <span className="text-sm font-medium text-gray-800">{item.nombre}</span>
+                <CaretRight size={16} className="shrink-0 text-gray-500" />
               </button>
             ))}
           </div>
@@ -110,7 +110,7 @@ export function InstitucionPage() {
       {niveles.length === 0 ? (
         <EmptyState title="Sin niveles" description="No hay niveles educativos activos." />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {niveles.map((item) => {
             const count = grados.filter((gradoItem) => gradoItem.nivel_id === item.id).length
             return (
@@ -118,18 +118,18 @@ export function InstitucionPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setParams({ nivel: String(item.id) })}
-                className="flex items-center gap-3 rounded-sm border border-black/5 bg-zinc-50 p-4 text-left transition-colors hover:bg-zinc-100"
+                className="flex items-center gap-4 rounded-sm border border-gray-100 bg-gray-50 p-4 text-left transition-colors hover:bg-gray-100"
               >
-                <GraduationCap size={20} className="shrink-0 text-zinc-700" />
+                <GraduationCap size={20} className="shrink-0 text-gray-700" />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-semibold text-zinc-900">
+                  <span className="truncate text-sm font-semibold text-gray-900">
                     {item.nombre}
                   </span>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-gray-600">
                     {count === 1 ? '1 grado' : `${count} grados`}
                   </span>
                 </span>
-                <CaretRight size={15} className="ml-auto shrink-0 text-zinc-400" />
+                <CaretRight size={16} className="ml-auto shrink-0 text-gray-500" />
               </button>
             )
           })}

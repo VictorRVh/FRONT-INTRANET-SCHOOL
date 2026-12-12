@@ -36,7 +36,7 @@ export function AnioLectivoPage() {
     }
     return (
       <div>
-        <div className="mb-3">
+        <div className="mb-4">
           <Button variant="secondary" onClick={() => setPeriodosDe(null)}>
             <ArrowLeft size={16} weight="bold" />
             Volver
@@ -62,7 +62,7 @@ export function AnioLectivoPage() {
                   setPeriodosDe({ id: Number(row.id), nombre: String(row.nombre) })
                 }
               >
-                <CalendarDots size={17} />
+                <CalendarDots size={16} />
               </ActionButton>
             ) : null
           }

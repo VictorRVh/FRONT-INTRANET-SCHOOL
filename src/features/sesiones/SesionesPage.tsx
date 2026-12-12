@@ -39,10 +39,10 @@ export function SesionesPage() {
       render: (row) =>
         row.usuario ? (
           <div className="flex flex-col">
-            <span className="font-medium text-zinc-900">
+            <span className="font-medium text-gray-900">
               {row.usuario.nombres} {row.usuario.apellidos}
             </span>
-            <span className="text-xs text-zinc-500">{row.usuario.email}</span>
+            <span className="text-xs text-gray-600">{row.usuario.email}</span>
           </div>
         ) : (
           '—'
@@ -51,17 +51,17 @@ export function SesionesPage() {
     {
       key: 'ip_address',
       label: 'IP',
-      render: (row) => <span className="text-zinc-500">{row.ip_address ?? '—'}</span>,
+      render: (row) => <span className="text-gray-600">{row.ip_address ?? '—'}</span>,
     },
     {
       key: 'fecha_inicio',
       label: 'Inicio',
-      render: (row) => <span className="text-zinc-500">{formatDateTime(row.fecha_inicio)}</span>,
+      render: (row) => <span className="text-gray-600">{formatDateTime(row.fecha_inicio)}</span>,
     },
     {
       key: 'fecha_expiracion',
       label: 'Expiración',
-      render: (row) => <span className="text-zinc-500">{formatDateTime(row.fecha_expiracion)}</span>,
+      render: (row) => <span className="text-gray-600">{formatDateTime(row.fecha_expiracion)}</span>,
     },
     {
       key: 'activa',
@@ -95,7 +95,7 @@ export function SesionesPage() {
                   ? (row) =>
                       row.activa ? (
                         <ActionButton label="Cerrar sesión" onClick={() => setClosing(row)}>
-                          <SignOut size={17} />
+                          <SignOut size={16} />
                         </ActionButton>
                       ) : null
                   : undefined

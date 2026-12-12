@@ -1,12 +1,10 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { ajusteExamenConfig } from '@/features/ajuste-examen/config'
-import { AnioLectivoPage } from '@/features/anio-lectivo/AnioLectivoPage'
 import { apoderadoConfig } from '@/features/apoderado/config'
 import { aplicacionPagoConfig } from '@/features/aplicacion-pago/config'
 import { archivoEntregaConfig } from '@/features/archivo-entrega/config'
 import { asistenciaDetalleConfig } from '@/features/asistencia-detalle/config'
 import { asistenciaSesionConfig } from '@/features/asistencia-sesion/config'
-import { AulasPage } from '@/features/aula/AulasPage'
 import { bloqueHorarioConfig } from '@/features/bloque-horario/config'
 import { capacidadConfig } from '@/features/capacidad/config'
 import { calificacionConfig } from '@/features/calificacion/config'
@@ -16,7 +14,6 @@ import { competenciaConfig } from '@/features/competencia/config'
 import { conceptoPagoConfig } from '@/features/concepto-pago/config'
 import { correlativoConfig } from '@/features/correlativo/config'
 import { cursoConfig } from '@/features/curso/config'
-import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
 import { datosInstitucionConfig } from '@/features/datos-institucion/config'
 import { detalleComprobanteConfig } from '@/features/detalle-comprobante/config'
@@ -35,27 +32,19 @@ import { horarioConfig } from '@/features/horario/config'
 import { horarioDetalleConfig } from '@/features/horario-detalle/config'
 import { instrumentoEvaluacionConfig } from '@/features/instrumento-evaluacion/config'
 import { lecturaConfig } from '@/features/lectura/config'
-import { MatriculaPage } from '@/features/matricula/MatriculaPage'
 import { nivelConfig } from '@/features/nivel/config'
-import { NotificacionesPage } from '@/features/notificaciones/NotificacionesPage'
 import { obligacionPagoConfig } from '@/features/obligacion-pago/config'
 import { pagoConfig } from '@/features/pago/config'
 import { periodoConfig } from '@/features/periodo/config'
-import { PermisosPage } from '@/features/permisos/PermisosPage'
-import { PreinscripcionPage } from '@/features/preinscripcion/PreinscripcionPage'
-import { PreinscripcionMiaPage } from '@/features/preinscripcion/PreinscripcionMiaPage'
 import { programacionCompetenciaConfig } from '@/features/programacion-competencia/config'
 import { recursoConfig } from '@/features/recurso/config'
-import { MenuMatrixPage } from '@/features/roles/MenuMatrixPage'
 import { seccionConfig } from '@/features/seccion/config'
 import { sesionAcademicaConfig } from '@/features/sesion-academica/config'
 import { sesionVirtualConfig } from '@/features/sesion-virtual/config'
-import { SesionesPage } from '@/features/sesiones/SesionesPage'
 import { tarifaConfig } from '@/features/tarifa/config'
 import { tareaConfig } from '@/features/tarea/config'
 import { tipoMovimientoMatriculaConfig } from '@/features/tipo-movimiento-matricula/config'
 import { tipoRecursoConfig } from '@/features/tipo-recurso/config'
-import { UsuariosPage } from '@/features/usuarios/UsuariosPage'
 
 const crudConfigs: Array<[string, CrudConfig]> = [
   ['/periodo', periodoConfig],
@@ -105,21 +94,53 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/correlativo', correlativoConfig],
 ]
 
+/** Envuelve CrudPage en un lazy con su config ya resuelta (chunk por ruta). */
+const crudPage = (config: CrudConfig): ComponentType =>
+  lazy(() =>
+    import('@/features/crud/CrudPage').then((m) => ({
+      default: () => <m.CrudPage config={config} />,
+    })),
+  )
+
 const crudPages: Record<string, ComponentType> = {}
 for (const [ruta, config] of crudConfigs) {
-  crudPages[ruta] = () => <CrudPage config={config} />
+  crudPages[ruta] = crudPage(config)
 }
 
+/**
+ * Code-splitting por ruta (React.lazy): cada página descarga solo su chunk.
+ * El fallback de Suspense vive en AppShell (`<PageLoader />`).
+ */
 export const PAGE_REGISTRY: Record<string, ComponentType> = {
-  '/anio-lectivo': AnioLectivoPage,
-  '/aula': AulasPage,
-  '/roles': MenuMatrixPage,
-  '/permiso': PermisosPage,
-  '/usuarios': UsuariosPage,
-  '/sesion': SesionesPage,
-  '/notificacion': NotificacionesPage,
-  '/matricula': MatriculaPage,
-  '/preinscripcion': PreinscripcionPage,
-  '/preinscripcion-mia': PreinscripcionMiaPage,
+  '/anio-lectivo': lazy(() =>
+    import('@/features/anio-lectivo/AnioLectivoPage').then((m) => ({ default: m.AnioLectivoPage })),
+  ),
+  '/aula': lazy(() =>
+    import('@/features/aula/AulasPage').then((m) => ({ default: m.AulasPage })),
+  ),
+  '/roles': lazy(() =>
+    import('@/features/roles/MenuMatrixPage').then((m) => ({ default: m.MenuMatrixPage })),
+  ),
+  '/permiso': lazy(() =>
+    import('@/features/permisos/PermisosPage').then((m) => ({ default: m.PermisosPage })),
+  ),
+  '/usuarios': lazy(() =>
+    import('@/features/usuarios/UsuariosPage').then((m) => ({ default: m.UsuariosPage })),
+  ),
+  '/sesion': lazy(() =>
+    import('@/features/sesiones/SesionesPage').then((m) => ({ default: m.SesionesPage })),
+  ),
+  '/notificacion': lazy(() =>
+    import('@/features/notificaciones/NotificacionesPage').then((m) => ({ default: m.NotificacionesPage })),
+  ),
+  '/matricula': lazy(() =>
+    import('@/features/matricula/MatriculaPage').then((m) => ({ default: m.MatriculaPage })),
+  ),
+  '/preinscripcion': lazy(() =>
+    import('@/features/preinscripcion/PreinscripcionPage').then((m) => ({ default: m.PreinscripcionPage })),
+  ),
+  '/preinscripcion-mia': lazy(() =>
+    import('@/features/preinscripcion/PreinscripcionMiaPage').then((m) => ({ default: m.PreinscripcionMiaPage })),
+  ),
   ...crudPages,
 }

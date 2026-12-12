@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf'
+import type { jsPDF as JsPDFDocument } from 'jspdf'
 
 export interface Credenciales {
   usuario: string
@@ -9,7 +9,7 @@ export interface Credenciales {
 
 const URL_BASE = typeof window !== 'undefined' ? window.location.origin : ''
 
-function linea(doc: jsPDF, y: number, texto: string, opciones: { bold?: boolean; size?: number } = {}) {
+function linea(doc: JsPDFDocument, y: number, texto: string, opciones: { bold?: boolean; size?: number } = {}) {
   doc.setFont('helvetica', opciones.bold ? 'bold' : 'normal')
   doc.setFontSize(opciones.size ?? 11)
   const lineas = doc.splitTextToSize(texto, 180) as string[]
@@ -20,7 +20,8 @@ function linea(doc: jsPDF, y: number, texto: string, opciones: { bold?: boolean;
   return y
 }
 
-export function abrirCredencialesPdf(credenciales: Credenciales) {
+export async function abrirCredencialesPdf(credenciales: Credenciales): Promise<void> {
+  const { jsPDF } = await import('jspdf')
   const doc = new jsPDF()
 
   doc.setFillColor(24, 24, 27)

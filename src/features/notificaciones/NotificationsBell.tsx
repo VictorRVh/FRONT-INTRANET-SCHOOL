@@ -52,17 +52,17 @@ export function NotificationsBell() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={count > 0 ? `Notificaciones (${count} sin leer)` : 'Notificaciones'}
-        className="group relative flex size-11 items-center justify-center text-zinc-700"
+        className="group relative flex size-10 items-center justify-center text-gray-700"
       >
         <span
-          className="flex size-11 items-center justify-center transition-colors group-hover:bg-zinc-100"
+          className="flex size-10 items-center justify-center transition-colors group-hover:bg-gray-100"
           style={{ borderRadius: '9999px' }}
         >
           <Bell size={20} />
         </span>
         {count > 0 && (
           <span
-            className="absolute top-0 right-0 flex size-4 items-center justify-center bg-zinc-900 text-[10px] font-semibold leading-none text-white"
+            className="absolute top-0 right-0 flex size-4 items-center justify-center bg-gray-900 text-[12px] font-semibold leading-none text-white"
             style={{ borderRadius: '9999px' }}
           >
             {count > 99 ? '99+' : count}
@@ -78,17 +78,17 @@ export function NotificationsBell() {
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 z-50 mt-4 w-80 overflow-hidden rounded-sm border border-black/5 bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)]">
-            <div className="flex items-center justify-between px-4 py-3">
-              <p className="text-sm font-semibold text-zinc-900">Notificaciones</p>
+          <div className="absolute right-0 z-50 mt-4 w-80 overflow-hidden rounded-sm border border-gray-100 bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)]">
+            <div className="flex items-center justify-between px-4 py-2">
+              <p className="text-sm font-semibold text-gray-900">Notificaciones</p>
               {count > 0 && (
                 <button
                   type="button"
                   onClick={() => marcarTodas.mutate()}
                   disabled={marcarTodas.isPending}
-                  className="flex items-center gap-1.5 rounded-none px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
                 >
-                  <Check size={13} />
+                  <Check size={16} />
                   Marcar todas
                 </button>
               )}
@@ -100,11 +100,11 @@ export function NotificationsBell() {
                   <Spinner />
                 </div>
               ) : recientesQuery.isError ? (
-                <p className="px-4 py-6 text-center text-sm text-zinc-500">
+                <p className="px-4 py-6 text-center text-sm text-gray-600">
                   No se pudieron cargar las notificaciones.
                 </p>
               ) : (recientesQuery.data?.data.length ?? 0) === 0 ? (
-                <p className="px-4 py-6 text-center text-sm text-zinc-500">No tienes notificaciones.</p>
+                <p className="px-4 py-6 text-center text-sm text-gray-600">No tienes notificaciones.</p>
               ) : (
                 recientesQuery.data?.data.map((notificacion) => (
                   <button
@@ -113,23 +113,23 @@ export function NotificationsBell() {
                     onClick={() => {
                       if (!notificacion.leida) marcarLeida.mutate(notificacion.id)
                     }}
-                    className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-zinc-50 ${
-                      notificacion.leida ? '' : 'bg-zinc-50'
+                    className={`flex w-full flex-col gap-0.5 px-4 py-2 text-left transition-colors hover:bg-gray-50 ${
+                      notificacion.leida ? '' : 'bg-gray-50'
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       {!notificacion.leida && (
                         <span
-                          className="size-1.5 shrink-0 bg-zinc-900"
+                          className="size-1.5 shrink-0 bg-gray-900"
                           style={{ borderRadius: '9999px' }}
                         />
                       )}
-                      <span className="text-sm font-medium text-zinc-900">{notificacion.titulo}</span>
+                      <span className="text-sm font-medium text-gray-900">{notificacion.titulo}</span>
                     </span>
                     {notificacion.mensaje && (
-                      <span className="line-clamp-2 text-xs text-zinc-500">{notificacion.mensaje}</span>
+                      <span className="line-clamp-2 text-xs text-gray-600">{notificacion.mensaje}</span>
                     )}
-                    <span className="text-xs text-zinc-400">{formatDateTime(notificacion.fecha_creacion)}</span>
+                    <span className="text-xs text-gray-500">{formatDateTime(notificacion.fecha_creacion)}</span>
                   </button>
                 ))
               )}
@@ -138,7 +138,7 @@ export function NotificationsBell() {
             <Link
               to="/notificacion"
               onClick={() => setOpen(false)}
-              className="block px-4 py-3 text-center text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+              className="block px-4 py-2 text-center text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
             >
               Ver todas
             </Link>

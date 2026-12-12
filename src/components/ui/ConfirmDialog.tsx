@@ -42,10 +42,10 @@ export function ConfirmDialog({
       }
     >
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-600">{message}</p>
+        <p className="text-sm text-gray-700">{message}</p>
         {error ? (
           <div
-            className="border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs text-zinc-700"
+            className="rounded-xl border border-gray-300 bg-gray-50 px-4 py-2 text-xs text-gray-700"
             role="alert"
           >
             {apiErrorMessage(error)}

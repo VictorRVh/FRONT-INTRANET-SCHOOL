@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
+import { PageLoader } from '@/components/ui/PageLoader'
 import { useAdminNavigation } from '@/features/administracion/useAdminNavigation'
 import { useAulaNavigation } from '@/features/aula/useAulaNavigation'
 import { useModuleNavigation } from '@/features/navigation/useModuleNavigation'
@@ -9,8 +10,13 @@ import { useAuthStore } from '@/stores/auth'
 import { Navbar } from './Navbar'
 import { Sidebar } from './Sidebar'
 
+const SIDEBAR_COLLAPSED_KEY = 'cramer_sidebar_collapsed'
+
 export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1',
+  )
   const breadcrumbs = useBreadcrumbs()
   const { pathname } = useLocation()
   const [params, setParams] = useSearchParams()
@@ -63,20 +69,39 @@ export function AppShell() {
             }
           : moduleNavigation.selectTab
 
+  const toggleSidebar = () => {
+    const next = !sidebarCollapsed
+    setSidebarCollapsed(next)
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0')
+  }
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen">
       <Navbar
         onMenuClick={() => setSidebarOpen(true)}
         breadcrumbs={breadcrumbs}
         tabs={headerTabs}
         activeTab={headerActiveTab}
         onTabSelect={selectHeaderTab}
+        sidebarCollapsed={sidebarCollapsed}
       />
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggle={toggleSidebar}
+      />
 
-      <main className="lg:pl-64" style={{ paddingTop: '3.5rem' }}>
-        <div className="mx-auto w-full max-w-[1600px] px-4 pt-8 pb-4 lg:px-10 lg:pt-8 lg:pb-4">
-          <Outlet />
+      <main
+        className={`px-2 pb-2 transition-[padding-left] duration-200 ease-out ${
+          sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-60'
+        }`}
+        style={{ paddingTop: '4rem' }}
+      >
+        <div className="mx-auto mt-2 min-h-[calc(100vh_-_80px)] w-full max-w-[1600px] rounded-[12px] bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pt-8 lg:pb-4">
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

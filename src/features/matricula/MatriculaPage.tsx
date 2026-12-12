@@ -150,19 +150,19 @@ export function MatriculaPage() {
               Buscar
             </Button>
             {estudiante && (
-              <span className="max-w-48 truncate text-xs text-zinc-600" title={`${estudiante.nombres} ${estudiante.apellidos}`}>
+              <span className="max-w-48 truncate text-xs text-gray-700" title={`${estudiante.nombres} ${estudiante.apellidos}`}>
                 {estudiante.nombres} {estudiante.apellidos}
                 <button
                   type="button"
                   onClick={limpiar}
-                  className="ml-2 font-medium text-zinc-900 hover:underline"
+                  className="ml-2 font-medium text-gray-900 hover:underline"
                 >
                   Limpiar
                 </button>
               </span>
             )}
             {buscaError && (
-              <span className="max-w-56 truncate text-xs text-zinc-700" title={buscaError}>
+              <span className="max-w-56 truncate text-xs text-gray-700" title={buscaError}>
                 {buscaError}
               </span>
             )}

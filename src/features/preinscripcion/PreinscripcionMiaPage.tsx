@@ -177,7 +177,7 @@ export function PreinscripcionMiaPage() {
       key: 'hijo',
       label: 'Hijo',
       render: (row) => (
-        <span className="font-medium text-zinc-900">
+        <span className="font-medium text-gray-900">
           {`${row.nombres ?? ''} ${row.apellidos ?? ''}`.trim() || '— Sin datos —'}
         </span>
       ),
@@ -224,7 +224,7 @@ export function PreinscripcionMiaPage() {
       />
 
       {(error || nuevoMutation.error) && (
-        <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+        <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
           {error || apiErrorMessage(nuevoMutation.error)}
         </p>
       )}
@@ -235,7 +235,7 @@ export function PreinscripcionMiaPage() {
             <Spinner />
           </div>
         ) : query.isError ? (
-          <p className="py-6 text-center text-sm text-zinc-500">
+          <p className="py-6 text-center text-sm text-gray-600">
             {apiErrorMessage(query.error)}
           </p>
         ) : (query.data?.length ?? 0) === 0 ? (
@@ -280,7 +280,7 @@ export function PreinscripcionMiaPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="col-span-full">
               {error && (
-                <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+                <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
                   {error}
                 </p>
               )}
@@ -342,7 +342,7 @@ export function PreinscripcionMiaPage() {
             <div className="sm:col-span-2">
               <label
                 htmlFor="situacion-economica"
-                className="text-xs font-medium text-zinc-600"
+                className="text-xs font-medium text-gray-700"
               >
                 Ficha socioeconómica
               </label>
@@ -352,7 +352,7 @@ export function PreinscripcionMiaPage() {
                 onChange={(event) => setForm({ ...form, situacion_economica: event.target.value })}
                 rows={4}
                 placeholder="Ocupación, ingresos aproximados, situación familiar…"
-                className="mt-1 h-8 w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
+                className="mt-2 h-8 w-full rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 focus:outline-gray-500"
               />
             </div>
             <div className="sm:col-span-2">
@@ -394,12 +394,12 @@ export function PreinscripcionMiaPage() {
             )}
           </dl>
           {Number(viendo.estado) === 1 && (
-            <p className="mt-3 rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+            <p className="mt-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
               Esperando la respuesta de la institución. Acuda a la secretaría con su voucher.
             </p>
           )}
           {Number(viendo.estado) === 3 && (
-            <p className="mt-3 text-sm text-zinc-700">
+            <p className="mt-4 text-sm text-gray-700">
               Corrija la ficha desde la lista para volver a enviarla.
             </p>
           )}
@@ -422,9 +422,9 @@ export function PreinscripcionMiaPage() {
 
 function Detalle({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-t border-black/5 py-2 first:border-t-0 first:pt-0">
-      <dt className="shrink-0 text-zinc-500">{label}</dt>
-      <dd className="text-right text-zinc-900">{value?.trim() ? value : '—'}</dd>
+    <div className="flex items-start justify-between gap-4 border-t border-gray-100 py-2 first:border-t-0 first:pt-0">
+      <dt className="shrink-0 text-gray-600">{label}</dt>
+      <dd className="text-right text-gray-900">{value?.trim() ? value : '—'}</dd>
     </div>
   )
 }

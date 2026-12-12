@@ -71,17 +71,17 @@ function buildMatrix(tree: MenuTreeNode[], roles: Rol[]): MatrixState {
 }
 
 function labelOf(pivot: MenuRolPivot): { text: string; className: string } {
-  if (!pivot.puede_ver) return { text: '—', className: 'text-zinc-300' }
+  if (!pivot.puede_ver) return { text: '—', className: 'text-gray-300' }
   if (pivot.puede_crear && pivot.puede_editar && pivot.puede_eliminar) {
-    return { text: 'T', className: 'bg-zinc-900 text-white' }
+    return { text: 'T', className: 'bg-gray-900 text-white' }
   }
   if (pivot.puede_crear && pivot.puede_editar && !pivot.puede_eliminar) {
-    return { text: 'E', className: 'bg-zinc-200 text-zinc-800' }
+    return { text: 'E', className: 'bg-gray-200 text-gray-800' }
   }
   if (!pivot.puede_crear && !pivot.puede_editar && !pivot.puede_eliminar) {
-    return { text: 'V', className: 'bg-zinc-100 text-zinc-700' }
+    return { text: 'V', className: 'bg-gray-100 text-gray-700' }
   }
-  return { text: '*', className: 'bg-zinc-300 text-zinc-800' }
+  return { text: '*', className: 'bg-gray-300 text-gray-800' }
 }
 
 function setKeySubtree(
@@ -323,17 +323,17 @@ export function MenuMatrixPage() {
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold tracking-tight text-gray-900">
           Roles y permisos
         </h1>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-sm text-zinc-600">
+          <label className="flex items-center gap-2 text-sm text-gray-700">
             Área:
             <select
               value={areaFilter}
               onChange={(event) => setAreaFilter(event.target.value as AreaFilter)}
-              className="h-8 rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-700 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
+              className="h-8 rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-700 focus:outline-2 focus:outline-offset-1 focus:outline-gray-500"
             >
               {AREA_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -346,7 +346,7 @@ export function MenuMatrixPage() {
             type="button"
             onClick={handleSave}
             disabled={!canEdit || dirtyCells.length === 0 || saveMutation.isPending}
-            className="h-8 rounded-lg bg-zinc-900 px-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-8 rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saveMutation.isPending
               ? 'Guardando…'
@@ -358,12 +358,12 @@ export function MenuMatrixPage() {
       </div>
 
       {saveError && (
-        <div className="mb-3">
+        <div className="mb-4">
           <FormError error={new Error(saveError)} />
         </div>
       )}
 
-      <div className="mb-2 flex flex-wrap gap-1">
+      <div className="mb-2 flex flex-wrap gap-2">
         {moduleRoots.map((root) => {
           const selected = root.id === activeModule?.id
           return (
@@ -374,10 +374,10 @@ export function MenuMatrixPage() {
                 setActiveModuleId(root.id)
                 setPopover(null)
               }}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-lg px-2 py-2 text-xs font-medium transition-colors ${
                 selected
-                  ? 'bg-zinc-900 text-white'
-                  : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                  ? 'bg-gray-900 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
               {root.nombre}
@@ -386,13 +386,13 @@ export function MenuMatrixPage() {
         })}
       </div>
 
-      <p className="mb-2 text-[11px] text-zinc-500">
+      <p className="mb-2 text-[12px] text-gray-600">
         — Sin acceso · V Ver · E Editar · T Total · * Personalizado · Clic en el rol = aplicar a
         todos los menús
       </p>
 
       <div
-        className="overflow-y-auto rounded-sm border border-black/5 bg-white"
+        className="overflow-y-auto rounded-sm border border-gray-100 bg-white"
         style={{ maxHeight: 'calc(100vh - 250px)' }}
       >
         <table className="w-full table-fixed border-collapse text-sm">
@@ -400,7 +400,7 @@ export function MenuMatrixPage() {
             <tr>
               <th
                 scope="col"
-                className="sticky top-0 left-0 z-30 w-40 bg-white px-2 py-2 text-left text-[12px] leading-4 font-semibold text-zinc-500"
+                className="sticky top-0 left-0 z-30 w-40 bg-white px-2 py-2 text-left text-[12px] leading-4 font-semibold text-gray-600"
               >
                 Rol
               </th>
@@ -408,9 +408,9 @@ export function MenuMatrixPage() {
                 <th
                   key={menu.id}
                   scope="col"
-                  className="sticky top-0 z-20 bg-white px-1 py-2 align-bottom"
+                  className="sticky top-0 z-20 bg-white px-2 py-2 align-bottom"
                 >
-                  <span className="line-clamp-2 block break-words text-[12px] leading-4 font-medium text-zinc-600">
+                  <span className="line-clamp-2 block break-words text-[12px] leading-4 font-medium text-gray-700">
                     {menu.nombre}
                   </span>
                 </th>
@@ -422,25 +422,25 @@ export function MenuMatrixPage() {
               <tr>
                 <td
                   colSpan={Math.max(1, visibleRows.length + 1)}
-                  className="px-3 py-8 text-center text-sm text-zinc-500"
+                  className="px-4 py-8 text-center text-sm text-gray-600"
                 >
                   {visibleRoles.length === 0 ? 'No hay roles en esta área.' : 'No hay menús.'}
                 </td>
               </tr>
             ) : (
               visibleRoles.map((rol) => (
-                <tr key={rol.id} className="border-t border-black/5">
-                  <td className="sticky left-0 z-10 bg-white px-2 py-1.5">
+                <tr key={rol.id} className="border-t border-gray-100">
+                  <td className="sticky left-0 z-10 bg-white px-2 py-2">
                     <button
                       type="button"
                       disabled={!canEdit}
                       onClick={(event) =>
                         openPopover(event, 'row', activeModule ?? visibleRows[0], rol.id)
                       }
-                      className="w-full text-left text-xs leading-tight font-medium text-zinc-700 hover:text-zinc-900 disabled:cursor-not-allowed"
+                      className="w-full text-left text-xs leading-tight font-medium text-gray-700 hover:text-gray-900 disabled:cursor-not-allowed"
                     >
                       <span className="block break-words">{rol.nombre}</span>
-                      <span className="block text-[10px] font-normal text-zinc-400">
+                      <span className="block text-[12px] font-normal text-gray-500">
                         {roleArea(rol)}
                       </span>
                     </button>
@@ -449,12 +449,12 @@ export function MenuMatrixPage() {
                     const pivot = matrix[menu.id]?.[rol.id] ?? noAccess
                     const label = labelOf(pivot)
                     return (
-                      <td key={menu.id} className="px-1 py-1.5 text-center align-middle">
+                      <td key={menu.id} className="px-2 py-2 text-center align-middle">
                         <button
                           type="button"
                           disabled={!canEdit}
                           onClick={(event) => openPopover(event, 'cell', menu, rol.id)}
-                          className={`inline-flex size-7 items-center justify-center rounded-md text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${label.className}`}
+                          className={`inline-flex size-8 items-center justify-center rounded-md text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${label.className}`}
                         >
                           {label.text}
                         </button>
@@ -472,42 +472,42 @@ export function MenuMatrixPage() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setPopover(null)} />
           <div
-            className="fixed z-50 w-56 rounded-sm border border-black/10 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.06)]"
+            className="fixed z-50 w-56 rounded-sm border border-gray-200 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.06)]"
             style={{
               left: popover.left,
               top: popover.top,
               transform: popover.placement === 'top' ? 'translateY(-100%)' : undefined,
             }}
           >
-            <p className="px-1 pb-1.5 text-[11px] font-semibold text-zinc-500">
+            <p className="px-2 pb-2 text-[12px] font-semibold text-gray-600">
               {popover.mode === 'row'
                 ? `Todo ${activeModule?.nombre ?? 'el módulo'}`
                 : popover.node.nombre}{' '}
               · {roles.find((rol) => rol.id === popover.roleId)?.nombre ?? ''}
             </p>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-2 gap-2">
               {QUICK_OPTIONS.map((option) => (
                 <button
                   key={option.id}
                   type="button"
                   onClick={() => applyToPopover(option.id)}
-                  className="rounded-lg bg-zinc-100 px-2 py-1.5 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-200"
+                  className="rounded-lg bg-gray-100 px-2 py-2 text-left text-xs font-medium text-gray-700 transition-colors hover:bg-gray-200"
                 >
                   {option.label}
                 </button>
               ))}
             </div>
-            <div className="mt-2 border-t border-black/5 pt-1.5">
+            <div className="mt-2 border-t border-gray-100 pt-1.5">
               {CHECKS.map((check) => (
                 <label
                   key={check.key}
-                  className="flex cursor-pointer items-center gap-2 px-1 py-1 text-xs text-zinc-700"
+                  className="flex cursor-pointer items-center gap-2 px-1 py-1 text-xs text-gray-700"
                 >
                   <input
                     type="checkbox"
                     checked={checkedFor(check.key)}
                     onChange={(event) => applyCheckToPopover(check.key, event.target.checked)}
-                    className="size-3.5 accent-zinc-900"
+                    className="size-3.5 accent-gray-900"
                   />
                   {check.label}
                 </label>

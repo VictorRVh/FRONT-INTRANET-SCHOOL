@@ -49,9 +49,9 @@ export function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-white px-4">
       <Card className="w-full max-w-sm p-8">
         <div className="mb-8">
-          <p className="text-sm font-semibold tracking-widest text-zinc-900">CRAMER</p>
-          <h1 className="mt-6 text-2xl font-semibold text-zinc-900">Iniciar sesión</h1>
-          <p className="mt-1 text-sm text-zinc-500">Accede con tu correo o DNI.</p>
+          <p className="text-sm font-semibold tracking-widest text-gray-900">CRAMER</p>
+          <h1 className="mt-6 text-2xl font-semibold text-gray-900">Iniciar sesión</h1>
+          <p className="mt-1 text-sm text-gray-600">Accede con tu correo o DNI.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

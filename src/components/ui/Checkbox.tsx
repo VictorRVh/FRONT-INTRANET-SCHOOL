@@ -14,10 +14,10 @@ export function Checkbox({ label, id, className = '', ...props }: CheckboxProps)
       <input
         id={checkboxId}
         type="checkbox"
-        className={`size-4 shrink-0 rounded-none border-zinc-400 accent-zinc-900 ${className}`}
+        className={`size-4 shrink-0 rounded border-gray-500 accent-gray-900 ${className}`}
         {...props}
       />
-      <label htmlFor={checkboxId} className="select-none text-sm text-zinc-700">
+      <label htmlFor={checkboxId} className="select-none text-sm text-gray-700">
         {label}
       </label>
     </div>

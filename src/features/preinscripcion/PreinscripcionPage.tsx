@@ -127,7 +127,7 @@ export function PreinscripcionPage() {
       />
 
       {creditError && (
-        <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+        <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
           {creditError}
         </p>
       )}
@@ -169,11 +169,11 @@ export function PreinscripcionPage() {
             </>
           }
         >
-          <div className="grid gap-3">
+          <div className="grid gap-4">
             {rechazarMutation.error && (
-              <p className="text-sm text-zinc-700">{apiErrorMessage(rechazarMutation.error)}</p>
+              <p className="text-sm text-gray-700">{apiErrorMessage(rechazarMutation.error)}</p>
             )}
-            <label htmlFor="motivo-rechazo" className="text-xs font-medium text-zinc-600">
+            <label htmlFor="motivo-rechazo" className="text-xs font-medium text-gray-700">
               Motivo del rechazo (lo verá el apoderado)
             </label>
             <textarea
@@ -183,7 +183,7 @@ export function PreinscripcionPage() {
               maxLength={200}
               rows={3}
               placeholder="ej. Falta comprobante de pago"
-              className="h-8 w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400"
+              className="h-8 w-full rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 focus:outline-gray-500"
             />
           </div>
         </Modal>

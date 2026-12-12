@@ -15,8 +15,8 @@ export function ListError({ error, onRetry }: ListErrorProps) {
       : apiErrorMessage(error, 'No se pudieron cargar los datos.')
 
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      <p className="text-sm text-zinc-700">{message}</p>
+    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+      <p className="text-sm text-gray-700">{message}</p>
       <Button variant="secondary" size="sm" onClick={onRetry}>
         Reintentar
       </Button>

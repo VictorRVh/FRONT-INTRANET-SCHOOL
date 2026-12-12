@@ -88,7 +88,7 @@ export function TabNavigation({
           className="pointer-events-none invisible absolute flex whitespace-nowrap"
         >
           {items.map((item) => (
-            <span key={item.id} className="shrink-0 px-2 py-1 text-sm font-medium">
+            <span key={item.id} className="shrink-0 px-2 py-2 text-sm font-medium">
               {item.label}
             </span>
           ))}
@@ -105,8 +105,8 @@ export function TabNavigation({
         onMouseLeave={scheduleClose}
         className={
           compact
-            ? 'relative flex w-[48vw] max-w-[48vw] items-center justify-center gap-1'
-            : 'mb-6 flex flex-wrap gap-1'
+            ? 'relative flex w-[48vw] max-w-[48vw] items-center justify-center gap-2'
+            : 'mb-6 flex flex-wrap gap-2'
         }
       >
       {visibleItems.map((item) => {
@@ -118,12 +118,10 @@ export function TabNavigation({
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelect(item.id)}
-            className={`shrink-0 whitespace-nowrap px-2 text-sm font-medium transition-colors ${
-              compact ? 'py-1' : 'py-2'
-            } ${
+            className={`shrink-0 whitespace-nowrap px-2 py-2 text-sm font-medium transition-colors ${
               isActive
-                ? 'text-zinc-900 underline decoration-2 underline-offset-[7px]'
-                : 'text-zinc-600 hover:text-zinc-900'
+                ? 'text-gray-900 underline decoration-2 underline-offset-[7px]'
+                : 'text-gray-700 hover:text-gray-900'
             }`}
           >
             {item.label}
@@ -136,16 +134,16 @@ export function TabNavigation({
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => setOpen(true)}
-            className="flex shrink-0 items-center gap-1 px-2 py-1 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900"
+            className="flex shrink-0 items-center gap-2 px-2 py-2 text-sm font-medium text-gray-700 transition-colors hover:text-gray-900"
           >
             Más
-            <CaretDown size={14} className={open ? 'rotate-180' : undefined} />
+            <CaretDown size={16} className={open ? 'rotate-180' : undefined} />
           </button>
         )}
         {open && overflow && (
           <div
             role="menu"
-            className="absolute top-10 left-1/2 z-50 grid max-h-72 w-[48vw] max-w-[48vw] -translate-x-1/2 grid-cols-3 gap-1 overflow-y-auto rounded-lg border border-black/5 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
+            className="absolute top-10 left-1/2 z-50 grid max-h-72 w-[48vw] max-w-[48vw] -translate-x-1/2 grid-cols-3 gap-2 overflow-y-auto rounded-lg border border-gray-100 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
           >
             {items.map((item) => {
               const isActive = item.id === activeId
@@ -158,10 +156,10 @@ export function TabNavigation({
                     onSelect(item.id)
                     setOpen(false)
                   }}
-                  className={`w-full min-w-0 px-3 py-1.5 text-left text-sm transition-colors ${
+                  className={`w-full min-w-0 px-4 py-2 text-left text-sm transition-colors ${
                     isActive
-                      ? 'font-medium text-zinc-900 underline decoration-2 underline-offset-[5px]'
-                      : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+                      ? 'font-medium text-gray-900 underline decoration-2 underline-offset-[5px]'
+                      : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
                   }`}
                 >
                   {item.label}

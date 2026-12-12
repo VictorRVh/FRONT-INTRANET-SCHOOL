@@ -14,24 +14,24 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
 
   return (
     <nav aria-label="Ruta de navegación">
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm">
+      <ol className="flex flex-wrap items-center gap-2 text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           return (
-            <li key={`${item.label}-${index}`} className="flex items-center gap-1.5">
+            <li key={`${item.label}-${index}`} className="flex items-center gap-2">
               {index > 0 && (
-                <span aria-hidden className="text-zinc-300">
+                <span aria-hidden className="text-gray-300">
                   /
                 </span>
               )}
               {item.to && !isLast ? (
-                <Link to={item.to} className="text-zinc-500 transition-colors hover:text-zinc-900">
+                <Link to={item.to} className="text-gray-600 transition-colors hover:text-gray-900">
                   {item.label}
                 </Link>
               ) : (
                 <span
                   aria-current={isLast ? 'page' : undefined}
-                  className={isLast ? 'font-medium text-zinc-900' : 'text-zinc-500'}
+                  className={isLast ? 'font-medium text-gray-900' : 'text-gray-600'}
                 >
                   {item.label}
                 </span>

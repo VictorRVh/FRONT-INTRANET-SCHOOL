@@ -66,7 +66,7 @@ export function HistorialModal({ matricula, onClose }: HistorialModalProps) {
           <Spinner />
         </div>
       ) : query.isError ? (
-        <p className="py-6 text-center text-sm text-zinc-500">No se pudo cargar el historial.</p>
+        <p className="py-6 text-center text-sm text-gray-600">No se pudo cargar el historial.</p>
       ) : (query.data?.data.length ?? 0) === 0 ? (
         <EmptyState
           title="Sin movimientos"

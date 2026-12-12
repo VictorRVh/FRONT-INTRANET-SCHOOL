@@ -23,7 +23,7 @@ export function DebouncedSearch({ placeholder = 'Buscar…', onSearch, delay = 4
         placeholder={placeholder}
         aria-label={placeholder}
         maxLength={100}
-        className="h-8 w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 focus:outline-zinc-400 sm:w-64"
+        className="h-8 w-full rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 focus:outline-gray-500 sm:w-64"
       />
     </div>
   )

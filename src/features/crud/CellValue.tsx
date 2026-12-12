@@ -28,7 +28,7 @@ export function CellValue({ column, record }: CellValueProps) {
   }
 
   if (raw === null || raw === undefined || raw === '') {
-    return <span className="text-zinc-400">—</span>
+    return <span className="text-gray-500">—</span>
   }
 
   if (kind === 'boolean') {
@@ -42,5 +42,5 @@ export function CellValue({ column, record }: CellValueProps) {
   if (kind === 'datetime') return <span>{formatDateTime(String(raw))}</span>
   if (kind === 'badge') return <Badge>{String(raw)}</Badge>
 
-  return <span>{String(raw)}</span>
+  return <span title={String(raw)}>{String(raw)}</span>
 }

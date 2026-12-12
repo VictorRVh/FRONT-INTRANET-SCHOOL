@@ -13,7 +13,7 @@ export function ActionButton({ label, onClick, children }: ActionButtonProps) {
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex size-8 items-center justify-center rounded-none text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+      className="flex size-6 items-center justify-center rounded-md text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900"
     >
       {children}
     </button>

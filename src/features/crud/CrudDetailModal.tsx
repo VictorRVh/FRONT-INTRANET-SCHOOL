@@ -16,9 +16,9 @@ interface CrudDetailModalProps {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-t border-black/5 py-3 first:border-t-0">
-      <dt className="shrink-0 text-sm text-zinc-500">{label}</dt>
-      <dd className="text-right text-sm text-zinc-900">{children}</dd>
+    <div className="flex items-start justify-between gap-4 border-t border-gray-100 py-4 first:border-t-0">
+      <dt className="shrink-0 text-sm text-gray-600">{label}</dt>
+      <dd className="text-right text-sm text-gray-900">{children}</dd>
     </div>
   )
 }
@@ -50,7 +50,7 @@ export function CrudDetailModal({ config, recordId, onClose }: CrudDetailModalPr
           <Spinner />
         </div>
       ) : query.isError ? (
-        <p className="py-4 text-sm text-zinc-700">{apiErrorMessage(query.error)}</p>
+        <p className="py-4 text-sm text-gray-700">{apiErrorMessage(query.error)}</p>
       ) : record ? (
         <dl>
           {config.columns.map((column) => (

@@ -1,5 +1,5 @@
 import { createElement, Fragment } from 'react'
-import { CheckCircle, X } from '@phosphor-icons/react'
+import { CheckCircle, Sidebar as SidebarIcon, X } from '@phosphor-icons/react'
 import { NavLink } from 'react-router-dom'
 import { menuIcon } from '@/components/icons/menuIcon'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -11,6 +11,9 @@ import type { Menu } from '@/lib/types'
 interface SidebarProps {
   open: boolean
   onClose: () => void
+  /** Modo retráctil: en pantallas lg el sidebar queda en iconos (64px). */
+  collapsed: boolean
+  onToggle: () => void
 }
 
 const INSTITUCION_MENU: Menu = {
@@ -84,38 +87,49 @@ function tieneAccesoInstitucion(menus: Menu[]): boolean {
 }
 
 function MenuGlyph({ icono }: { icono: string | null }) {
-  return createElement(menuIcon(icono), { size: 18 })
+  return createElement(menuIcon(icono), { size: 16 })
 }
 
 function NavItem({
   menu,
   onClose,
   check,
+  collapsed,
 }: {
   menu: Menu
   onClose: () => void
   check?: boolean
+  collapsed?: boolean
 }) {
   return (
     <NavLink
       to={menu.ruta ?? '/'}
       onClick={onClose}
+      title={collapsed ? menu.nombre : undefined}
       className={({ isActive }) =>
-        `flex min-h-10 items-center gap-2 rounded-full px-3 text-sm transition-colors ${
+        `flex min-h-10 items-center gap-2 px-4 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out ${
+          collapsed ? 'lg:justify-center lg:px-0' : ''
+        } ${
           isActive
-            ? 'bg-zinc-900 font-medium text-white'
-            : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+            ? 'bg-gray-100 font-semibold text-gray-900 shadow-[inset_2px_0_0_0_#131313]'
+            : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
         }`
       }
     >
       <MenuGlyph icono={menu.icono} />
-      <span className="truncate">{menu.nombre}</span>
-      {check && <CheckCircle weight="fill" size={14} className="ml-auto text-emerald-600" />}
+      <span className={`truncate${collapsed ? ' lg:hidden' : ''}`}>{menu.nombre}</span>
+      {check && (
+        <CheckCircle
+          weight="fill"
+          size={16}
+          className={`ml-auto text-emerald-600${collapsed ? ' lg:hidden' : ''}`}
+        />
+      )}
     </NavLink>
   )
 }
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
   const allMenus = useAuthStore((state) => state.menus)
   const menus = allMenus.filter((menu) => !isHiddenMenu(menu))
   const roots = visibleRoots(menus)
@@ -143,7 +157,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             ruta: '/administracion',
             icono: root.icono ?? 'cog',
           }}
-          onClose={onClose}
+          onClose={onClose} collapsed={collapsed}
           check
         />
       )
@@ -153,27 +167,27 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       const esAcademico = root.nombre.trim().toLowerCase() === 'academico'
       return (
         <>
-          <NavItem menu={{ ...root, ruta: hubRuta(root.nombre) }} onClose={onClose} />
+          <NavItem menu={{ ...root, ruta: hubRuta(root.nombre) }} onClose={onClose} collapsed={collapsed} />
           {esAcademico && puedeVerAnioLectivo && (
-            <NavItem menu={ANIO_LECTIVO_MENU} onClose={onClose} check />
+            <NavItem menu={ANIO_LECTIVO_MENU} onClose={onClose} collapsed={collapsed} check />
           )}
           {esAcademico && puedeEntrarAulas && (
-            <NavItem menu={AULAS_MENU} onClose={onClose} check />
+            <NavItem menu={AULAS_MENU} onClose={onClose} collapsed={collapsed} check />
           )}
           {esAcademico && puedeVerMisPreinscripcion && (
-            <NavItem menu={MIS_PREINS_MENU} onClose={onClose} />
+            <NavItem menu={MIS_PREINS_MENU} onClose={onClose} collapsed={collapsed} />
           )}
           {esAcademico && puedeVerPreinscripcion && (
-            <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} check />
+            <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} collapsed={collapsed} check />
           )}
           {esAcademico && puedeVerMatriculas && (
-            <NavItem menu={MATRICULAS_MENU} onClose={onClose} check />
+            <NavItem menu={MATRICULAS_MENU} onClose={onClose} collapsed={collapsed} check />
           )}
         </>
       )
     }
 
-    return root.ruta ? <NavItem menu={root} onClose={onClose} /> : null
+    return root.ruta ? <NavItem menu={root} onClose={onClose} collapsed={collapsed} /> : null
   }
 
   return (
@@ -188,40 +202,59 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-line-soft bg-white transition-transform duration-200 lg:z-20 lg:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed top-2 bottom-2 left-2 z-50 flex w-56 flex-col rounded-[12px] bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)] transition-[width,transform] duration-200 ease-out lg:z-20 lg:translate-x-0 ${
+          collapsed ? 'lg:w-16' : ''
+        } ${open ? 'translate-x-0' : 'translate-x-[calc(-100%_-_8px)]'}`}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar menú"
-          className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 lg:hidden"
+          className="absolute top-4 right-4 flex size-10 items-center justify-center text-gray-700 transition-colors hover:bg-gray-100 lg:hidden"
         >
           <X size={20} />
         </button>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
           {roots.length === 0 && !puedeVerInstitucion && (
             <EmptyState title="Sin secciones" description="No hay menús disponibles." />
           )}
 
           {roots.length === 0 && puedeVerInstitucion && (
-            <NavItem menu={INSTITUCION_MENU} onClose={onClose} check />
+            <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
           )}
 
           {roots.map((root, index) => (
             <Fragment key={root.id}>
               {renderRoot(root)}
               {index === 0 && puedeVerInstitucion && (
-                <NavItem menu={INSTITUCION_MENU} onClose={onClose} check />
+                <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
               )}
             </Fragment>
           ))}
         </nav>
 
-        <div className="px-4 py-4">
-          <span className="text-sm font-bold tracking-[0.18em] text-zinc-900">CRAMER</span>
+        <div
+          className={`flex items-center justify-between gap-2 px-4 py-4${collapsed ? ' lg:flex-col lg:px-2' : ''}`}
+        >
+          <span
+            className={`text-sm font-bold tracking-[0.18em] text-gray-900${collapsed ? ' lg:hidden' : ''}`}
+          >
+            CRAMER
+          </span>
+          {collapsed && (
+            <span className="hidden text-sm font-bold text-gray-900 lg:inline">C</span>
+          )}
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={collapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            className="hidden size-10 shrink-0 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 lg:flex"
+          >
+            <SidebarIcon size={20} />
+          </button>
         </div>
       </aside>
     </>

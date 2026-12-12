@@ -48,12 +48,16 @@ export function NotificacionesPage() {
     {
       key: 'titulo',
       label: 'Título',
-      render: (row) => <span className="font-medium text-zinc-900">{row.titulo}</span>,
+      render: (row) => <span className="font-medium text-gray-900">{row.titulo}</span>,
     },
     {
       key: 'mensaje',
       label: 'Mensaje',
-      render: (row) => <span className="line-clamp-2 text-zinc-500">{row.mensaje ?? '—'}</span>,
+      render: (row) => (
+        <span className="line-clamp-1 whitespace-normal text-gray-600" title={row.mensaje ?? undefined}>
+          {row.mensaje ?? '—'}
+        </span>
+      ),
     },
     { key: 'tipo', label: 'Tipo', render: (row) => <Badge>{row.tipo ?? '—'}</Badge> },
     {
@@ -64,7 +68,7 @@ export function NotificacionesPage() {
     {
       key: 'fecha_creacion',
       label: 'Fecha',
-      render: (row) => <span className="text-zinc-500">{formatDateTime(row.fecha_creacion)}</span>,
+      render: (row) => <span className="text-gray-600">{formatDateTime(row.fecha_creacion)}</span>,
     },
   ]
 
@@ -88,7 +92,7 @@ export function NotificacionesPage() {
         }
       />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <Select
           label="Lectura"
           labelHidden
@@ -118,7 +122,7 @@ export function NotificacionesPage() {
               rowActions={(row) =>
                 row.leida ? null : (
                   <ActionButton label="Marcar como leída" onClick={() => marcarLeida.mutate(row.id)}>
-                    <Check size={17} />
+                    <Check size={16} />
                   </ActionButton>
                 )
               }

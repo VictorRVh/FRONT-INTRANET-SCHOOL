@@ -119,7 +119,7 @@ function MiniMes({
           <span
             key={fecha}
             className={`h-1.5 ${
-              selected ? 'bg-zinc-900' : allowed ? 'bg-zinc-200' : 'bg-zinc-100'
+              selected ? 'bg-gray-900' : allowed ? 'bg-gray-200' : 'bg-gray-100'
             }`}
           />
         )
@@ -214,8 +214,8 @@ function CalendarioEditor({
   if (month === null) {
     return (
       <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-zinc-500">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-gray-600">
             {dias.size} días seleccionados · Shift + clic selecciona un rango
           </p>
           <Button
@@ -243,18 +243,18 @@ function CalendarioEditor({
                 key={nombre}
                 type="button"
                 onClick={() => onMonthChange(index)}
-                className="group flex flex-col gap-2 border border-zinc-200 bg-white p-3 text-left transition-colors hover:border-zinc-400 hover:bg-zinc-50"
+                className="group flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-4 text-left transition-colors hover:border-gray-500 hover:bg-gray-50"
               >
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium text-zinc-900">
+                  <span className="text-sm font-medium text-gray-900">
                     {MESES[cardMonth]} {cardYear}
                   </span>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[12px] text-gray-600">
                     {count}/{habiles}
                   </span>
                 </span>
                 <MiniMes year={cardYear} month={cardMonth} dias={dias} anio={anio} />
-                <span className="text-[10px] text-zinc-400 group-hover:text-zinc-600">
+                <span className="text-[12px] text-gray-500 group-hover:text-gray-700">
                   {count === 1 ? '1 día marcado' : `${count} días marcados`}
                 </span>
               </button>
@@ -271,27 +271,27 @@ function CalendarioEditor({
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onMonthChange(null)}
-            className="inline-flex items-center gap-1 text-sm text-zinc-500 transition-colors hover:text-zinc-900"
+            className="inline-flex items-center gap-2 text-sm text-gray-600 transition-colors hover:text-gray-900"
           >
-            <CaretLeft size={14} />
+            <CaretLeft size={16} />
             12 meses
           </button>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               aria-label="Mes anterior"
               disabled={month === 0}
               onClick={() => onMonthChange(month - 1)}
-              className="flex size-7 items-center justify-center text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-30"
+              className="flex size-8 items-center justify-center text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:pointer-events-none disabled:opacity-30"
             >
-              <CaretLeft size={14} />
+              <CaretLeft size={16} />
             </button>
-            <span className="min-w-32 text-center text-sm font-semibold text-zinc-900">
+            <span className="min-w-32 text-center text-sm font-semibold text-gray-900">
               {MESES[actualMes.month]} {actualMes.year}
             </span>
             <button
@@ -299,14 +299,14 @@ function CalendarioEditor({
               aria-label="Mes siguiente"
               disabled={month === 11}
               onClick={() => onMonthChange(month + 1)}
-              className="flex size-7 items-center justify-center text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-30"
+              className="flex size-8 items-center justify-center text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:pointer-events-none disabled:opacity-30"
             >
-              <CaretRight size={14} />
+              <CaretRight size={16} />
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={marcarHabiles} disabled={!canEdit}>
             Días hábiles
           </Button>
@@ -326,18 +326,18 @@ function CalendarioEditor({
 
       {guardar.error ? <FormError error={guardar.error} /> : null}
 
-      <div className="grid grid-cols-7 border-t border-l border-zinc-200 select-none">
+      <div className="grid grid-cols-7 overflow-hidden rounded-lg border-t border-l border-gray-200 select-none">
         {DIAS_SEMANA.map((dia) => (
           <div
             key={dia}
-            className="border-r border-b border-zinc-200 bg-zinc-50 px-1 py-2 text-center text-[10px] font-semibold tracking-wide text-zinc-500 uppercase"
+            className="border-r border-b border-gray-200 bg-gray-50 px-2 py-2 text-center text-[12px] font-semibold tracking-wide text-gray-600 uppercase"
           >
             {dia}
           </div>
         ))}
 
         {Array.from({ length: blanks }, (_, index) => (
-          <div key={`blank-${index}`} className="border-r border-b border-zinc-200 bg-zinc-50" />
+          <div key={`blank-${index}`} className="border-r border-b border-gray-200 bg-gray-50" />
         ))}
 
         {days.map((date) => {
@@ -355,31 +355,31 @@ function CalendarioEditor({
               aria-label={`${date.getDate()} de ${MESES[actualMes.month]} de ${actualMes.year}`}
               disabled={!allowed || !canEdit}
               onClick={(event) => seleccionar(fecha, event.shiftKey)}
-              className={`relative flex min-h-12 items-center justify-center border-r border-b border-zinc-200 text-sm transition-colors sm:min-h-14 ${
+              className={`relative flex min-h-12 items-center justify-center border-r border-b border-gray-200 text-sm transition-colors sm:min-h-14 ${
                 selected
-                  ? 'bg-zinc-900 font-semibold text-white'
+                  ? 'bg-gray-900 font-semibold text-white'
                   : allowed
-                    ? `hover:bg-zinc-100 ${weekend ? 'bg-zinc-50 text-zinc-400' : 'bg-white text-zinc-800'}`
-                    : 'cursor-not-allowed bg-zinc-50 text-zinc-300'
-              } ${today && !selected ? 'outline outline-1 -outline-offset-1 outline-zinc-900' : ''}`}
+                    ? `hover:bg-gray-100 ${weekend ? 'bg-gray-50 text-gray-500' : 'bg-white text-gray-800'}`
+                    : 'cursor-not-allowed bg-gray-50 text-gray-300'
+              } ${today && !selected ? 'outline outline-1 -outline-offset-1 outline-gray-900' : ''}`}
             >
               {date.getDate()}
               {today && selected ? (
-                <span className="absolute bottom-1 size-1 rounded-none bg-white" />
+                <span className="absolute bottom-2 size-2 rounded bg-white" />
               ) : null}
             </button>
           )
         })}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-gray-600">
         <span>
           {dias.size} días seleccionados en el año · {pendientes} cambios sin guardar
         </span>
-        <span className="flex items-center gap-1">
-          <CaretUp size={11} />
+        <span className="flex items-center gap-2">
+          <CaretUp size={12} />
           Shift + clic para seleccionar un rango
-          <CaretDown size={11} />
+          <CaretDown size={12} />
         </span>
       </div>
     </div>
@@ -454,7 +454,7 @@ export function CalendarioAnual() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div className="w-40">
           <Select
             label="Año"
@@ -463,7 +463,7 @@ export function CalendarioAnual() {
             onChange={(event) => updateParams({ calAnio: event.target.value, calMes: null })}
           />
         </div>
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-[12px] text-gray-600">
           {anio.fecha_inicio.slice(0, 10)} → {anio.fecha_fin.slice(0, 10)}
         </p>
       </div>

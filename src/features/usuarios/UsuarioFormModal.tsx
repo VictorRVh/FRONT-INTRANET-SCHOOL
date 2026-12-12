@@ -81,7 +81,7 @@ export function UsuarioFormModal({ usuario, onClose }: UsuarioFormModalProps) {
       if (!usuario && password) {
         const rolNombre =
           rolesQuery.data?.data.find((rol) => rol.id === form.rol_id)?.nombre ?? '—'
-        downloadCredentialsPdf({
+        void downloadCredentialsPdf({
           nombres: form.nombres,
           apellidos: `${form.apellido_paterno} ${form.apellido_materno}`.trim(),
           dni: form.dni,
@@ -160,7 +160,7 @@ export function UsuarioFormModal({ usuario, onClose }: UsuarioFormModalProps) {
       <form id="usuario-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FormError error={mutation.error} />
         {rolesQuery.isError && (
-          <p className="text-xs text-zinc-700">No se pudieron cargar los roles.</p>
+          <p className="text-xs text-gray-700">No se pudieron cargar los roles.</p>
         )}
         <Select
           label="Rol"
@@ -301,7 +301,7 @@ export function UsuarioFormModal({ usuario, onClose }: UsuarioFormModalProps) {
           />
         )}
 
-        <div className="flex flex-col gap-3 border-t border-black/5 pt-4">
+        <div className="flex flex-col gap-4 border-t border-gray-100 pt-4">
           <Checkbox
             label="Usuario activo"
             checked={form.activo}

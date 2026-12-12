@@ -20,32 +20,32 @@ export function CredencialesModal({ credenciales, nota, onClose }: CredencialesM
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          <Button onClick={() => abrirCredencialesPdf(credenciales)}>Abrir PDF</Button>
+          <Button onClick={() => void abrirCredencialesPdf(credenciales)}>Abrir PDF</Button>
         </>
       }
     >
-      <div className="grid gap-3 text-sm">
+      <div className="grid gap-4 text-sm">
         {nota && (
-          <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-zinc-700">
+          <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-gray-700">
             {nota}
           </p>
         )}
         <dl className="grid gap-2">
-          <div className="flex justify-between gap-4 border-t border-black/5 pt-2 first:border-t-0 first:pt-0">
-            <dt className="text-zinc-500">Apoderado</dt>
-            <dd className="text-right font-medium text-zinc-900">{credenciales.apoderado}</dd>
+          <div className="flex justify-between gap-4 border-t border-gray-100 pt-2 first:border-t-0 first:pt-0">
+            <dt className="text-gray-600">Apoderado</dt>
+            <dd className="text-right font-medium text-gray-900">{credenciales.apoderado}</dd>
           </div>
-          <div className="flex justify-between gap-4 border-t border-black/5 pt-2">
-            <dt className="text-zinc-500">DNI</dt>
-            <dd className="text-right font-medium text-zinc-900">{credenciales.dni}</dd>
+          <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
+            <dt className="text-gray-600">DNI</dt>
+            <dd className="text-right font-medium text-gray-900">{credenciales.dni}</dd>
           </div>
-          <div className="flex justify-between gap-4 border-t border-black/5 pt-2">
-            <dt className="text-zinc-500">Usuario</dt>
-            <dd className="text-right font-medium text-zinc-900">{credenciales.usuario}</dd>
+          <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
+            <dt className="text-gray-600">Usuario</dt>
+            <dd className="text-right font-medium text-gray-900">{credenciales.usuario}</dd>
           </div>
-          <div className="flex justify-between gap-4 border-t border-black/5 pt-2">
-            <dt className="text-zinc-500">Contraseña inicial</dt>
-            <dd className="text-right font-mono font-semibold text-zinc-900">
+          <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
+            <dt className="text-gray-600">Contraseña inicial</dt>
+            <dd className="text-right font-mono font-semibold text-gray-900">
               {credenciales.password}
             </dd>
           </div>

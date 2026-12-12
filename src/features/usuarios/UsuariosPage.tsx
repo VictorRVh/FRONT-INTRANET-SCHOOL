@@ -50,7 +50,7 @@ export function UsuariosPage() {
       key: 'nombres',
       label: 'Nombre',
       render: (row) => (
-        <span className="font-medium text-zinc-900">
+        <span className="font-medium text-gray-900" title={`${row.nombres} ${row.apellidos}`}>
           {row.nombres} {row.apellidos}
         </span>
       ),
@@ -58,12 +58,16 @@ export function UsuariosPage() {
     {
       key: 'dni',
       label: 'DNI',
-      render: (row) => <span className="text-zinc-500">{row.dni || '—'}</span>,
+      render: (row) => <span className="text-gray-600">{row.dni || '—'}</span>,
     },
     {
       key: 'email',
       label: 'Correo',
-      render: (row) => <span className="text-zinc-500">{row.email || '—'}</span>,
+      render: (row) => (
+        <span className="text-gray-600" title={row.email || undefined}>
+          {row.email || '—'}
+        </span>
+      ),
     },
     {
       key: 'rol',
@@ -74,7 +78,7 @@ export function UsuariosPage() {
       key: 'estado',
       label: 'Estado',
       render: (row) => (
-        <span className="inline-flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex flex-wrap items-center gap-2">
           {row.activo ? <Badge tone="solid">Activo</Badge> : <Badge>Inactivo</Badge>}
           {row.must_change_password && <Badge>Cambio pendiente</Badge>}
         </span>
@@ -83,7 +87,7 @@ export function UsuariosPage() {
     {
       key: 'ultimo_acceso',
       label: 'Último acceso',
-      render: (row) => <span className="text-zinc-500">{formatDateTime(row.ultimo_acceso)}</span>,
+      render: (row) => <span className="text-gray-600">{formatDateTime(row.ultimo_acceso)}</span>,
     },
   ]
 
@@ -158,7 +162,7 @@ export function UsuariosPage() {
               rowActions={(row) => (
                 <>
                   <ActionButton label="Ver detalle" onClick={() => setDetailId(row.id)}>
-                    <Eye size={17} />
+                    <Eye size={16} />
                   </ActionButton>
                   {perms?.editar && (
                     <ActionButton
@@ -168,12 +172,12 @@ export function UsuariosPage() {
                         setFormOpen(true)
                       }}
                     >
-                      <Pencil size={17} />
+                      <Pencil size={16} />
                     </ActionButton>
                   )}
                   {perms?.eliminar && (
                     <ActionButton label="Eliminar" onClick={() => setDeleting(row)}>
-                      <Trash size={17} />
+                      <Trash size={16} />
                     </ActionButton>
                   )}
                 </>

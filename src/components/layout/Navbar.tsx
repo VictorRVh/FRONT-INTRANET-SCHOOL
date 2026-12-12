@@ -11,6 +11,7 @@ interface NavbarProps {
   tabs?: Array<{ id: string; label: string }>
   activeTab?: string
   onTabSelect?: (id: string) => void
+  sidebarCollapsed: boolean
 }
 
 export function Navbar({
@@ -19,15 +20,20 @@ export function Navbar({
   tabs = [],
   activeTab = '',
   onTabSelect,
+  sidebarCollapsed,
 }: NavbarProps) {
   return (
-    <header className="fixed inset-x-0 top-0 z-30 h-14 bg-white lg:left-64">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 lg:px-10">
+    <header
+      className={`fixed inset-x-0 top-0 z-40 h-16 bg-gray-75 px-2 print:bg-transparent transition-[left] duration-200 ease-out ${
+        sidebarCollapsed ? 'lg:left-18' : 'lg:left-58'
+      }`}
+    >
+      <div className="mx-auto mt-2 flex h-14 max-w-[1600px] items-center gap-4 rounded-[12px] bg-white px-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12">
         <button
           type="button"
           onClick={onMenuClick}
           aria-label="Abrir menú"
-          className="flex size-10 items-center justify-center rounded-full text-zinc-700 transition-colors hover:bg-zinc-100 lg:hidden"
+          className="flex size-10 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 lg:hidden"
         >
           <List size={20} />
         </button>
@@ -45,7 +51,7 @@ export function Navbar({
             />
           </div>
         )}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-2">
           <NotificationsBell />
           <ProfileMenu />
         </div>

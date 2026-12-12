@@ -8,14 +8,14 @@ interface BadgeProps {
 }
 
 const tones: Record<BadgeTone, string> = {
-  neutral: 'border-zinc-300 bg-white text-zinc-600',
-  solid: 'border-zinc-900 bg-zinc-900 text-white',
+  neutral: 'border-gray-300 bg-white text-gray-700',
+  solid: 'border-gray-900 bg-gray-900 text-white',
 }
 
 export function Badge({ children, tone = 'neutral' }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-1 text-[11px] font-semibold ${tones[tone]}`}
+      className={`inline-flex h-6 items-center rounded-full border px-2 text-[12px] leading-4 font-semibold ${tones[tone]}`}
     >
       {children}
     </span>

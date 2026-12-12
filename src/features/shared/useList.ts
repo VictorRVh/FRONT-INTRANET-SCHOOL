@@ -85,7 +85,7 @@ export function useList<T>({
   return {
     rows: result.data?.data ?? [],
     pagination: result.data?.pagination,
-    isLoading: result.isLoading,
+    isLoading: result.isPending,
     isFetching: result.isFetching,
     error: result.error,
     refetch: result.refetch,

@@ -126,7 +126,7 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
       <div className="grid gap-4">
         <FormError error={mutation.error} />
         {localError && (
-          <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+          <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
             {localError}
           </p>
         )}
@@ -171,7 +171,7 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
           required
         />
 
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-gray-600">
           {tipo === 'interno'
             ? 'Se actualiza el aula de la matrícula y se registra el movimiento en el historial.'
             : 'La matrícula queda inactiva y el movimiento queda en el historial; puede volver a matricularse cuando regrese.'}

@@ -1,5 +1,3 @@
-import { jsPDF } from 'jspdf'
-
 interface CredentialsData {
   nombres: string
   apellidos: string
@@ -9,7 +7,8 @@ interface CredentialsData {
   rolNombre: string
 }
 
-export function downloadCredentialsPdf(data: CredentialsData): void {
+export async function downloadCredentialsPdf(data: CredentialsData): Promise<void> {
+  const { jsPDF } = await import('jspdf')
   const doc = new jsPDF()
 
   doc.setFillColor(24, 24, 27)

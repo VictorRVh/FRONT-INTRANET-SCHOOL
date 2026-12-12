@@ -28,9 +28,9 @@ Fuente de verdad: `C:\wamp64\www\CRAMERBACK\BACK-INTRANET-SCHOOL` (Laravel 13.32
 - **PROHIBIDO** crear, asumir o "mejorar" endpoints, campos o formas de respuesta no verificados. Si algo falta en el backend, se DETIENE y se PREGUNTA al usuario antes de escribir código.
 
 ### III. Estética y Diseño (Referencia: estilo Google Antigravity)
-- **Flujo "primero maquetación monocromática, al final se pinta":** toda estructura, espaciado, jerarquía y estado se construye en escala monocroma estricta: lienzo `#FFFFFF`, superficies `#F7F7F8` / `#F4F4F5`, texto y acciones primarias `#111111` / `#18181B`, texto secundario `#6B7280`. El color de acento se aplica solo al final y con máxima moderación.
+- **Flujo "primero maquetación monocromática, al final se pinta":** toda estructura, espaciado, jerarquía y estado se construye en la escala de grises oficial **Adobe Spectrum 2 (solo tema light, ver `.specify/memory/grays.md`)**: lienzo `gray-25` (`#FFFFFF`), superficies `gray-50` / `gray-75`, texto primario `gray-900` (`#131313`), texto secundario `gray-600` (`#717171`), bordes `gray-100` / `gray-200` / `gray-300`. Contraste mínimo: texto ≥ 4.5:1, componentes activos no-texto ≥ 3:1. El color de acento se aplica solo al final y con máxima moderación.
 - **Prohibido:** líneas divisorias duras tipo tabla cuadriculada, sombras pesadas, gradientes estridentes, diseño genérico saturado de "pastillas" de colores.
-- **Sí se usa:** mucho aire, tipografía limpia, contraste editorial fuerte, `bg-white` vs `bg-zinc-50`, bordes casi imperceptibles (`border-black/5`), radios amplios (`rounded-2xl`), botones pill solo en acciones primarias/secundarias claras.
+- **Sí se usa:** mucho aire, tipografía limpia, contraste editorial fuerte, `bg-white` vs `bg-gray-50`, bordes casi imperceptibles (`border-gray-100`), radios amplios (`rounded-2xl`), botones pill solo en acciones primarias/secundarias claras.
 - **Gestalt:** proximidad (agrupar controles relacionados), similitud (acciones del mismo nivel comparten estilo), figura-fondo (lienzo / tarjetas / modales separados), continuidad (alineación estricta de grillas).
 - **Menor carga cognitiva:** máximo una acción primaria por pantalla; revelación progresiva.
 
@@ -55,4 +55,4 @@ Fuente de verdad: `C:\wamp64\www\CRAMERBACK\BACK-INTRANET-SCHOOL` (Laravel 13.32
 ## Governance
 La Constitution tiene prioridad sobre prácticas ad-hoc. Toda decisión que entre en conflicto con ella se escala al usuario antes de implementar. Cada revisión de tarea verifica el cumplimiento de los principios II, III y V.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-03
+**Version**: 1.2.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-11

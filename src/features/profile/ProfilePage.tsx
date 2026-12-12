@@ -109,14 +109,14 @@ export function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card className="p-6">
           <div className="mb-6 flex items-center gap-4">
-            <span className="flex size-14 items-center justify-center rounded-none bg-zinc-900 text-base font-medium text-white">
+            <span className="flex size-14 items-center justify-center rounded-xl bg-gray-900 text-base font-medium text-white">
               {iniciales || '?'}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-zinc-900">
+              <p className="truncate text-base font-semibold text-gray-900">
                 {usuario.nombres} {usuario.apellidos}
               </p>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 {usuario.rol ? <Badge tone="solid">{usuario.rol.nombre}</Badge> : <Badge>Sin rol</Badge>}
                 {usuario.dni && <Badge>DNI {usuario.dni}</Badge>}
               </div>
@@ -126,7 +126,7 @@ export function ProfilePage() {
           <form onSubmit={handleProfileSubmit} className="flex flex-col gap-4">
             <FormError error={profileMutation.error} />
             {profileOk && (
-              <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+              <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
                 Datos actualizados correctamente.
               </p>
             )}
@@ -195,13 +195,13 @@ export function ProfilePage() {
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-zinc-900">Seguridad</h2>
-          <p className="mt-1 text-sm text-zinc-500">Cambia tu contraseña de acceso.</p>
+          <h2 className="text-base font-semibold text-gray-900">Seguridad</h2>
+          <p className="mt-1 text-sm text-gray-600">Cambia tu contraseña de acceso.</p>
 
-          <form onSubmit={handlePasswordSubmit} className="mt-5 flex flex-col gap-4">
+          <form onSubmit={handlePasswordSubmit} className="mt-6 flex flex-col gap-4">
             <FormError error={passwordMutation.error} />
             {passwordOk && (
-              <p className="rounded-xl border border-black/10 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700">
+              <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
                 Contraseña actualizada correctamente.
               </p>
             )}

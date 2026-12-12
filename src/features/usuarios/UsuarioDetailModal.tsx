@@ -17,9 +17,9 @@ interface UsuarioDetailModalProps {
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-t border-black/5 py-3 first:border-t-0">
-      <dt className="text-sm text-zinc-500">{label}</dt>
-      <dd className="text-right text-sm text-zinc-900">{value}</dd>
+    <div className="flex items-start justify-between gap-4 border-t border-gray-100 py-4 first:border-t-0">
+      <dt className="text-sm text-gray-600">{label}</dt>
+      <dd className="text-right text-sm text-gray-900">{value}</dd>
     </div>
   )
 }
@@ -80,7 +80,7 @@ export function UsuarioDetailModal({ open, usuarioId, onClose }: UsuarioDetailMo
           <Spinner />
         </div>
       ) : query.isError ? (
-        <p className="py-4 text-sm text-zinc-700">{apiErrorMessage(query.error)}</p>
+        <p className="py-4 text-sm text-gray-700">{apiErrorMessage(query.error)}</p>
       ) : usuario ? (
         <dl>
           <Row label="ID" value={usuario.id} />
@@ -95,7 +95,7 @@ export function UsuarioDetailModal({ open, usuarioId, onClose }: UsuarioDetailMo
           <Row
             label="Estado"
             value={
-              <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+              <span className="inline-flex flex-wrap items-center justify-end gap-2">
                 {usuario.activo ? <Badge tone="solid">Activo</Badge> : <Badge>Inactivo</Badge>}
                 {usuario.must_change_password && <Badge>Cambio pendiente</Badge>}
               </span>

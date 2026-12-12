@@ -16,14 +16,14 @@ export function PermisosPage() {
     {
       key: 'nombre',
       label: 'Nombre',
-      render: (row) => <span className="font-medium text-zinc-900">{row.nombre}</span>,
+      render: (row) => <span className="font-medium text-gray-900">{row.nombre}</span>,
     },
-    { key: 'slug', label: 'Slug', render: (row) => <span className="text-zinc-500">{row.slug}</span> },
+    { key: 'slug', label: 'Slug', render: (row) => <span className="text-gray-600">{row.slug}</span> },
     { key: 'modulo', label: 'Módulo', render: (row) => <Badge>{row.modulo}</Badge> },
     {
       key: 'descripcion',
       label: 'Descripción',
-      render: (row) => <span className="line-clamp-1">{row.descripcion ?? '—'}</span>,
+      render: (row) => <span className="line-clamp-1 whitespace-normal">{row.descripcion ?? '—'}</span>,
     },
   ]
 

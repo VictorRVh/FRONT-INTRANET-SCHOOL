@@ -1,15 +1,28 @@
+import { lazy } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { AdministracionPage } from '@/features/administracion/AdministracionPage'
-import { CalendarioPage } from '@/features/anio-lectivo/CalendarioPage'
-import { InstitucionPage } from '@/features/institucion/InstitucionPage'
-import { ModuloPage } from '@/features/navigation/ModuloPage'
 import { rootFromPath } from '@/features/navigation/modulos'
-import { DashboardPage } from '@/pages/DashboardPage'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { useAuthStore, findMenuByRuta, firstAllowedRuta } from '@/stores/auth'
 import { PAGE_REGISTRY } from './pageRegistry'
+
+/** Code-splitting: estas páginas cargan su chunk bajo Suspense (fallback en AppShell). */
+const AdministracionPage = lazy(() =>
+  import('@/features/administracion/AdministracionPage').then((m) => ({ default: m.AdministracionPage })),
+)
+const CalendarioPage = lazy(() =>
+  import('@/features/anio-lectivo/CalendarioPage').then((m) => ({ default: m.CalendarioPage })),
+)
+const InstitucionPage = lazy(() =>
+  import('@/features/institucion/InstitucionPage').then((m) => ({ default: m.InstitucionPage })),
+)
+const ModuloPage = lazy(() =>
+  import('@/features/navigation/ModuloPage').then((m) => ({ default: m.ModuloPage })),
+)
+const DashboardPage = lazy(() =>
+  import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
 
 const ADMIN_TAB_ROUTES: Record<string, string> = {
   '/usuarios': 'usuarios',
@@ -24,7 +37,7 @@ export function HomeRedirect() {
 
   if (!target) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-sm text-zinc-500">
+      <div className="flex min-h-[50vh] items-center justify-center text-sm text-gray-600">
         No hay secciones disponibles.
       </div>
     )

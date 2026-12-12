@@ -133,7 +133,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
         <div className="col-span-full">
           <FormError error={mutation.error} />
           {sourcesError ? (
-            <p className="text-xs text-zinc-700">No se pudieron cargar algunas opciones.</p>
+            <p className="text-xs text-gray-700">No se pudieron cargar algunas opciones.</p>
           ) : null}
         </div>
 
@@ -150,7 +150,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
                     setValues((prev) => ({ ...prev, [field.name]: event.target.checked }))
                   }
                 />
-                {errors[field.name] && <p className="mt-1 text-xs text-zinc-700">{errors[field.name]}</p>}
+                {errors[field.name] && <p className="mt-2 text-xs text-gray-700">{errors[field.name]}</p>}
               </div>
             )
           }
@@ -234,8 +234,8 @@ interface TextareaFieldProps {
 
 function TextareaField({ field, value, error, onChange }: TextareaFieldProps) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={`field-${field.name}`} className="text-sm font-medium text-zinc-700">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={`field-${field.name}`} className="text-sm font-medium text-gray-700">
         {field.label}
       </label>
       <textarea
@@ -246,11 +246,11 @@ function TextareaField({ field, value, error, onChange }: TextareaFieldProps) {
         maxLength={field.maxLength}
         placeholder={field.placeholder}
         rows={3}
-        className={`w-full rounded-lg border-0 bg-zinc-100 px-3 text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:outline-2 focus:outline-offset-1 ${
-          error ? 'focus:outline-zinc-900' : 'focus:outline-zinc-400'
+        className={`w-full rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 ${
+          error ? 'focus:outline-gray-900' : 'focus:outline-gray-500'
         }`}
       />
-      {error && <p className="text-xs text-zinc-700">{error}</p>}
+      {error && <p className="text-xs text-gray-700">{error}</p>}
     </div>
   )
 }

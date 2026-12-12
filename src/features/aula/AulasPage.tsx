@@ -128,7 +128,7 @@ export function AulasPage() {
           <button
             type="button"
             onClick={() => setParams({ nivel: nivelFilter })}
-            className="text-sm text-zinc-500 transition-colors hover:text-zinc-900"
+            className="text-sm text-gray-600 transition-colors hover:text-gray-900"
           >
             ← Volver a aulas
           </button>

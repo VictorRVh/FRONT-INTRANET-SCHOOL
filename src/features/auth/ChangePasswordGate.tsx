@@ -60,9 +60,9 @@ export function ChangePasswordGate() {
     <main className="flex min-h-screen items-center justify-center bg-white px-4">
       <Card className="w-full max-w-sm p-8">
         <div className="mb-6">
-          <p className="text-sm font-semibold tracking-widest text-zinc-900">CRAMER</p>
-          <h1 className="mt-6 text-2xl font-semibold text-zinc-900">Cambia tu contraseña</h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="text-sm font-semibold tracking-widest text-gray-900">CRAMER</p>
+          <h1 className="mt-6 text-2xl font-semibold text-gray-900">Cambia tu contraseña</h1>
+          <p className="mt-1 text-sm text-gray-600">
             Debes definir una contraseña nueva para continuar.
           </p>
         </div>

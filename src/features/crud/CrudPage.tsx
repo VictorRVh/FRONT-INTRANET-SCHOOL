@@ -82,7 +82,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
   if (firstColumn) {
     const original = columns[0].render
     columns[0].render = (row) => (
-      <span className="font-medium text-zinc-900">{original?.(row)}</span>
+      <span className="font-medium text-gray-900">{original?.(row)}</span>
     )
   }
 
@@ -168,7 +168,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
                 <>
                   {rowAction?.(row)}
                   <ActionButton label="Ver detalle" onClick={() => setDetailId(Number(row.id))}>
-                    <Eye size={17} />
+                    <Eye size={16} />
                   </ActionButton>
                   {perms?.editar && (
                     <ActionButton
@@ -178,12 +178,12 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
                         setFormOpen(true)
                       }}
                     >
-                      <Pencil size={17} />
+                      <Pencil size={16} />
                     </ActionButton>
                   )}
                   {perms?.eliminar && (
                     <ActionButton label="Eliminar" onClick={() => setDeleting(row)}>
-                      <Trash size={17} />
+                      <Trash size={16} />
                     </ActionButton>
                   )}
                 </>

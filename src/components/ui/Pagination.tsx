@@ -13,15 +13,15 @@ export function Pagination({ pagination, onPageChange, loading = false }: Pagina
   if (total === 0) return null
 
   return (
-    <div className="flex flex-col items-center justify-between gap-2 px-3 py-2 sm:flex-row">
-      <p className="text-xs text-zinc-500">
+    <div className="flex flex-col items-center justify-between gap-2 px-4 py-2 sm:flex-row">
+      <p className="text-xs text-gray-600">
         Mostrando {from}–{to} de {total}
       </p>
       <div className="flex items-center gap-2">
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-gray-600">
           Página {currentPage} de {lastPage}
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
