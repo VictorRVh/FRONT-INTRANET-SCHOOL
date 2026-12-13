@@ -140,8 +140,5 @@ export const PAGE_REGISTRY: Record<string, ComponentType> = {
   '/preinscripcion': lazy(() =>
     import('@/features/preinscripcion/PreinscripcionPage').then((m) => ({ default: m.PreinscripcionPage })),
   ),
-  '/preinscripcion-mia': lazy(() =>
-    import('@/features/preinscripcion/PreinscripcionMiaPage').then((m) => ({ default: m.PreinscripcionMiaPage })),
-  ),
   ...crudPages,
 }

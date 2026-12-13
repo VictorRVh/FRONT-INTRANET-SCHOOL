@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus } from '@phosphor-icons/react'
@@ -105,6 +105,10 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
 
   const errors = fieldErrors(mutation.error)
 
+  const visibles = config.fields.filter(
+    (field) => !field.hideInForm && !(field.name in (config.fixedFields ?? {})),
+  )
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     mutation.reset()
@@ -149,34 +153,45 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
           ) : null}
         </div>
 
-        {config.fields.map((field) => {
-          if (field.hideInForm || field.name in (config.fixedFields ?? {})) return null
+        {visibles.map((field, index) => {
+          const encabezado =
+            field.section && field.section !== visibles[index - 1]?.section ? (
+              <h3 className="col-span-full mt-4 border-t border-line pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                {field.section}
+              </h3>
+            ) : null
 
           if (field.type === 'checkbox') {
             return (
-              <div key={field.name} className="col-span-full">
-                <Checkbox
-                  label={field.label}
-                  checked={Boolean(values[field.name])}
-                  onChange={(event) =>
-                    setValues((prev) => ({ ...prev, [field.name]: event.target.checked }))
-                  }
-                />
-                {errors[field.name] && <p className="mt-2 text-xs text-gray-700">{errors[field.name]}</p>}
-              </div>
+              <Fragment key={field.name}>
+                {encabezado}
+                <div className="col-span-full">
+                  <Checkbox
+                    label={field.label}
+                    checked={Boolean(values[field.name])}
+                    onChange={(event) =>
+                      setValues((prev) => ({ ...prev, [field.name]: event.target.checked }))
+                    }
+                  />
+                  {errors[field.name] && <p className="mt-2 text-xs text-gray-700">{errors[field.name]}</p>}
+                </div>
+              </Fragment>
             )
           }
 
           if (field.type === 'textarea') {
             return (
-              <div key={field.name} className="col-span-full">
-                <TextareaField
-                  field={field}
-                  value={String(values[field.name] ?? '')}
-                  error={errors[field.name]}
-                  onChange={(value) => setValues((prev) => ({ ...prev, [field.name]: value }))}
-                />
-              </div>
+              <Fragment key={field.name}>
+                {encabezado}
+                <div className="col-span-full">
+                  <TextareaField
+                    field={field}
+                    value={String(values[field.name] ?? '')}
+                    error={errors[field.name]}
+                    onChange={(value) => setValues((prev) => ({ ...prev, [field.name]: value }))}
+                  />
+                </div>
+              </Fragment>
             )
           }
 
@@ -243,54 +258,60 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
 
           if (field.type === 'select') {
             return (
-              <div key={field.name}>
-                <Select
-                  label={field.label}
-                  options={optionsFor(field)}
-                  value={String(values[field.name] ?? '')}
-                  onChange={(event) => {
-                    const value = event.target.value
-                    setValues((prev) => {
-                      const next = { ...prev, [field.name]: value }
-                      for (const candidate of config.fields) {
-                        if (candidate.filterBy?.formField === field.name) next[candidate.name] = ''
-                      }
-                      return next
-                    })
-                  }}
-                  error={errors[field.name]}
-                  required={field.required}
-                  disabled={field.source !== undefined && sourcesLoading}
-                />
-              </div>
+              <Fragment key={field.name}>
+                {encabezado}
+                <div>
+                  <Select
+                    label={field.label}
+                    options={optionsFor(field)}
+                    value={String(values[field.name] ?? '')}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      setValues((prev) => {
+                        const next = { ...prev, [field.name]: value }
+                        for (const candidate of config.fields) {
+                          if (candidate.filterBy?.formField === field.name) next[candidate.name] = ''
+                        }
+                        return next
+                      })
+                    }}
+                    error={errors[field.name]}
+                    required={field.required}
+                    disabled={field.source !== undefined && sourcesLoading}
+                  />
+                </div>
+              </Fragment>
             )
           }
 
           const esDni = field.name === 'dni' || field.name.endsWith('_dni')
           return (
-            <div key={field.name}>
-              <Input
-                label={field.label}
-                type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'datetime' ? 'datetime-local' : 'text'}
-                step={field.type === 'number' ? 'any' : undefined}
-                value={String(values[field.name] ?? '')}
-                onChange={(event) =>
-                  setValues((prev) => ({
-                    ...prev,
-                    [field.name]: esDni
-                      ? event.target.value.replace(/\D/g, '').slice(0, field.maxLength ?? 20)
-                      : event.target.value,
-                  }))
-                }
-                error={errors[field.name]}
-                required={field.required}
-                inputMode={esDni ? 'numeric' : undefined}
-                maxLength={esDni ? Math.min(field.maxLength ?? 20, 20) : field.maxLength}
-                min={field.min}
-                max={field.max}
-                placeholder={field.placeholder}
-              />
-            </div>
+            <Fragment key={field.name}>
+              {encabezado}
+              <div>
+                <Input
+                  label={field.label}
+                  type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'datetime' ? 'datetime-local' : 'text'}
+                  step={field.type === 'number' ? 'any' : undefined}
+                  value={String(values[field.name] ?? '')}
+                  onChange={(event) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      [field.name]: esDni
+                        ? event.target.value.replace(/\D/g, '').slice(0, field.maxLength ?? 20)
+                        : event.target.value,
+                    }))
+                  }
+                  error={errors[field.name]}
+                  required={field.required}
+                  inputMode={esDni ? 'numeric' : undefined}
+                  maxLength={esDni ? Math.min(field.maxLength ?? 20, 20) : field.maxLength}
+                  min={field.min}
+                  max={field.max}
+                  placeholder={field.placeholder}
+                />
+              </div>
+            </Fragment>
           )
         })}
       </form>

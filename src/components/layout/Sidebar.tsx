@@ -56,16 +56,6 @@ const PREINSCRIPCION_MENU: Menu = {
   permisos: { ver: true, crear: false, editar: false, eliminar: false },
 }
 
-const MIS_PREINS_MENU: Menu = {
-  id: -7,
-  menu_padre_id: null,
-  nombre: 'Mis Preinscripciones',
-  icono: 'users',
-  ruta: '/preinscripcion-mia',
-  orden: 0,
-  permisos: { ver: true, crear: false, editar: false, eliminar: false },
-}
-
 const MATRICULAS_MENU: Menu = {
   id: -6,
   menu_padre_id: null,
@@ -141,8 +131,6 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
   const puedeVerMatriculas = findMenuByRuta(allMenus, '/matricula')?.permisos.ver ?? false
   const puedeVerPreinscripcion =
     findMenuByRuta(allMenus, '/preinscripcion')?.permisos.ver ?? false
-  const puedeVerMisPreinscripcion =
-    findMenuByRuta(allMenus, '/preinscripcion-mia')?.permisos.ver ?? false
 
   const renderRoot = (root: Menu) => {
     const children = childMenus(menus, root.id).filter((menu) => menu.permisos.ver)
@@ -173,9 +161,6 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
           )}
           {esAcademico && puedeEntrarAulas && (
             <NavItem menu={AULAS_MENU} onClose={onClose} collapsed={collapsed} check />
-          )}
-          {esAcademico && puedeVerMisPreinscripcion && (
-            <NavItem menu={MIS_PREINS_MENU} onClose={onClose} collapsed={collapsed} />
           )}
           {esAcademico && puedeVerPreinscripcion && (
             <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} collapsed={collapsed} check />

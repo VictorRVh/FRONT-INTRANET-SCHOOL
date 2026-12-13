@@ -120,7 +120,25 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
             {config.searchField && (
               <DebouncedSearch
                 placeholder={config.searchPlaceholder ?? 'Buscar…'}
-                onSearch={(value) => list.updateFilter(config.searchField as string, value || null)}
+                onSearch={(value) => {
+                  const campo =
+                    typeof config.searchField === 'function'
+                      ? config.searchField(value)
+                      : config.searchField
+                  if (!campo) {
+                    return
+                  }
+                  // La búsqueda puede cambiar de campo (DNI ↔ código): se
+                  // reemplaza el filtro anterior en lugar de acumularlo.
+                  const conocidos = new Set([
+                    ...(config.filters ?? []).flatMap((filtro) => filtro.field ? [filtro.field] : []),
+                    ...Object.keys(config.fixedFields ?? {}),
+                  ])
+                  const preservados = list.query.fields.filter(
+                    (filtro) => conocidos.has(filtro.field) && filtro.field !== campo,
+                  )
+                  list.setFilters(value ? [...preservados, { field: campo, value }] : preservados)
+                }}
               />
             )}
             {config.filters?.map((filter) => (

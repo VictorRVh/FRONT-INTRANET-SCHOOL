@@ -25,6 +25,8 @@ export interface FieldConfig {
   filterBy?: { field: string; formField: string }
   /** Para type='repeatable': texto del botón que agrega un elemento. */
   addLabel?: string
+  /** Encabezado de sección que se dibuja antes del campo (solo en el formulario). */
+  section?: string
 }
 
 export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation'
@@ -75,8 +77,9 @@ export interface CrudConfig {
   initialSort?: string
   initialDirection?: 'asc' | 'desc'
   perPage?: number
-  /** Campo whitelist del backend para la búsqueda de texto */
-  searchField?: string
+  /** Campo whitelist del backend para la búsqueda de texto; la función resuelve
+   *  el campo a partir de lo que escribe el usuario (ej. DNI o código). */
+  searchField?: string | ((valor: string) => string)
   searchPlaceholder?: string
   columns: ColumnConfig[]
   fields: FieldConfig[]

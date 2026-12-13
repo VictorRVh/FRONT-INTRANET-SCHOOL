@@ -23,6 +23,9 @@ const ModuloPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 )
+const PreinscripcionFumPage = lazy(() =>
+  import('@/features/preinscripcion/PreinscripcionFumPage').then((m) => ({ default: m.PreinscripcionFumPage })),
+)
 
 const ADMIN_TAB_ROUTES: Record<string, string> = {
   '/usuarios': 'usuarios',
@@ -53,6 +56,7 @@ export function MenuRoute() {
   if (pathname === '/administracion') return <AdministracionPage />
   if (pathname === '/institucion') return <InstitucionPage />
   if (pathname === '/calendarizacion') return <CalendarioPage />
+  if (pathname === '/preinscripcion/formulario') return <PreinscripcionFumPage />
 
   const root = rootFromPath(menus, pathname)
   if (root) return <ModuloPage root={root} />
