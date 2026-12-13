@@ -1,201 +1,42 @@
-import { useMemo, useState } from 'react'
-import { CheckCircle, Key, XCircle } from '@phosphor-icons/react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { FileText } from '@phosphor-icons/react'
+import { useNavigate } from 'react-router-dom'
 import { ActionButton } from '@/components/ui/ActionButton'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Modal } from '@/components/ui/Modal'
 import { CrudPage } from '@/features/crud/CrudPage'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { apiErrorMessage, http } from '@/lib/http'
-import type { Envelope } from '@/lib/types'
 import { preinscripcionConfig } from './config'
-import { CredencialesModal } from './CredencialesModal'
-import type { Credenciales } from './credencialesPdf'
 
-interface CredencialesState extends Credenciales {
-  nota?: string | null
-}
-
+/**
+ * Bandeja de preinscripciones: búsqueda por DNI o código, 10 por página.
+ * El Formulario Único de Matrícula abre el mismo formulario público —como
+ * clon nuevo o sobre una solicitud existente— con los pasos finales de
+ * secretaría (representante, servicio, voucher) y las acciones Aceptar y
+ * Rechazar.
+ */
 export function PreinscripcionPage() {
   const permisos = useMenuPermissions('/preinscripcion')
-  const queryClient = useQueryClient()
+  const navigate = useNavigate()
 
-  const [credenciales, setCredenciales] = useState<CredencialesState | null>(null)
-  const [aceptando, setAceptando] = useState<Record<string, unknown> | null>(null)
-  const [rechazando, setRechazando] = useState<Record<string, unknown> | null>(null)
-  const [motivo, setMotivo] = useState('')
-  const [creditError, setCreditError] = useState('')
-
-  const ver = permisos?.ver ?? false
-
-  const config = useMemo(
-    () => ({
-      ...preinscripcionConfig,
-      onCreated: (record: Record<string, unknown>) => {
-        const password = record.credencial_password
-        if (password) {
-          setCredenciales({
-            usuario: String(record.credencial_usuario ?? ''),
-            password: String(password),
-            apoderado: `${record.apoderado_nombres ?? ''} ${record.apoderado_apellidos ?? ''}`.trim(),
-            dni: String(record.apoderado_dni ?? ''),
-          })
-        } else if (record.credencial_nota) {
-          setCredenciales({
-            usuario: '—',
-            password: '—',
-            apoderado: `${record.apoderado_nombres ?? ''} ${record.apoderado_apellidos ?? ''}`.trim(),
-            dni: String(record.apoderado_dni ?? ''),
-            nota: String(record.credencial_nota),
-          })
-        }
-      },
-    }),
-    [],
-  )
-
-  const invalidar = () => {
-    void queryClient.invalidateQueries({ queryKey: ['preinscripcion'] })
-    void queryClient.invalidateQueries({ queryKey: ['estudiante'] })
-  }
-
-  const aceptarMutation = useMutation({
-    mutationFn: (id: number) => http.post('/preinscripcion/aceptar', { id }),
-    onSuccess: () => {
-      invalidar()
-      setAceptando(null)
-    },
-  })
-
-  const rechazarMutation = useMutation({
-    mutationFn: ({ id, valor }: { id: number; valor: string }) =>
-      http.post('/preinscripcion/rechazar', { id, motivo: valor }),
-    onSuccess: () => {
-      invalidar()
-      setRechazando(null)
-      setMotivo('')
-    },
-  })
-
-  const credencialesMutation = useMutation({
-    mutationFn: (id: number) =>
-      http.post<
-        Envelope<{ usuario: string; password: string; apoderado: string; dni: string }>
-      >('/preinscripcion/credenciales', { id }),
-    onSuccess: ({ data }) => {
-      const resultado = data.data
-      setCredenciales({
-        usuario: resultado.usuario,
-        password: resultado.password,
-        apoderado: resultado.apoderado,
-        dni: resultado.dni,
-            nota: 'La contraseña anterior dejó de funcionar.',
-      })
-      setCreditError('')
-    },
-    onError: (err) => setCreditError(apiErrorMessage(err)),
-  })
-
-  if (!ver) return <ForbiddenPage />
+  if (!(permisos?.ver ?? false)) return <ForbiddenPage />
 
   return (
-    <div className="grid gap-4">
-      <CrudPage
-        config={config}
-        rowAction={(fila) => (
-          <>
-            <ActionButton
-              label="Generar credenciales y PDF"
-              onClick={() => credencialesMutation.mutate(Number(fila.id))}
-            >
-              <Key size={16} />
-            </ActionButton>
-            {Number(fila.estado) === 1 && (
-              <>
-                <ActionButton label="Aceptar" onClick={() => setAceptando(fila)}>
-                  <CheckCircle size={16} />
-                </ActionButton>
-                <ActionButton label="Rechazar" onClick={() => setRechazando(fila)}>
-                  <XCircle size={16} />
-                </ActionButton>
-              </>
-            )}
-          </>
-        )}
-      />
-
-      {creditError && (
-        <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
-          {creditError}
-        </p>
-      )}
-
-      {aceptando && (
-        <ConfirmDialog
-          open
-          title="Aceptar preregistro"
-          message={`Se generará el estudiante ${String(aceptando.nombres ?? '')} ${String(aceptando.apellidos ?? '')} (DNI ${String(aceptando.dni ?? '')}) con código único y se notificará al apoderado. ¿Continuar?`}
-          confirmLabel="Aceptar"
-          loading={aceptarMutation.isPending}
-          error={aceptarMutation.error ? apiErrorMessage(aceptarMutation.error) : undefined}
-          onConfirm={() => aceptarMutation.mutate(Number(aceptando.id))}
-          onCancel={() => setAceptando(null)}
-        />
-      )}
-
-      {rechazando && (
-        <Modal
-          open
-          title="Rechazar preregistro"
-          onClose={() => setRechazando(null)}
-          footer={
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => setRechazando(null)}
-                disabled={rechazarMutation.isPending}
-              >
-                Cancelar
-              </Button>
-              <Button
-                onClick={() => rechazarMutation.mutate({ id: Number(rechazando.id), valor: motivo })}
-                loading={rechazarMutation.isPending}
-                disabled={!motivo.trim()}
-              >
-                Rechazar
-              </Button>
-            </>
-          }
+    <CrudPage
+      config={preinscripcionConfig}
+      headerExtra={
+        <Button onClick={() => navigate('/preinscripcion/formulario')}>
+          <FileText size={16} weight="bold" />
+          Formulario Único de Matrícula
+        </Button>
+      }
+      rowAction={(fila) => (
+        <ActionButton
+          label="Formulario Único de Matrícula"
+          onClick={() => navigate(`/preinscripcion/formulario?id=${String(fila.id)}`)}
         >
-          <div className="grid gap-4">
-            {rechazarMutation.error && (
-              <p className="text-sm text-gray-700">{apiErrorMessage(rechazarMutation.error)}</p>
-            )}
-            <label htmlFor="motivo-rechazo" className="text-xs font-medium text-gray-700">
-              Motivo del rechazo (lo verá el apoderado)
-            </label>
-            <textarea
-              id="motivo-rechazo"
-              value={motivo}
-              onChange={(event) => setMotivo(event.target.value)}
-              maxLength={200}
-              rows={3}
-              placeholder="ej. Falta comprobante de pago"
-              className="h-8 w-full rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 focus:outline-gray-500"
-            />
-          </div>
-        </Modal>
+          <FileText size={16} />
+        </ActionButton>
       )}
-
-      {credenciales && (
-        <CredencialesModal
-          credenciales={credenciales}
-          nota={credenciales.nota}
-          onClose={() => setCredenciales(null)}
-        />
-      )}
-    </div>
+    />
   )
 }

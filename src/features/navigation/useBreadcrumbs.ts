@@ -86,6 +86,24 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     ]
   }
 
+  if (pathname === '/preinscripcion/formulario') {
+    const base = findMenuByRuta(menus, '/preinscripcion')
+    const chain: Menu[] = []
+    const visited = new Set<number>()
+    let node: Menu | undefined = base
+    while (node && !visited.has(node.id)) {
+      visited.add(node.id)
+      chain.unshift(node)
+      node = node.menu_padre_id ? menus.find((menu) => menu.id === node?.menu_padre_id) : undefined
+    }
+    const items: BreadcrumbItem[] = [{ label: 'Inicio', to: '/' }]
+    chain.forEach((menu, index) => {
+      items.push({ label: menu.nombre, to: index === chain.length - 1 ? '/preinscripcion' : menu.ruta ?? undefined })
+    })
+    items.push({ label: 'Formulario Único de Matrícula' })
+    return items
+  }
+
   const moduloRoot = rootFromPath(menus, pathname)
   if (moduloRoot) {
     const tab = params.get('moduloTab')

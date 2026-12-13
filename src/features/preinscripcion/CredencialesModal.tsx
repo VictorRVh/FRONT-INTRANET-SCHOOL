@@ -10,17 +10,22 @@ interface CredencialesModalProps {
 }
 
 export function CredencialesModal({ credenciales, nota, onClose }: CredencialesModalProps) {
+  // Sin password: el apoderado ya tenía cuenta (se reutiliza) y conserva su clave.
+  const cuentaNueva = credenciales.password.length > 0
+
   return (
     <Modal
       open
-      title="Cuenta creada — entregar al apoderado"
+      title={cuentaNueva ? 'Cuenta creada — entregar al apoderado' : 'Cuenta existente — enlazada'}
       onClose={onClose}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          <Button onClick={() => void abrirCredencialesPdf(credenciales)}>Abrir PDF</Button>
+          {cuentaNueva && (
+            <Button onClick={() => void abrirCredencialesPdf(credenciales)}>Abrir PDF</Button>
+          )}
         </>
       }
     >
@@ -46,7 +51,7 @@ export function CredencialesModal({ credenciales, nota, onClose }: CredencialesM
           <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
             <dt className="text-gray-600">Contraseña inicial</dt>
             <dd className="text-right font-mono font-semibold text-gray-900">
-              {credenciales.password}
+              {cuentaNueva ? credenciales.password : '— conserve la clave actual'}
             </dd>
           </div>
         </dl>

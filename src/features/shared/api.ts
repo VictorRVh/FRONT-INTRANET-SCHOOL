@@ -50,7 +50,7 @@ export const RESOURCE_PATHS: Record<string, string> = {
   // Equivalentes con el modelo real del backend
   periodo: 'academico/periodo-unidad',
   'sesion-academica': 'academico/sesion-clase',
-  preinscripcion: 'academico/postulacion',
+  preinscripcion: 'preinscripcion',
   // Tesorería
   'aplicacion-pago': 'tesoreria/aplicacion-pago',
   cliente: 'tesoreria/cliente',
