@@ -11,14 +11,13 @@ import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { horarioApi } from './api'
 import type { ResultadoGeneracion } from './api'
-import { CargaStep } from './CargaStep'
 import { DisponibilidadStep } from './DisponibilidadStep'
 import { DocentesStep } from './DocentesStep'
 import { GenerarStep } from './GenerarStep'
 import { HorarioStep } from './HorarioStep'
 
 const PASOS = [
-  { id: 'carga', label: 'Carga académica' },
+
   { id: 'docentes', label: 'Docentes' },
   { id: 'disponibilidad', label: 'Disponibilidad' },
   { id: 'generar', label: 'Verificar y generar' },
@@ -36,7 +35,7 @@ export function HorarioPage() {
   const canEdit = permisosHorario?.editar ?? false
   const canCreate = permisosHorario?.crear ?? false
 
-  const [paso, setPaso] = useState<PasoId>('carga')
+  const [paso, setPaso] = useState<PasoId>('docentes')
   const [anioId, setAnioId] = useState<number | null>(null)
   const [tipo, setTipo] = useState<TipoHorario>('oficial')
   const [nivelId, setNivelId] = useState<number | null>(null)
@@ -208,15 +207,7 @@ export function HorarioPage() {
             </div>
           ) : null}
 
-          {paso === 'carga' ? (
-            <CargaStep
-              gradoId={gradoActual.id}
-              dias={dias}
-              bloques={bloques}
-              canEdit={canEdit}
-              onSaved={onSaved}
-            />
-          ) : paso === 'docentes' ? (
+          {paso === 'docentes' ? (
             <DocentesStep
               anioId={anioActual.id}
               gradoId={gradoActual.id}

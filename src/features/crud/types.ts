@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/components/ui/Select'
 
-export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox'
+export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox' | 'repeatable'
 
 export interface FieldConfig {
   name: string
@@ -23,6 +23,8 @@ export interface FieldConfig {
   virtual?: boolean
   /** Filtra las opciones de un select según el valor de otro campo del formulario. */
   filterBy?: { field: string; formField: string }
+  /** Para type='repeatable': texto del botón que agrega un elemento. */
+  addLabel?: string
 }
 
 export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation'

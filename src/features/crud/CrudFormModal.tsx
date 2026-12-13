@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Plus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
@@ -18,9 +19,14 @@ interface CrudFormModalProps {
   onClose: () => void
 }
 
-type FormValues = Record<string, string | boolean>
+type FormValue = string | boolean | string[]
+type FormValues = Record<string, FormValue>
 
-function initialValue(field: FieldConfig, record: Record<string, unknown> | null): string | boolean {
+function initialValue(field: FieldConfig, record: Record<string, unknown> | null): FormValue {
+  if (field.type === 'repeatable') {
+    const raw = record?.[field.name]
+    return Array.isArray(raw) ? raw.map((item) => String(item)) : []
+  }
   if (field.type === 'checkbox') {
     if (record && record[field.name] !== undefined && record[field.name] !== null) {
       return Boolean(record[field.name])
@@ -41,6 +47,12 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
     const value = values[field.name]
     if (field.type === 'checkbox') {
       payload[field.name] = Boolean(value)
+      continue
+    }
+    if (field.type === 'repeatable') {
+      const items = Array.isArray(value) ? (value as string[]) : []
+      const limpios = items.map((item) => item.trim()).filter(Boolean)
+      payload[field.name] = limpios.length > 0 ? limpios : null
       continue
     }
     const text = String(value ?? '').trim()
@@ -164,6 +176,67 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
                   error={errors[field.name]}
                   onChange={(value) => setValues((prev) => ({ ...prev, [field.name]: value }))}
                 />
+              </div>
+            )
+          }
+
+          if (field.type === 'repeatable') {
+            const items = Array.isArray(values[field.name])
+              ? (values[field.name] as string[])
+              : []
+            return (
+              <div key={field.name} className="col-span-full">
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-medium text-gray-700">{field.label}</span>
+                  {items.length === 0 ? (
+                    <p className="text-xs text-gray-600">
+                      Sin elementos. Usa «{field.addLabel ?? 'Agregar'}» para añadir.
+                    </p>
+                  ) : (
+                    items.map((item, index) => (
+                      <div key={`${field.name}-${index}`} className="flex items-end gap-2">
+                        <div className="flex-1">
+                          <Input
+                            label={`${field.label} ${index + 1}`}
+                            labelHidden
+                            value={item}
+                            placeholder={field.placeholder}
+                            maxLength={field.maxLength}
+                            onChange={(event) => {
+                              const next = [...items]
+                              next[index] = event.target.value
+                              setValues((prev) => ({ ...prev, [field.name]: next }))
+                            }}
+                          />
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            const next = items.filter((_, position) => position !== index)
+                            setValues((prev) => ({ ...prev, [field.name]: next }))
+                          }}
+                        >
+                          Quitar
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                  <div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        setValues((prev) => ({ ...prev, [field.name]: [...items, ''] }))
+                      }
+                    >
+                      <Plus size={14} weight="bold" /> {field.addLabel ?? 'Agregar'}
+                    </Button>
+                  </div>
+                  {errors[field.name] && (
+                    <p className="text-xs text-gray-700">{errors[field.name]}</p>
+                  )}
+                </div>
               </div>
             )
           }
