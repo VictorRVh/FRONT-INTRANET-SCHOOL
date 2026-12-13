@@ -81,7 +81,7 @@ export function validarDomicilio(form: Form): Errores {
   return errores
 }
 
-/** Sección D: representante legal (la completa la secretaría en el FUM). */
+/** Sección D: representante legal completada por la familia en la solicitud. */
 export function validarRepresentante(form: Form): Errores {
   const errores: Errores = {}
   requerido(form, errores, 'rep_dni')

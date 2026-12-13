@@ -10,3 +10,4 @@
 - [x] T008 Retirar `/preinscripcion-mia` del registro y sidebar; eliminar página y modal obsoletos, preservando tipos usados.
 - [x] T009 Ejecutar `npx tsc -b`, `npm run lint` y `npm run build`.
 - [x] T010 Actualizar y verificar el contrato backend para apellidos separados del estudiante y representante, conservando los campos combinados.
+- [x] T011 Incorporar al formulario público los datos del representante en el paso 3 y reflejarlos en la revisión.

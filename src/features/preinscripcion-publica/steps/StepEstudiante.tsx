@@ -54,6 +54,7 @@ export function StepEstudiante({ form, set, errors }: StepProps) {
           type="date"
           value={form.fecha_nacimiento}
           onChange={(event) => set('fecha_nacimiento', event.target.value)}
+          onBlur={(event) => set('fecha_nacimiento', event.currentTarget.value)}
           error={errors.fecha_nacimiento}
           required
         />

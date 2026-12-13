@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Steps } from '@/components/ui/Steps'
 import { apiErrorMessage, fieldErrors, isValidationError } from '@/lib/http'
-import { buildPayload, checkDni, registrarPreinscripcion } from './api'
+import { buildPayload, checkDni, checkRepDni, registrarPreinscripcion } from './api'
 import type { ResultadoRegistro, SolicitudResumen } from './api'
 import { createEmptyForm } from './types'
 import type { PreinscripcionForm } from './types'
@@ -18,16 +18,18 @@ import {
   validarDomicilio,
   validarEstudiante,
   validarFamiliar,
+  validarRepresentante,
   validarVerificacion,
 } from './validacion'
 import { StepDomicilio } from './steps/StepDomicilio'
 import { StepEstudiante } from './steps/StepEstudiante'
 import { StepFamiliar } from './steps/StepFamiliar'
 import { StepRevision } from './steps/StepRevision'
+import { StepRepresentante } from './steps/StepRepresentante'
 import { StepVerificacion } from './steps/StepVerificacion'
 
 /** 4 pasos para el padre: la verificación abre el paso del estudiante. */
-const ETAPAS = ['Estudiante', 'Domicilio', 'Familiar', 'Revisar']
+const ETAPAS = ['Estudiante', 'Domicilio', 'Representante', 'Familiar', 'Revisar']
 const ULTIMA = ETAPAS.length - 1
 
 /** Año lectivo de la próxima matrícula: desde julio se adelanta al siguiente. */
@@ -40,6 +42,7 @@ function anioLectivo(): string {
 const CAMPOS_POR_ETAPA: string[][] = [
   [...SECCIONES.verificacion, ...SECCIONES.estudiante],
   SECCIONES.domicilio,
+  SECCIONES.representante,
   SECCIONES.familiar,
 ]
 function etapaDeCampo(campo: string): number {
@@ -53,6 +56,8 @@ function validarEtapa(etapa: number, form: PreinscripcionForm): Record<string, s
     case 1:
       return validarDomicilio(form)
     case 2:
+      return validarRepresentante(form)
+    case 3:
       return validarFamiliar(form)
     default:
       return {}
@@ -83,6 +88,7 @@ export function PreinscripcionPublicaPage() {
   const [estadoDni, setEstadoDni] = useState<'inicial' | 'consultando' | 'libre' | 'bloqueado'>(
     'inicial',
   )
+  const [estadoRepDni, setEstadoRepDni] = useState<'inicial' | 'consultando' | 'encontrado' | 'libre'>('inicial')
   const [solicitud, setSolicitud] = useState<SolicitudResumen | null>(null)
   const [errorServidor, setErrorServidor] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -96,6 +102,7 @@ export function PreinscripcionPublicaPage() {
       setEstadoDni('inicial')
       setSolicitud(null)
     }
+    if ((campo as string) === 'rep_dni' || (campo as string) === 'rep_tipo_documento') setEstadoRepDni('inicial')
     setErrorServidor('')
   }
 
@@ -167,6 +174,33 @@ export function PreinscripcionPublicaPage() {
     set('dni', '')
   }
 
+  async function buscarRepresentante() {
+    const dni = form.rep_dni.trim()
+    if (!dni) {
+      setErrores({ rep_dni: 'Campo obligatorio' })
+      return
+    }
+    setErrorServidor('')
+    setEstadoRepDni('consultando')
+    try {
+      const respuesta = await checkRepDni(dni)
+      if (respuesta.existe && respuesta.representante) {
+        const datos = respuesta.representante
+        setForm((actual) => ({
+          ...actual,
+          ...datos,
+          rep_fecha_nacimiento: datos.rep_fecha_nacimiento ?? '',
+          vive_con_estudiante: datos.vive_con_estudiante == null ? '' : datos.vive_con_estudiante ? '1' : '0',
+          rep_celular: datos.rep_celular == null ? '' : datos.rep_celular ? '1' : '0',
+        }))
+        setEstadoRepDni('encontrado')
+      } else setEstadoRepDni('libre')
+    } catch (error) {
+      setErrorServidor(apiErrorMessage(error))
+      setEstadoRepDni('inicial')
+    }
+  }
+
   async function enviar() {
     const erroresFinales: Record<string, string> = {}
     for (let etapaActual = 0; etapaActual < ULTIMA; etapaActual++) {
@@ -209,6 +243,7 @@ export function PreinscripcionPublicaPage() {
     setEtapa(0)
     setErrores({})
     setEstadoDni('inicial')
+    setEstadoRepDni('inicial')
     setSolicitud(null)
     setErrorServidor('')
     setResultado(null)
@@ -277,14 +312,17 @@ export function PreinscripcionPublicaPage() {
                   onBuscar={() => void buscarDni()}
                   onReiniciarDni={reiniciarDni}
                 />
-                <div className="mt-8 border-t border-gray-100 pt-6">
-                  <StepEstudiante {...paso} />
-                </div>
+                {estadoDni === 'libre' && (
+                  <div className="mt-8 border-t border-gray-100 pt-6">
+                    <StepEstudiante {...paso} />
+                  </div>
+                )}
               </>
             )}
             {etapa === 1 && <StepDomicilio {...paso} />}
-            {etapa === 2 && <StepFamiliar {...paso} />}
-            {etapa === 3 && <StepRevision {...paso} onEditar={irA} />}
+            {etapa === 2 && <StepRepresentante {...paso} estadoRepDni={estadoRepDni} onBuscarRepDni={() => void buscarRepresentante()} />}
+            {etapa === 3 && <StepFamiliar {...paso} />}
+            {etapa === 4 && <StepRevision {...paso} onEditar={irA} />}
           </div>
 
           <div className="mt-8 flex items-center justify-between border-t border-gray-100 pt-6">

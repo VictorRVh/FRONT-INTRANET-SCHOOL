@@ -2,7 +2,7 @@
 
 ## 1. Alcance, Modelo Mental y Pareto
 
-La familia registra una solicitud pública en cuatro pasos. Secretaría localiza esa solicitud en la bandeja y completa sus datos de representante, servicio, información académica y voucher para aceptarla o rechazarla. El modelo coincide con el trabajo real: recibir una solicitud y completar su matrícula desde el mismo expediente.
+La familia registra una solicitud pública en cinco pasos: estudiante, domicilio, representante, familiar y revisión. Secretaría localiza esa solicitud en la bandeja y completa servicio, información académica y voucher para aceptarla o rechazarla. El padre o tutor registra al representante durante la solicitud.
 
 El núcleo es encontrar una solicitud y completar los campos faltantes. La consulta de DNI, edición, pago y decisión se revelan en los pasos correspondientes. La página `/preinscripcion-mia` queda fuera del flujo porque sus endpoints no existen.
 
@@ -37,7 +37,7 @@ Proximidad agrupa los datos por sección; región común separa bandeja y formul
 ## 3. Inventario de Bloques, Jerarquía y Decisiones
 
 - La bandeja reúne búsqueda, resultados y acceso al FUM; cada fila abre la solicitud existente.
-- El FUM nuevo reutiliza los cuatro pasos públicos y registra por el endpoint público existente; al terminar vuelve a la bandeja.
+- El FUM nuevo reutiliza los cinco pasos públicos y registra por el endpoint público existente; al terminar vuelve a la bandeja.
 - El FUM existente comienza en el primer paso incompleto y presenta seis pasos: estudiante, domicilio, familiar, representante, servicio y académico, voucher y aceptación.
 - Aceptar guarda los datos mediante la actualización existente y solicita la generación de cuenta con el endpoint disponible. Las credenciales se muestran en el componente reutilizable existente.
 - Rechazar es una acción separada y requiere confirmación antes de actualizar el estado.

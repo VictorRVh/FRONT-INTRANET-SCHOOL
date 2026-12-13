@@ -57,8 +57,19 @@ function construirSecciones(form: PreinscripcionForm): Seccion[] {
       ],
     },
     {
-      titulo: 'Familiar',
+      titulo: 'Representante',
       etapa: 2,
+      filas: [
+        ['Apellidos y nombres', nombresPropios(form, 'rep_') || '—'],
+        ['Documento', mostrar(form.rep_dni)],
+        ['Parentesco', mostrar(form.parentesco)],
+        ['Celular', form.rep_celular === '1' ? mostrar(form.rep_numero_celular) : '—'],
+        ['Correo', mostrar(form.rep_email)],
+      ],
+    },
+    {
+      titulo: 'Familiar',
+      etapa: 3,
       filas: [
         ['Con quién vive', mostrar(form.con_quien_vive)],
         ['Hermanos', mostrar(form.numero_hermanos)],
@@ -79,7 +90,7 @@ function construirSecciones(form: PreinscripcionForm): Seccion[] {
   return secciones
 }
 
-/** Etapa final: resumen de lo que completó el padre, con acceso de vuelta. */
+/** Etapa final: resumen de los datos del padre, con acceso de vuelta. */
 export function StepRevision({ form, onEditar }: Props) {
   const secciones = construirSecciones(form)
 

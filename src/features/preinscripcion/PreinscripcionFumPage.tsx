@@ -18,7 +18,7 @@ import {
   checkRepDni,
   registrarPreinscripcion,
 } from '@/features/preinscripcion-publica/api'
-import type { SolicitudResumen } from '@/features/preinscripcion-publica/api'
+import type { ResultadoRegistro, SolicitudResumen } from '@/features/preinscripcion-publica/api'
 import { createEmptyForm } from '@/features/preinscripcion-publica/types'
 import type { PreinscripcionForm, StepProps } from '@/features/preinscripcion-publica/types'
 import {
@@ -46,22 +46,23 @@ import { CredencialesModal } from './CredencialesModal'
 import type { GeneracionCuenta } from './fum'
 import { anioLectivo, etapaInicial, registroAForm } from './fum'
 
-const ETAPAS_NUEVO = ['Estudiante', 'Domicilio', 'Familiar', 'Revisar']
-const ETAPAS_EDICION = ['Estudiante', 'Domicilio', 'Familiar', 'Representante', 'Servicio y académico', 'Voucher y aceptar']
+const ETAPAS_NUEVO = ['Estudiante', 'Domicilio', 'Representante', 'Familiar', 'Revisar']
+const ETAPAS_EDICION = ['Estudiante', 'Domicilio', 'Representante', 'Familiar', 'Servicio y académico', 'Voucher y aceptar']
 const CAMPOS_NUEVO = [
   ['tipo_documento', 'dni', 'nombres', 'apellido_paterno', 'apellido_materno', 'sexo', 'fecha_nacimiento'],
   ['departamento', 'provincia', 'distrito', 'direccion'],
+  ['rep_dni', 'rep_nombres', 'rep_apellido_paterno', 'rep_apellido_materno', 'parentesco'],
   ['contactos_emergencia', 'con_quien_vive', 'numero_hermanos'],
 ]
 const CAMPOS_EDICION = [
   CAMPOS_NUEVO[0],
   CAMPOS_NUEVO[1],
-  CAMPOS_NUEVO[2],
   ['rep_dni', 'rep_nombres', 'rep_apellido_paterno', 'rep_apellido_materno', 'parentesco'],
+  CAMPOS_NUEVO[3],
   ['modalidad', 'nivel', 'ciclo', 'grado', 'turno_solicitado', 'origen_solicitud', 'estudio_previo', 'colegio_procedencia'],
   ['numero_voucher', 'monto_pago'],
 ]
-const VALIDADORES = [validarEstudiante, validarDomicilio, validarFamiliar, validarRepresentante, (form: PreinscripcionForm) => combinar(validarServicio(form), validarAcademica(form)), () => ({})]
+const VALIDADORES = [validarEstudiante, validarDomicilio, validarRepresentante, validarFamiliar, (form: PreinscripcionForm) => combinar(validarServicio(form), validarAcademica(form)), () => ({})]
 
 interface Registro extends Record<string, unknown> { id?: number }
 
@@ -113,6 +114,11 @@ export function PreinscripcionFumPage() {
     setForm((anterior) => aplicarCambio(anterior, campo, valor))
     setErrores((anteriores) => limpiarErrores(anteriores, campo))
     setError(null)
+    if ((campo as string) === 'dni' || (campo as string) === 'tipo_documento') {
+      setEstadoDni('inicial')
+      setSolicitud(null)
+    }
+    if ((campo as string) === 'rep_dni' || (campo as string) === 'rep_tipo_documento') setEstadoRepDni('inicial')
   }
 
   function etapaPorCampo(campo: string) {
@@ -153,7 +159,7 @@ export function PreinscripcionFumPage() {
     }
     const validator = id ? VALIDADORES[indice] : [
       (value: PreinscripcionForm) => combinar(validarVerificacion(value), validarEstudiante(value)),
-      validarDomicilio, validarFamiliar, () => ({}),
+      validarDomicilio, validarRepresentante, validarFamiliar, () => ({}),
     ][indice]
     const nuevos = validator?.(form) ?? {}
     setErrores(nuevos)
@@ -167,11 +173,11 @@ export function PreinscripcionFumPage() {
   }
 
   async function enviarNuevo() {
-    const pasos = [0, 1, 2]
+    const pasos = [0, 1, 2, 3]
     for (const indice of pasos) {
       const validator = [
         (value: PreinscripcionForm) => combinar(validarVerificacion(value), validarEstudiante(value)),
-        validarDomicilio, validarFamiliar,
+        validarDomicilio, validarRepresentante, validarFamiliar,
       ][indice]
       const validacion = validator(form)
       if (Object.keys(validacion).length) { setErrores(validacion); setEtapa(indice); return }
@@ -179,9 +185,12 @@ export function PreinscripcionFumPage() {
     if (estadoDni !== 'libre') { setEtapa(0); setError('Primero busca el DNI del estudiante.'); return }
     setGuardando(true)
     try {
-      await registrarPreinscripcion(buildPayload(form))
+      const resultado = await registrarPreinscripcion(buildPayload(form))
       await queryClient.invalidateQueries({ queryKey: ['preinscripcion'] })
-      navigate('/preinscripcion')
+      navigate('/preinscripcion', {
+        replace: true,
+        state: { preinscripcionCreada: resultado satisfies ResultadoRegistro },
+      })
     } catch (err) {
       if (isValidationError(err)) {
         const errors = fieldErrors(err); const first = Object.keys(errors)[0]
@@ -229,11 +238,15 @@ export function PreinscripcionFumPage() {
       {descripcionError && <div role="alert" className="mb-4 flex gap-2 text-sm text-gray-700"><WarningCircle size={16} />{descripcionError}</div>}
       <Steps steps={pasos} current={etapa} onStepClick={(destino) => { if (destino <= etapa) setEtapa(destino) }} />
       <div className="mt-6 min-h-[360px] uppercase">
-        {!id && etapa === 0 && <><StepVerificacion {...props} estadoDni={estadoDni} solicitud={solicitud} onBuscar={() => void buscarEstudiante()} onReiniciarDni={() => { set('dni', ''); setEstadoDni('inicial') }} /><div className="mt-8 border-t border-gray-100 pt-6"><StepEstudiante {...props} /></div></>}
+        {!id && etapa === 0 && <>
+          <StepVerificacion {...props} estadoDni={estadoDni} solicitud={solicitud} onBuscar={() => void buscarEstudiante()} onReiniciarDni={() => { set('dni', ''); setEstadoDni('inicial') }} />
+          {estadoDni === 'libre' && <div className="mt-8 border-t border-gray-100 pt-6"><StepEstudiante {...props} /></div>}
+        </>}
         {etapa === 1 && <StepDomicilio {...props} />}
-        {etapa === 2 && <StepFamiliar {...props} />}
+        {etapa === 2 && <StepRepresentante {...props} estadoRepDni={estadoRepDni} onBuscarRepDni={() => void buscarRepresentante()} />}
+        {!id && etapa === 3 && <StepFamiliar {...props} />}
         {id && etapa === 0 && <StepEstudiante {...props} />}
-        {id && etapa === 3 && <StepRepresentante {...props} estadoRepDni={estadoRepDni} onBuscarRepDni={() => void buscarRepresentante()} />}
+        {id && etapa === 3 && <StepFamiliar {...props} />}
         {id && etapa === 4 && <><StepServicio {...props} /><div className="mt-8 border-t border-gray-100 pt-6"><StepAcademica {...props} /></div></>}
         {id && etapa === 5 && (
           <section className="grid max-w-lg gap-4">
@@ -256,7 +269,7 @@ export function PreinscripcionFumPage() {
             />
           </section>
         )}
-        {!id && etapa === 3 && <StepRevision {...props} onEditar={(destino) => setEtapa(destino)} />}
+        {!id && etapa === 4 && <StepRevision {...props} onEditar={(destino) => setEtapa(destino)} />}
       </div>
       <div className="mt-6 flex justify-between border-t border-gray-100 pt-4"><Button variant="secondary" onClick={() => setEtapa((actual) => Math.max(0, actual - 1))} disabled={etapa === 0}>Atrás</Button><div className="flex gap-2">{id && <Button variant="secondary" onClick={() => setConfirmarRechazo(true)} disabled={guardando}>Rechazar</Button>}{etapa < pasos.length - 1 ? <Button onClick={avanzar}>Siguiente</Button> : id ? <Button onClick={() => void guardarYGenerarCuenta()} loading={guardando}>Aceptar</Button> : <Button onClick={() => void enviarNuevo()} loading={guardando}>Enviar solicitud</Button>}</div></div>
       <ConfirmDialog open={confirmarRechazo} title="Rechazar solicitud" message="La solicitud quedará como rechazada." confirmLabel="Rechazar" loading={guardando} error={error} onConfirm={() => void rechazar()} onCancel={() => setConfirmarRechazo(false)} />
