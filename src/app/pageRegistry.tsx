@@ -28,7 +28,6 @@ import { examenConfig } from '@/features/examen/config'
 import { gradoConfig } from '@/features/grado/config'
 import { grupoConfig } from '@/features/grupo/config'
 import { historialMatriculaConfig } from '@/features/historial-matricula/config'
-import { horarioConfig } from '@/features/horario/config'
 import { horarioDetalleConfig } from '@/features/horario-detalle/config'
 import { instrumentoEvaluacionConfig } from '@/features/instrumento-evaluacion/config'
 import { lecturaConfig } from '@/features/lectura/config'
@@ -61,7 +60,6 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/cliente', clienteConfig],
   ['/grupo', grupoConfig],
   ['/sesion-academica', sesionAcademicaConfig],
-  ['/horario', horarioConfig],
   ['/horario-detalle', horarioDetalleConfig],
   ['/asistencia-sesion', asistenciaSesionConfig],
   ['/asistencia-detalle', asistenciaDetalleConfig],
@@ -112,6 +110,9 @@ for (const [ruta, config] of crudConfigs) {
  * El fallback de Suspense vive en AppShell (`<PageLoader />`).
  */
 export const PAGE_REGISTRY: Record<string, ComponentType> = {
+  '/horario': lazy(() =>
+    import('@/features/horario/HorarioPage').then((m) => ({ default: m.HorarioPage })),
+  ),
   '/anio-lectivo': lazy(() =>
     import('@/features/anio-lectivo/AnioLectivoPage').then((m) => ({ default: m.AnioLectivoPage })),
   ),

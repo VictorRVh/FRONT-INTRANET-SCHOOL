@@ -78,6 +78,14 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     ]
   }
 
+  if (pathname === '/anio-lectivo' && params.get('anioTab') === 'horario') {
+    return [
+      { label: 'Inicio', to: '/' },
+      { label: 'Años Lectivos', to: '/anio-lectivo' },
+      { label: 'Horario' },
+    ]
+  }
+
   const moduloRoot = rootFromPath(menus, pathname)
   if (moduloRoot) {
     const tab = params.get('moduloTab')

@@ -12,9 +12,11 @@ export const diaSemanaConfig: CrudConfig = {
   columns: [
     { key: 'nombre', label: 'Nombre' },
     { key: 'orden', label: 'Orden' },
+    { key: 'laborable', label: 'Laborable', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
   fields: [
     { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 30 },
     { name: 'orden', label: 'Orden', type: 'number' },
+    { name: 'laborable', label: 'Laborable', type: 'checkbox', defaultValue: true },
   ],
 }

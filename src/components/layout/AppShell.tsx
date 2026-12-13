@@ -28,6 +28,7 @@ export function AppShell() {
   const anioTabs = [
     { id: 'anios', label: 'Años' },
     { id: 'calendarizacion', label: 'Calendarización' },
+    { id: 'horario', label: 'Horario' },
   ]
   const anioActiveTab = params.get('anioTab') ?? 'anios'
 
