@@ -1,40 +1,8 @@
-import { fetchList } from '@/features/shared/api'
-import type { ListQuery } from '@/features/shared/useList'
-
-export interface Nivel {
-  id: number
-  nombre: string
-  orden: number
-  activo: boolean
-}
-
-export interface Grado {
-  id: number
-  nivel_id: number
-  nombre: string
-  orden: number
-  activo: boolean
-}
-
-export interface Curso {
-  id: number
-  nombre: string
-  codigo: string | null
-  activo: boolean
-}
-
-function query(sort: string): ListQuery {
-  return {
-    perPage: 100,
-    page: 1,
-    sort,
-    direction: 'asc',
-    fields: [],
-  }
-}
+import { fetchAll } from '@/features/shared/api'
+import type { Curso, Grado, Nivel } from '@/lib/catalogos'
 
 export const institucionApi = {
-  niveles: () => fetchList<Nivel>('nivel', query('orden')),
-  grados: () => fetchList<Grado>('grado', query('orden')),
-  cursos: () => fetchList<Curso>('curso', query('nombre')),
+  niveles: () => fetchAll<Nivel>('nivel', { sort: 'orden' }),
+  grados: () => fetchAll<Grado>('grado', { sort: 'orden' }),
+  cursos: () => fetchAll<Curso>('curso', { sort: 'nombre' }),
 }

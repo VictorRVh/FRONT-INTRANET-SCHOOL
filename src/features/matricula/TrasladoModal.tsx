@@ -6,7 +6,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import type { SelectOption } from '@/components/ui/Select'
 import { FormError } from '@/features/shared/FormError'
-import { fetchList, storeOne, updateOne } from '@/features/shared/api'
+import { fetchAll, storeOne, updateOne } from '@/features/shared/api'
 
 interface TrasladoModalProps {
   matricula: Record<string, unknown>
@@ -30,25 +30,14 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
 
   const tiposQuery = useQuery({
     queryKey: ['tipo-movimiento-matricula', 'traslado'],
-    queryFn: () =>
-      fetchList<{ id: number; nombre: string }>('tipo-movimiento-matricula', {
-        perPage: 100,
-        page: 1,
-        sort: 'id',
-        direction: 'asc',
-        fields: [],
-      }),
+    queryFn: () => fetchAll<{ id: number; nombre: string }>('tipo-movimiento-matricula'),
   })
 
   const aulasQuery = useQuery({
     queryKey: ['aula', 'traslado'],
     queryFn: () =>
-      fetchList<{ id: number; nombre: string; grado?: { nombre?: string } }>('aula', {
-        perPage: 100,
-        page: 1,
+      fetchAll<{ id: number; nombre: string; grado?: { nombre?: string } }>('aula', {
         sort: 'nombre',
-        direction: 'asc',
-        fields: [],
       }),
   })
 

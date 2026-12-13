@@ -1,6 +1,6 @@
 import { http } from '@/lib/http'
 import type { Envelope, Paginated } from '@/lib/types'
-import type { ListQuery } from './useList'
+import type { ListDirection, ListFilter, ListQuery } from './useList'
 
 /**
  * Rutas reales registradas en `routes/api.php` del backend.
@@ -87,6 +87,20 @@ export async function fetchList<T>(resource: string, query: ListQuery): Promise<
 
   const { data } = await http.post<Envelope<Paginated<T>>>(`/${resourcePath(resource)}/list`, body)
   return data.data
+}
+
+/** Catálogo completo de un recurso (sin paginar): niveles, grados, cursos, etc. */
+export function fetchAll<T>(
+  resource: string,
+  options: { sort?: string; direction?: ListDirection; fields?: ListFilter[] } = {},
+): Promise<Paginated<T>> {
+  return fetchList<T>(resource, {
+    perPage: 100,
+    page: 1,
+    sort: options.sort ?? 'id',
+    direction: options.direction ?? 'asc',
+    fields: options.fields ?? [],
+  })
 }
 
 export async function viewOne<T>(resource: string, id: number): Promise<T> {

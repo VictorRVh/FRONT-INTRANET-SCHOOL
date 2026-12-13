@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { fetchList } from '@/features/shared/api'
+import { fetchAll } from '@/features/shared/api'
 
 export function useAulaNavigation(enabled: boolean) {
   const [params, setParams] = useSearchParams()
   const nivelesQuery = useQuery({
     queryKey: ['nivel', 'list'],
-    queryFn: () =>
-      fetchList<{ id: number; nombre: string }>('nivel', {
-        perPage: 100,
-        page: 1,
-        sort: 'orden',
-        direction: 'asc',
-        fields: [],
-      }),
+    queryFn: () => fetchAll<{ id: number; nombre: string }>('nivel', { sort: 'orden' }),
     enabled,
   })
 

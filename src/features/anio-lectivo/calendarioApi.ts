@@ -1,4 +1,4 @@
-import { fetchList } from '@/features/shared/api'
+import { fetchAll } from '@/features/shared/api'
 import { http } from '@/lib/http'
 import type { Envelope } from '@/lib/types'
 
@@ -11,14 +11,7 @@ export interface AnioLectivoResumen {
 }
 
 export const calendarioApi = {
-  anios: () =>
-    fetchList<AnioLectivoResumen>('anio-lectivo', {
-      perPage: 100,
-      page: 1,
-      sort: 'id',
-      direction: 'desc',
-      fields: [],
-    }),
+  anios: () => fetchAll<AnioLectivoResumen>('anio-lectivo', { sort: 'id', direction: 'desc' }),
 
   fechas: async (anioLectivoId: number): Promise<string[]> => {
     const { data } = await http.post<Envelope<{ fechas: string[] }>>('/anio-lectivo/calendario', {

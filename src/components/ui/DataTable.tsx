@@ -17,6 +17,8 @@ interface DataTableProps<T> {
   emptyDescription?: string
   rowActions?: (row: T) => ReactNode
   actionsLabel?: string
+  /** Ancho mínimo de la tabla; útil para modales compactos. */
+  minWidthClassName?: string
 }
 
 function SkeletonRows({ columns }: { columns: number }) {
@@ -44,12 +46,13 @@ export function DataTable<T>({
   emptyDescription = 'Todavía no hay registros que mostrar.',
   rowActions,
   actionsLabel = 'Acciones',
+  minWidthClassName = 'min-w-[640px]',
 }: DataTableProps<T>) {
   const columnCount = columns.length + (rowActions ? 1 : 0)
 
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-100 bg-white">
-      <table className="w-full min-w-[640px] text-left text-[12px] leading-4">
+      <table className={`w-full ${minWidthClassName} text-left text-[12px] leading-4`}>
         <thead>
           <tr className="bg-gray-50">
             {columns.map((column) => (

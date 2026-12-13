@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { FormError } from '@/features/shared/FormError'
 import type { BloqueHorario, DiaSemana, Disponibilidad, SlotDisponibilidad } from './api'
+import { GrillaHorario } from './GrillaHorario'
 import { claveSlot } from './utils'
 
 interface DisponibilidadGridProps {
@@ -63,61 +64,33 @@ export function DisponibilidadGrid({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-lg border border-gray-100">
-        <table className="w-full min-w-[560px] border-separate border-spacing-0 text-left text-[12px]">
-          <thead>
-            <tr className="bg-gray-50">
-              <th className="whitespace-nowrap px-3 py-2 font-semibold text-gray-600">Bloque</th>
-              {dias.map((dia) => (
-                <th
-                  key={dia.id}
-                  className={`whitespace-nowrap px-3 py-2 text-center font-semibold ${
-                    dia.laborable ? 'text-gray-600' : 'text-gray-400'
-                  }`}
-                >
-                  {dia.nombre}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {bloques.map((bloque) => (
-              <tr key={bloque.id} className="border-t border-gray-100">
-                <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-gray-900">
-                  {bloque.nombre}
-                  <span className="ml-2 font-normal text-gray-500">
-                    {bloque.hora_inicio.slice(0, 5)}–{bloque.hora_fin.slice(0, 5)}
-                  </span>
-                </th>
-                {dias.map((dia) => {
-                  const habilitado = dia.laborable
-                  const disponible = !noDisponibles.has(claveSlot(dia.id, bloque.id))
-                  return (
-                    <td key={dia.id} className="px-1 py-1 text-center">
-                      <button
-                        type="button"
-                        aria-pressed={disponible}
-                        aria-label={`${dia.nombre} ${bloque.nombre}`}
-                        disabled={!canEdit || !habilitado}
-                        onClick={() => alternar(dia, bloque)}
-                        className={`h-7 w-full min-w-12 rounded border text-[12px] font-medium transition-colors ${
-                          !habilitado
-                            ? 'cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300'
-                            : disponible
-                              ? 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'
-                              : 'border-gray-900 bg-gray-900 text-white'
-                        }`}
-                      >
-                        {!habilitado ? '—' : disponible ? 'Sí' : 'No'}
-                      </button>
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <GrillaHorario
+        dias={dias}
+        bloques={bloques}
+        cellClassName={() => 'px-1 py-1 text-center'}
+        renderCelda={(dia, bloque) => {
+          const habilitado = dia.laborable
+          const disponible = !noDisponibles.has(claveSlot(dia.id, bloque.id))
+          return (
+            <button
+              type="button"
+              aria-pressed={disponible}
+              aria-label={`${dia.nombre} ${bloque.nombre}`}
+              disabled={!canEdit || !habilitado}
+              onClick={() => alternar(dia, bloque)}
+              className={`h-7 w-full min-w-12 rounded border text-[12px] font-medium transition-colors ${
+                !habilitado
+                  ? 'cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300'
+                  : disponible
+                    ? 'border-gray-300 bg-white text-gray-700 hover:border-gray-500'
+                    : 'border-gray-900 bg-gray-900 text-white'
+              }`}
+            >
+              {!habilitado ? '—' : disponible ? 'Sí' : 'No'}
+            </button>
+          )
+        }}
+      />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-gray-600">

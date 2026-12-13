@@ -7,7 +7,7 @@ import { ActionButton } from '@/components/ui/ActionButton'
 import { CrudPage } from '@/features/crud/CrudPage'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { fetchList } from '@/features/shared/api'
+import { fetchAll, fetchList } from '@/features/shared/api'
 import { apiErrorMessage } from '@/lib/http'
 import { matriculaConfig } from './config'
 import { TrasladoModal } from './TrasladoModal'
@@ -67,20 +67,8 @@ export function MatriculaPage() {
     queryKey: ['matricula', 'filtros'],
     queryFn: async () => {
       const [niveles, grados] = await Promise.all([
-        fetchList<{ id: number; nombre: string }>('nivel', {
-          perPage: 100,
-          page: 1,
-          sort: 'orden',
-          direction: 'asc',
-          fields: [],
-        }),
-        fetchList<{ id: number; nombre: string }>('grado', {
-          perPage: 100,
-          page: 1,
-          sort: 'orden',
-          direction: 'asc',
-          fields: [],
-        }),
+        fetchAll<{ id: number; nombre: string }>('nivel', { sort: 'orden' }),
+        fetchAll<{ id: number; nombre: string }>('grado', { sort: 'orden' }),
       ])
       return { niveles: niveles.data, grados: grados.data }
     },

@@ -1,0 +1,201 @@
+import { useMemo, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Copy, Pencil, Plus, Trash } from '@phosphor-icons/react'
+import { ActionButton } from '@/components/ui/ActionButton'
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DataTable } from '@/components/ui/DataTable'
+import type { DataTableColumn } from '@/components/ui/DataTable'
+import { Modal } from '@/components/ui/Modal'
+import { CrudFormModal } from '@/features/crud/CrudFormModal'
+import { FormError } from '@/features/shared/FormError'
+import { QueryState } from '@/features/shared/QueryState'
+import { deleteOne, storeOne } from '@/features/shared/api'
+import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
+import type { BloqueHorario } from './api'
+import { bloquesNivelConfig } from './bloquesNivel'
+import { useBloquesNivel } from './useBloquesNivel'
+
+interface BloquesNivelModalProps {
+  nivel: string
+  onClose: () => void
+}
+
+export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
+  const queryClient = useQueryClient()
+  // Permite gestionar bloques desde Horario aunque el rol no tenga el menú propio.
+  const permisosBloque = useMenuPermissions('/bloque-horario')
+  const permisosHorario = useMenuPermissions('/horario')
+  const permisos = permisosBloque ?? permisosHorario
+  const { query, propios, generales } = useBloquesNivel(nivel)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
+  const [deleting, setDeleting] = useState<BloqueHorario | null>(null)
+  const config = useMemo(() => bloquesNivelConfig(nivel), [nivel])
+
+  function invalidar() {
+    void queryClient.invalidateQueries({ queryKey: ['horario', 'bloques'] })
+    void queryClient.invalidateQueries({ queryKey: ['bloque-horario'] })
+  }
+
+  const copiar = useMutation({
+    mutationFn: async () => {
+      for (const bloque of generales) {
+        await storeOne('bloque-horario', {
+          nombre: bloque.nombre,
+          hora_inicio: bloque.hora_inicio,
+          hora_fin: bloque.hora_fin,
+          tipo: bloque.tipo,
+          orden: bloque.orden,
+          activo: bloque.activo ?? true,
+          nivel,
+        })
+      }
+    },
+    onSuccess: invalidar,
+  })
+
+  const eliminar = useMutation({
+    mutationFn: (id: number) => deleteOne('bloque-horario', id),
+    onSuccess: () => {
+      invalidar()
+      setDeleting(null)
+    },
+  })
+
+  function abrirFormulario(bloque: BloqueHorario | null) {
+    setEditing(bloque ? (bloque as unknown as Record<string, unknown>) : null)
+    setFormOpen(true)
+  }
+
+  function cerrarFormulario() {
+    setFormOpen(false)
+    setEditing(null)
+    invalidar()
+  }
+
+  const columns: DataTableColumn<BloqueHorario>[] = [
+    { key: 'nombre', label: 'Bloque' },
+    {
+      key: 'horario',
+      label: 'Horario',
+      render: (bloque) => (
+        <span>
+          {bloque.hora_inicio ? bloque.hora_inicio.slice(0, 5) : '—'}–
+          {bloque.hora_fin ? bloque.hora_fin.slice(0, 5) : '—'}
+        </span>
+      ),
+    },
+    { key: 'orden', label: 'Orden' },
+    {
+      key: 'activo',
+      label: 'Activo',
+      render: (bloque) => (
+        <span className={bloque.activo !== false ? 'text-gray-900' : 'text-gray-500'}>
+          {bloque.activo !== false ? 'Sí' : 'No'}
+        </span>
+      ),
+    },
+  ]
+
+  if (formOpen) {
+    return <CrudFormModal config={config} record={editing} onClose={cerrarFormulario} />
+  }
+
+  if (deleting) {
+    return (
+      <ConfirmDialog
+        open
+        title="Eliminar — bloque de horario"
+        message={`¿Seguro que quieres eliminar "${deleting.nombre}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        loading={eliminar.isPending}
+        error={eliminar.error}
+        onConfirm={() => eliminar.mutate(deleting.id)}
+        onCancel={() => {
+          eliminar.reset()
+          setDeleting(null)
+        }}
+      />
+    )
+  }
+
+  const puedeCopiar = propios.length === 0 && generales.length > 0
+
+  return (
+    <Modal
+      open
+      title={`Bloques — ${nivel}`}
+      onClose={onClose}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Cerrar
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-gray-600">
+            {propios.length === 0
+              ? generales.length > 0
+                ? 'Este nivel aún no tiene bloques propios; se usan los generales.'
+                : 'Este nivel aún no tiene bloques propios.'
+              : `${propios.length} bloque${propios.length === 1 ? '' : 's'} de ${nivel}.`}
+          </p>
+          <div className="flex items-center gap-2">
+            {puedeCopiar && permisos?.crear ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => copiar.mutate()}
+                loading={copiar.isPending}
+              >
+                <Copy size={14} /> Copiar generales
+              </Button>
+            ) : null}
+            {permisos?.crear ? (
+              <Button size="sm" onClick={() => abrirFormulario(null)}>
+                <Plus size={14} weight="bold" /> Nuevo
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {copiar.error ? <FormError error={copiar.error} /> : null}
+
+        <QueryState queries={[query]}>
+          <DataTable
+            columns={columns}
+            rows={propios}
+            rowKey={(bloque) => bloque.id}
+            minWidthClassName="min-w-0"
+            emptyTitle="Sin bloques del nivel"
+            emptyDescription={
+              generales.length > 0
+                ? 'Copia los bloques generales y edítalos para este nivel.'
+                : 'Crea el primer bloque de este nivel.'
+            }
+            rowActions={
+              permisos?.editar || permisos?.eliminar
+                ? (bloque) => (
+                    <>
+                      {permisos?.editar ? (
+                        <ActionButton label="Editar" onClick={() => abrirFormulario(bloque)}>
+                          <Pencil size={16} />
+                        </ActionButton>
+                      ) : null}
+                      {permisos?.eliminar ? (
+                        <ActionButton label="Eliminar" onClick={() => setDeleting(bloque)}>
+                          <Trash size={16} />
+                        </ActionButton>
+                      ) : null}
+                    </>
+                  )
+                : undefined
+            }
+          />
+        </QueryState>
+      </div>
+    </Modal>
+  )
+}

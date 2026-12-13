@@ -1,26 +1,13 @@
 import { http } from '@/lib/http'
-import type { Envelope } from '@/lib/types'
-import { fetchList } from '@/features/shared/api'
-import type { ListFilter } from '@/features/shared/useList'
+import type { Envelope, Usuario } from '@/lib/types'
+import type { Curso, Grado, Nivel } from '@/lib/catalogos'
+import type { AnioLectivoResumen } from '@/features/anio-lectivo/calendarioApi'
+import { fetchAll } from '@/features/shared/api'
 
-export interface AnioLectivo {
-  id: number
-  nombre: string
-  fecha_inicio: string
-  fecha_fin: string
-  activo: boolean
-}
+export type { Curso, Grado, Nivel }
 
-export interface Nivel {
-  id: number
-  nombre: string
-}
-
-export interface Grado {
-  id: number
-  nivel_id: number
-  nombre: string
-}
+/** El año lectivo lo define el dominio de `anio-lectivo`; aquí solo se consume. */
+export type AnioLectivo = AnioLectivoResumen
 
 export interface Seccion {
   id: number
@@ -38,11 +25,6 @@ export interface Aula {
   seccion?: Seccion
 }
 
-export interface Curso {
-  id: number
-  nombre: string
-}
-
 export interface CargaAcademica {
   id: number
   grado_id: number
@@ -51,13 +33,12 @@ export interface CargaAcademica {
   curso?: Curso
 }
 
-export interface Docente {
-  id: number
-  nombres: string
-  apellido_paterno?: string | null
-  apellido_materno?: string | null
-  apellidos?: string | null
-}
+/** Docente del horario: proyección mínima del usuario del sistema. */
+export type Docente = Pick<
+  Usuario,
+  'id' | 'nombres' | 'apellido_paterno' | 'apellido_materno'
+>
+
 
 export interface Grupo {
   id: number
@@ -81,6 +62,9 @@ export interface BloqueHorario {
   hora_inicio: string
   hora_fin: string
   orden: number
+  nivel?: string | null
+  tipo?: string | null
+  activo?: boolean
 }
 
 export interface Disponibilidad {
@@ -168,49 +152,41 @@ export interface ResultadoGeneracion {
   resumen: Verificacion
 }
 
-function listAll<T>(resource: string, fields: ListFilter[] = [], sort = 'id', direction: 'asc' | 'desc' = 'asc') {
-  return fetchList<T>(resource, { perPage: 100, page: 1, sort, direction, fields })
-}
-
 export const horarioApi = {
-  anios: () => listAll<AnioLectivo>('anio-lectivo', [], 'id', 'desc'),
-  niveles: () => listAll<Nivel>('nivel'),
-  grados: (nivelId: number) => listAll<Grado>('grado', [{ field: 'nivel_id', value: nivelId }]),
+  niveles: () => fetchAll<Nivel>('nivel'),
+  grados: (nivelId: number) =>
+    fetchAll<Grado>('grado', { fields: [{ field: 'nivel_id', value: nivelId }] }),
   aulas: (gradoId: number, anioId: number) =>
-    listAll<Aula>('aula', [
-      { field: 'grado_id', value: gradoId },
-      { field: 'anio_lectivo_id', value: anioId },
-    ]),
+    fetchAll<Aula>('aula', {
+      fields: [
+        { field: 'grado_id', value: gradoId },
+        { field: 'anio_lectivo_id', value: anioId },
+      ],
+    }),
   cargas: (gradoId: number) =>
-    listAll<CargaAcademica>(
-      'carga-academica',
-      [{ field: 'grado_id', value: gradoId }],
-      'curso_id',
-    ),
+    fetchAll<CargaAcademica>('carga-academica', {
+      sort: 'curso_id',
+      fields: [{ field: 'grado_id', value: gradoId }],
+    }),
   grupos: (aulaId: number) =>
-    listAll<Grupo>('grupo', [{ field: 'aula_id', value: aulaId }], 'curso_id'),
+    fetchAll<Grupo>('grupo', { sort: 'curso_id', fields: [{ field: 'aula_id', value: aulaId }] }),
   docentes: () =>
-    listAll<Docente>(
-      'usuario',
-      [
+    fetchAll<Docente>('usuario', {
+      sort: 'apellido_paterno',
+      fields: [
         { field: 'rol_id', value: 7 },
         { field: 'activo', value: true },
       ],
-      'apellido_paterno',
-    ),
-  dias: () => listAll<DiaSemana>('dia-semana', [], 'orden'),
-  bloques: () =>
-    listAll<BloqueHorario>('bloque-horario', [{ field: 'activo', value: true }], 'orden'),
+    }),
+  dias: () => fetchAll<DiaSemana>('dia-semana', { sort: 'orden' }),
   disponibilidadDocente: (docenteId: number) =>
-    listAll<Disponibilidad>(
-      'disponibilidad-docente',
-      [{ field: 'docente_id', value: docenteId }],
-    ),
+    fetchAll<Disponibilidad>('disponibilidad-docente', {
+      fields: [{ field: 'docente_id', value: docenteId }],
+    }),
   disponibilidadAsignatura: (cursoId: number) =>
-    listAll<Disponibilidad>(
-      'disponibilidad-asignatura',
-      [{ field: 'curso_id', value: cursoId }],
-    ),
+    fetchAll<Disponibilidad>('disponibilidad-asignatura', {
+      fields: [{ field: 'curso_id', value: cursoId }],
+    }),
 
   verificar: async (anioLectivoId: number, aulaId: number): Promise<Verificacion> => {
     const { data } = await http.post<Envelope<Verificacion>>('/academico/horario/verificar', {
