@@ -1,5 +1,7 @@
 # 04 — Flujos funcionales conectados
 
+> **Anexo histórico.** La fuente rectora es `EMAE.md`; las propuestas concretas de corrección, tesorería, aula virtual y rol docente están en su sección 10. Si existe una diferencia, prevalece el EMAE.
+>
 > Cada flujo es una unidad de negocio. Los nombres de acciones son conceptuales, no contratos API aprobados.
 
 ## 1. Estudiante y familia

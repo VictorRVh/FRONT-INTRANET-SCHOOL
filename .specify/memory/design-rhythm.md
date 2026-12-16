@@ -84,13 +84,64 @@ Guía IBM de animación aplicada al sistema. Tokens de motion del proyecto: **du
 - **Loader reutilizable (`Spinner` + `PageLoader`):** fallback de Suspense para rutas lazy. `Spinner` con catálogo `sm`=16 / `md`=24 / `lg`=32; `PageLoader` = `Spinner` `lg` + etiqueta `12/16` gray-600, `gap-4`, centrado en `min-h-[50vh]`. Loop de estado: rotación lineal constante en un solo eje, monocromo, sin aderezos; con `prefers-reduced-motion` queda estático (regla global en `styles/index.css`).
 - **Cambios de estructura prohibidos:** este principio solo ajusta escala, ritmo y motion (tipografía, gaps, paddings, tamaños, transiciones); no reordena DOM, ni cambia flujos, ni añade/quita elementos (salvo el control de colapso del sidebar, feature explícita).
 
-## 6. Checklist antes de entregar
+## 6. Grilla maestra y proporciones [IMPORTANTE]
+
+> Referencia estructural Vignelli adaptada a Tailwind y a los componentes existentes. **No introduce CSS personalizado, valores arbitrarios ni una segunda escala de medidas.** Las dimensiones salen de §1/§2 y de los componentes compartidos.
+
+### 6.1 Marco de pantalla
+
+- `AppShell` es asimétrico: sidebar para identidad/navegación y contenido fluido para operación. No usar composiciones ceremoniales de eje central en vistas de trabajo.
+- El contenido usa **una columna en pantalla pequeña** y **12 columnas desde `lg`** cuando exista una división real. Si todo ocupa el ancho completo, no se agrega una grilla decorativa.
+- Las divisiones horizontales también importan: cabecera, resumen opcional y contenido repiten la misma secuencia y alineación entre vistas.
+
+### 6.2 Proporciones permitidas con Tailwind
+
+| Composición | Clases estructurales de referencia |
+|---|---|
+| Dos áreas iguales `1:1` | `lg:grid-cols-12` + `lg:col-span-6` en cada área |
+| Tres áreas iguales | `lg:grid-cols-12` + `lg:col-span-4` en cada área |
+| Cuatro áreas iguales | `lg:grid-cols-12` + `lg:col-span-3` en cada área |
+| Maestro–detalle `1:2` | `lg:col-span-4` + `lg:col-span-8` |
+| Apoyo–principal `1:3` | `lg:col-span-3` + `lg:col-span-9` |
+| Relación `1:4` excepcional | Grilla local `lg:grid-cols-5` + una y cuatro columnas; nunca spans quebrados en la grilla de 12 |
+
+- **[IMPORTANTE]** Las áreas principales usan proporciones simples `1:1`, `1:2`, `1:3` o `1:4`, no anchos inventados por vista.
+- En móvil las áreas se apilan; la proporción nunca justifica overflow horizontal.
+- Un bloque que debe ocupar toda la línea usa `col-span-full`.
+
+### 6.3 Secuencia vertical invisible
+
+1. **Cabecera compacta:** `PageHeader` con título, búsqueda/filtros y acción en la misma fila cuando quepan; no crear otra toolbar separada.
+2. **Resumen opcional:** solo métricas reales y accionables; nunca cards/KPIs vacíos.
+3. **Contenido:** tabla, ficha, planilla o proceso alineado con la cabecera.
+
+- Cabecera→contenido: separación compacta existente (`mt-4`/`mb-4`). Módulos independientes: `gap-6`; grupos internos: `gap-4`; controles hermanos: `gap-2`.
+- La etiqueta queda próxima a su control (`gap-2`) y los grupos se separan por ritmo, no por cajas adicionales.
+- La estructura se repite hasta volverse invisible; la diversidad se limita al contenido y al tipo de proceso.
+
+### 6.4 Lectura, texto y cifras
+
+- Texto largo: `max-w-prose`; nunca párrafos estirados a todo un monitor. Si hace falta, usar composición `4+8` para contexto/contenido.
+- Todo el copy a la izquierda. **Excepción operativa:** montos, cantidades y cifras comparables se alinean a la derecha con `text-right tabular-nums`, centralizado en `DataTable`/celdas reutilizables.
+- Como máximo dos tamaños dominantes por vista cuando sea posible, siempre dentro de la escala §1. Subtítulos del mismo tamaño que el cuerpo se diferencian por peso y espacio superior, no por tamaños arbitrarios.
+- Columnas estrechas no reciben párrafos largos; se resume el dato o se cambia la composición, nunca se reduce fuera de escala.
+
+### 6.5 Superficies y fuentes únicas
+
+- Primero separar por espacio y alineación; usar líneas solo para jerarquía real. Bordes y fondos derivan de `grays.md`, sin hex de otros sistemas.
+- La grilla se implementa en `AppShell`, `PageHeader`, `CrudPage`, `DataTable`, `Card` y componentes de formulario compartidos. No reconstruir la grilla en cada feature.
+- Prohibido: `style={{...}}` de layout, clases arbitrarias de ancho/gap/tipo por pantalla, CSS de feature, grillas simétricas ceremoniales, cards anidadas y medidas importadas del PDF que contradigan los tokens.
+
+## 7. Checklist antes de entregar
 
 - [ ] ¿Todo tamaño de texto está en la escala IBM (12/14/16/20/24…)?
 - [ ] ¿Todo gap/margin/padding estructural ∈ {8,16,24,32,48,64}px?
 - [ ] ¿Los controles usan alturas del catálogo (32px) y badges 24px?
 - [ ] ¿Iconos en {12,16,20,24}?
+- [ ] ¿Las áreas usan la grilla Tailwind y proporciones simples, sin anchos arbitrarios?
+- [ ] ¿Cabecera→resumen opcional→contenido conserva la misma secuencia y alineación?
+- [ ] ¿El texto largo usa `max-w-prose` y las cifras comparables usan alineación/tabular-nums común?
 - [ ] ¿Hay respiración entre bloques (≥16px) y jerarquía tipográfica visible?
-- [ ] ¿Las unidades estructurales se repiten entre vistas hermanas?
+- [ ] ¿Las unidades estructurales se repiten entre vistas hermanas y en componentes compartidos?
 - [ ] ¿El movimiento usa un solo eje, 200ms ease-out y sin overshoot? (los loops quedan reservados a loaders de estado continuo)
 - [ ] ¿Se respetó la estructura existente (solo ritmo, escala y motion, sin reordenar)?

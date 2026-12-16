@@ -170,7 +170,7 @@ export const preinscripcionConfig: CrudConfig = {
     { key: 'estado_nombre', label: 'Estado', kind: 'badge' },
     { key: 'fecha_solicitud', label: 'Fecha', kind: 'date' },
     { key: 'numero_voucher', label: 'Voucher' },
-    { key: 'monto_pago', label: 'Monto (S/)' },
+    { key: 'monto_pago', label: 'Monto (S/)', numeric: true },
   ],
   fields: campos,
   /**

@@ -13,7 +13,8 @@
 ## 2. Flush left (alineación a la izquierda) [IMPORTANTE]
 
 - **Estándar IBM:** todo el copy alineado a la izquierda — funcional, moderno, atemporal y el más efectivo en legibilidad.
-- ❌ No alinear a la derecha · ❌ No centrar (excepción: estados vacíos y login) · ❌ No justificar.
+- ❌ No alinear copy a la derecha · ❌ No centrar (excepción: estados vacíos y login) · ❌ No justificar.
+- **Excepción operativa:** montos, cantidades y cifras comparables en tablas se alinean a la derecha con `text-right tabular-nums`; la regla se implementa una sola vez en los componentes de datos.
 
 ## 3. Leading (interlínea)
 
@@ -68,12 +69,19 @@
   - El indicador se rige por los tokens de motion (`200ms ease-out`) y respeta `prefers-reduced-motion`.
   - Modo contraído: iconos con `title` para recuperar la etiqueta al pasar el cursor (atención/foco sin invadir el espacio).
 
+## Archivos de fuente y PDF
+
+- La UI autoaloja IBM Plex Sans subset `latin` en pesos 400, 500, 600 y 700; no usar pesos sin su `@font-face` correspondiente para evitar negritas sintéticas.
+- Los PDF usan `src/lib/pdfFont.ts`, con TTF regular/bold y caché: IBM Plex Sans para documentos operativos y Source Serif 4 para instrumentos formales, según `.specify/memory/formal-documents.md`. No volver a `helvetica` salvo fallback explícito aprobado.
+- Las licencias se distribuyen en `public/fonts/LICENSE.txt` y `public/fonts/LICENSE-source-serif.txt` junto a los archivos.
+- El alcance actual es español/subset latin; ampliar cobertura solo por caracteres requeridos por el contenido, no por una restricción geográfica de IP.
+
 ## Checklist antes de entregar
 
 - [ ] ¿Tracking por defecto (sin apretar, sin negativo)?
-- [ ] ¿Todo el copy flush left (sin centrar ni justificar)?
+- [ ] ¿Todo el copy flush left, salvo cifras comparables alineadas con la regla común?
 - [ ] ¿Interlínea en la escala (12/16, 14/20, 16/24…)?
 - [ ] ¿Comillas curvas, em dash correcto, sentence case?
 - [ ] ¿Máximo un solo eje de énfasis por bloque?
-- [ ] ¿Longitudes de línea controladas (`max-w`/`truncate`) y sin viudas evidentes?
+- [ ] ¿Longitudes de línea controladas (`max-w-prose`/`truncate`) y sin viudas evidentes?
 - [ ] ¿Título vs subtítulo diferenciados por peso/contraste, no agregando más tamaños?

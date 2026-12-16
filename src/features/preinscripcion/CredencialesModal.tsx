@@ -38,19 +38,19 @@ export function CredencialesModal({ credenciales, nota, onClose }: CredencialesM
         <dl className="grid gap-2">
           <div className="flex justify-between gap-4 border-t border-gray-100 pt-2 first:border-t-0 first:pt-0">
             <dt className="text-gray-600">Apoderado</dt>
-            <dd className="text-right font-medium text-gray-900">{credenciales.apoderado}</dd>
+            <dd className="text-left font-medium text-gray-900">{credenciales.apoderado}</dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
             <dt className="text-gray-600">DNI</dt>
-            <dd className="text-right font-medium text-gray-900">{credenciales.dni}</dd>
+            <dd className="text-left font-medium text-gray-900">{credenciales.dni}</dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
             <dt className="text-gray-600">Usuario</dt>
-            <dd className="text-right font-medium text-gray-900">{credenciales.usuario}</dd>
+            <dd className="text-left font-medium text-gray-900">{credenciales.usuario}</dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
             <dt className="text-gray-600">Contraseña inicial</dt>
-            <dd className="text-right font-mono font-semibold text-gray-900">
+            <dd className="text-left font-mono font-semibold text-gray-900">
               {cuentaNueva ? credenciales.password : '— conserve la clave actual'}
             </dd>
           </div>

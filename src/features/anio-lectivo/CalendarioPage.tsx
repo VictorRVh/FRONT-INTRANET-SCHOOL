@@ -254,7 +254,7 @@ function CalendarioEditor({
                   </span>
                 </span>
                 <MiniMes year={cardYear} month={cardMonth} dias={dias} anio={anio} />
-                <span className="text-[12px] text-gray-500 group-hover:text-gray-700">
+                <span className="text-[12px] text-gray-600 group-hover:text-gray-700">
                   {count === 1 ? '1 día marcado' : `${count} días marcados`}
                 </span>
               </button>
@@ -359,7 +359,7 @@ function CalendarioEditor({
                 selected
                   ? 'bg-gray-900 font-semibold text-white'
                   : allowed
-                    ? `hover:bg-gray-100 ${weekend ? 'bg-gray-50 text-gray-500' : 'bg-white text-gray-800'}`
+                    ? `hover:bg-gray-100 ${weekend ? 'bg-gray-50 text-gray-600' : 'bg-white text-gray-800'}`
                     : 'cursor-not-allowed bg-gray-50 text-gray-300'
               } ${today && !selected ? 'outline outline-1 -outline-offset-1 outline-gray-900' : ''}`}
             >

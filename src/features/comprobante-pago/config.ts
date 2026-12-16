@@ -12,7 +12,7 @@ export const comprobantePagoConfig: CrudConfig = {
     { key: 'correlativo', label: 'Correlativo' },
     { key: 'tipo_documento', label: 'Tipo' },
     { key: 'fecha_emision', label: 'Emisión', kind: 'date' },
-    { key: 'total', label: 'Total' },
+    { key: 'total', label: 'Total', numeric: true },
     { key: 'estado', label: 'Estado' },
     { key: 'cliente_id', label: 'Cliente' },
     { key: 'pago_id', label: 'Pago' },

@@ -11,7 +11,7 @@ export const tarifaConfig: CrudConfig = {
     { key: 'concepto_pago_id', label: 'Concepto' },
     { key: 'grado_id', label: 'Grado', kind: 'relation', path: 'grado.nombre' },
     { key: 'anio_lectivo_id', label: 'Año lectivo' },
-    { key: 'monto', label: 'Monto' },
+    { key: 'monto', label: 'Monto', numeric: true },
     { key: 'fecha_vigencia', label: 'Vigencia', kind: 'date' },
   ],
   fields: [

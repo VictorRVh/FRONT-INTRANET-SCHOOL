@@ -66,7 +66,7 @@ export function ProfileMenu() {
               <p className="truncate text-[12px] text-gray-600">
                 {usuario.email ?? usuario.dni ?? 'Sin correo'}
               </p>
-              <p className="mt-0.5 text-[12px] text-gray-500">{usuario.rol?.nombre ?? 'Sin rol'}</p>
+              <p className="mt-0.5 text-[12px] text-gray-600">{usuario.rol?.nombre ?? 'Sin rol'}</p>
             </div>
             <button
               type="button"

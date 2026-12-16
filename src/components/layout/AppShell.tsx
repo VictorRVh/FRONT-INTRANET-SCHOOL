@@ -94,12 +94,11 @@ export function AppShell() {
       />
 
       <main
-        className={`px-2 pb-2 transition-[padding-left] duration-200 ease-out ${
+        className={`px-2 pt-16 pb-2 transition-[padding-left] duration-200 ease-out ${
           sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-60'
         }`}
-        style={{ paddingTop: '4rem' }}
       >
-        <div className="mx-auto mt-2 min-h-[calc(100vh_-_80px)] w-full max-w-[1600px] rounded-[12px] bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pt-8 lg:pb-4">
+        <div className="mx-auto mt-2 min-h-screen w-full rounded-3xl bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pt-8 lg:pb-4">
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>

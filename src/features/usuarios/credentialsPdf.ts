@@ -1,3 +1,6 @@
+import { preparePdfFont, setPdfFont } from '@/lib/pdfFont'
+import { PDF_LAYOUT, PDF_PAGE_END, drawPdfMainLine, pdfLineHeight } from '@/lib/pdfLayout'
+
 interface CredentialsData {
   nombres: string
   apellidos: string
@@ -9,47 +12,51 @@ interface CredentialsData {
 
 export async function downloadCredentialsPdf(data: CredentialsData): Promise<void> {
   const { jsPDF } = await import('jspdf')
-  const doc = new jsPDF()
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  await preparePdfFont(doc)
 
-  doc.setFillColor(24, 24, 27)
-  doc.rect(0, 0, 210, 36, 'F')
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(16)
-  doc.text('CRAMER', 16, 16)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
-  doc.text('Credenciales de acceso', 16, 26)
+  doc.setTextColor(19, 19, 19)
+  setPdfFont(doc, true)
+  doc.setFontSize(PDF_LAYOUT.titleSize)
+  doc.text('CRAMER', PDF_LAYOUT.bodyX, PDF_LAYOUT.top + 4)
 
-  doc.setTextColor(24, 24, 27)
-  doc.setFontSize(12)
-  doc.setFont('helvetica', 'bold')
-  doc.text('Datos del usuario', 16, 52)
+  setPdfFont(doc)
+  doc.setFontSize(PDF_LAYOUT.bodySize)
+  doc.text('Credenciales de acceso', PDF_LAYOUT.bodyX, PDF_LAYOUT.top + 12)
+  drawPdfMainLine(doc, PDF_LAYOUT.top + 18)
+
+  let y = PDF_LAYOUT.top + 30
+  setPdfFont(doc, true)
+  doc.text('Datos del usuario', PDF_LAYOUT.margin, y)
 
   const rows: Array<[string, string]> = [
     ['Nombre', `${data.nombres} ${data.apellidos}`.trim()],
-    ['DNI', data.dni ?? '—'],
-    ['Correo', data.email ?? '—'],
+    ['DNI', data.dni?.trim() || 'No registrado'],
+    ['Correo', data.email?.trim() || 'No registrado'],
     ['Rol', data.rolNombre],
-    ['Contraseña', data.password],
-    ['Fecha', new Date().toLocaleDateString('es-PE')],
+    ['Contraseña inicial', data.password],
+    ['Fecha de emisión', new Date().toLocaleDateString('es-PE')],
   ]
 
-  let y = 64
-  doc.setFontSize(10)
+  y += pdfLineHeight() + 2
   for (const [label, value] of rows) {
-    doc.setFont('helvetica', 'bold')
-    doc.text(label, 16, y)
-    doc.setFont('helvetica', 'normal')
-    doc.text(value, 60, y)
-    y += 10
+    setPdfFont(doc, true)
+    doc.text(label, PDF_LAYOUT.margin, y)
+    setPdfFont(doc)
+    const lines = doc.splitTextToSize(value, PDF_LAYOUT.bodyWidth) as string[]
+    doc.text(lines, PDF_LAYOUT.bodyX, y)
+    y += pdfLineHeight() * lines.length + 2
   }
 
-  doc.setDrawColor(228, 228, 231)
-  doc.line(16, y + 4, 194, y + 4)
-  doc.setFontSize(9)
-  doc.setTextColor(113, 113, 122)
-  doc.text('Guarda este documento en un lugar seguro. Podrás cambiar la contraseña después del primer ingreso.', 16, y + 14)
+  y = Math.min(y + 8, PDF_PAGE_END - 28)
+  drawPdfMainLine(doc, y)
+  y += pdfLineHeight() + 2
+  setPdfFont(doc, true)
+  doc.text('Condiciones de uso', PDF_LAYOUT.margin, y)
+  setPdfFont(doc)
+  const note =
+    'La contraseña inicial es personal e intransferible. El sistema solicitará su actualización en el primer ingreso.'
+  doc.text(doc.splitTextToSize(note, PDF_LAYOUT.bodyWidth), PDF_LAYOUT.bodyX, y)
 
   const safeId = (data.dni || 'usuario').replace(/[^\w-]+/g, '_')
   doc.save(`cramer-credenciales-${safeId}.pdf`)

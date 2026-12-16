@@ -67,7 +67,7 @@ export function DisponibilidadGrid({
       <GrillaHorario
         dias={dias}
         bloques={bloques}
-        cellClassName={() => 'px-1 py-1 text-center'}
+        cellClassName={() => 'px-2 py-2 text-center'}
         renderCelda={(dia, bloque) => {
           const habilitado = dia.laborable
           const disponible = !noDisponibles.has(claveSlot(dia.id, bloque.id))
@@ -78,7 +78,7 @@ export function DisponibilidadGrid({
               aria-label={`${dia.nombre} ${bloque.nombre}`}
               disabled={!canEdit || !habilitado}
               onClick={() => alternar(dia, bloque)}
-              className={`h-7 w-full min-w-12 rounded border text-[12px] font-medium transition-colors ${
+              className={`h-8 w-full min-w-12 rounded border text-[12px] font-medium transition-colors ${
                 !habilitado
                   ? 'cursor-not-allowed border-gray-100 bg-gray-50 text-gray-300'
                   : disponible
@@ -92,7 +92,7 @@ export function DisponibilidadGrid({
         }}
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-gray-600">
           {noDisponibles.size} bloques marcados como no disponibles.
         </p>

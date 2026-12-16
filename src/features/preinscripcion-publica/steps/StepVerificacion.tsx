@@ -1,4 +1,4 @@
-import { Check, WarningCircle } from '@phosphor-icons/react'
+import { Check, Printer, WarningCircle } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -11,6 +11,7 @@ interface Props extends StepProps {
   solicitud: SolicitudResumen | null
   onBuscar: () => void
   onReiniciarDni: () => void
+  onConsentimiento: () => void
 }
 
 /** Paso 1: el DNI es el pivote — bloquea preregistros duplicados. */
@@ -22,6 +23,7 @@ export function StepVerificacion({
   solicitud,
   onBuscar,
   onReiniciarDni,
+  onConsentimiento,
 }: Props) {
   function cambiarDni(valor: string) {
     const limpio =
@@ -67,7 +69,7 @@ export function StepVerificacion({
           Buscar DNI
         </Button>
         {estadoDni === 'libre' && (
-          <span className="flex items-center gap-1 text-sm text-gray-900">
+          <span className="flex items-center gap-2 text-sm text-gray-900">
             <Check size={16} weight="bold" />
             DNI disponible para preinscribir.
           </span>
@@ -75,13 +77,13 @@ export function StepVerificacion({
       </div>
 
       {estadoDni === 'bloqueado' && (
-        <div className="mt-6 rounded-[12px] border border-gray-300 bg-gray-50 p-4">
+        <div className="mt-6 rounded-3xl border border-gray-300 bg-gray-50 p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-gray-900">
             <WarningCircle size={16} className="shrink-0" />
             Ya existe una preinscripción con este DNI
           </p>
           {solicitud && (
-            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+            <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-gray-600">Código</dt>
                 <dd className="text-gray-900">{solicitud.codigo_solicitud}</dd>
@@ -101,9 +103,15 @@ export function StepVerificacion({
           <p className="mt-3 text-xs text-gray-600">
             Si necesitas corregir un dato, contacta con la institución.
           </p>
-          <Button variant="secondary" size="sm" className="mt-4" onClick={onReiniciarDni}>
-            Verificar otro DNI
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={onConsentimiento}>
+              <Printer size={16} weight="bold" />
+              Imprimir consentimiento
+            </Button>
+            <Button variant="secondary" size="sm" onClick={onReiniciarDni}>
+              Verificar otro DNI
+            </Button>
+          </div>
         </div>
       )}
     </section>

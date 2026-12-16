@@ -91,7 +91,7 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
       key: 'activo',
       label: 'Activo',
       render: (bloque) => (
-        <span className={bloque.activo !== false ? 'text-gray-900' : 'text-gray-500'}>
+        <span className={bloque.activo !== false ? 'text-gray-900' : 'text-gray-600'}>
           {bloque.activo !== false ? 'Sí' : 'No'}
         </span>
       ),

@@ -55,13 +55,13 @@ export function StepRepresentante({ form, set, errors, estadoRepDni, onBuscarRep
             Buscar DNI
           </Button>
           {estadoRepDni === 'encontrado' && (
-            <span className="flex items-center gap-1 text-sm text-gray-900">
+            <span className="flex items-center gap-2 text-sm text-gray-900">
               <Check size={16} weight="bold" />
               Datos del representante cargados.
             </span>
           )}
           {estadoRepDni === 'libre' && (
-            <span className="flex items-center gap-1 text-sm text-gray-600">
+            <span className="flex items-center gap-2 text-sm text-gray-600">
               <Info size={16} />
               DNI sin datos guardados; completa los datos.
             </span>

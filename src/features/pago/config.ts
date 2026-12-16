@@ -10,7 +10,7 @@ export const pagoConfig: CrudConfig = {
   columns: [
     { key: 'estudiante_id', label: 'Estudiante' },
     { key: 'fecha_pago', label: 'Fecha', kind: 'date' },
-    { key: 'monto_total', label: 'Monto' },
+    { key: 'monto_total', label: 'Monto', numeric: true },
     { key: 'medio_pago', label: 'Medio' },
     { key: 'numero_operacion', label: 'N° operación' },
     { key: 'institucion_id', label: 'Institución' },

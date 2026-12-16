@@ -156,7 +156,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
         {visibles.map((field, index) => {
           const encabezado =
             field.section && field.section !== visibles[index - 1]?.section ? (
-              <h3 className="col-span-full mt-4 border-t border-line pt-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <h3 className="col-span-full mt-4 border-t border-line pt-4 text-xs font-semibold uppercase tracking-wide text-gray-600">
                 {field.section}
               </h3>
             ) : null

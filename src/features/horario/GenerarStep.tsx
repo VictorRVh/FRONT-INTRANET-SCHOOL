@@ -21,9 +21,9 @@ interface GenerarStepProps {
 
 function Metrica({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
+    <div className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-4">
       <p className="text-[12px] text-gray-600">{label}</p>
-      <p className="mt-1 text-lg font-semibold text-gray-900">{value}</p>
+      <p className="mt-1 text-base font-semibold text-gray-900">{value}</p>
     </div>
   )
 }
@@ -73,7 +73,7 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
             <QueryState queries={[verificacionQuery]}>
               {verificacionQuery.data ? (
                 <div className="flex flex-col gap-4">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <Metrica label="Capacidad semanal" value={`${verificacionQuery.data.capacidad} h`} />
                     <Metrica label="Horas registradas" value={`${verificacionQuery.data.total_horas} h`} />
                     <Metrica label="Asignaturas" value={String(verificacionQuery.data.cursos.length)} />
@@ -81,7 +81,7 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
                   </div>
 
                   {verificacionQuery.data.problemas.length > 0 ? (
-                    <ul className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                    <ul className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-4">
                       {verificacionQuery.data.problemas.map((problema, index) => (
                         <li key={`${problema.tipo}-${index}`} className="flex items-start gap-2 text-xs">
                           <span
@@ -115,7 +115,7 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
                         key: 'docente',
                         label: 'Docente',
                         render: (curso) => (
-                          <span className={curso.docente ? 'text-gray-700' : 'text-gray-500'}>
+                          <span className={curso.docente ? 'text-gray-700' : 'text-gray-600'}>
                             {curso.docente ?? 'Sin docente'}
                           </span>
                         ),
@@ -125,7 +125,7 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
                     emptyDescription="El grado seleccionado no tiene carga académica registrada."
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-gray-600">
                       {verificacionQuery.data.completo
                         ? 'La carga y los docentes están completos.'

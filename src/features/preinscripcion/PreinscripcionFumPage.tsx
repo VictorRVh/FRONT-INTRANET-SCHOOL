@@ -19,6 +19,7 @@ import {
   registrarPreinscripcion,
 } from '@/features/preinscripcion-publica/api'
 import type { ResultadoRegistro, SolicitudResumen } from '@/features/preinscripcion-publica/api'
+import { descargarConsentimientoPdf } from '@/features/preinscripcion-publica/consentimientoPdf'
 import { createEmptyForm } from '@/features/preinscripcion-publica/types'
 import type { PreinscripcionForm, StepProps } from '@/features/preinscripcion-publica/types'
 import {
@@ -225,6 +226,19 @@ export function PreinscripcionFumPage() {
     } catch (err) { setError(err) } finally { setGuardando(false); setConfirmarRechazo(false) }
   }
 
+  /** Consentimiento de una preinscripción ya registrada (paso 1). */
+  async function consentimientoExistente() {
+    if (!solicitud?.estudiante || !solicitud?.dni) return
+    try {
+      await descargarConsentimientoPdf({
+        estudiante: solicitud.estudiante,
+        dniEstudiante: solicitud.dni,
+        apoderado: solicitud.apoderado ?? '',
+        dniApoderado: solicitud.dni_apoderado ?? '',
+      })
+    } catch (err) { setError(apiErrorMessage(err)) }
+  }
+
   if (cargando) return <div className="flex justify-center py-12"><Spinner /></div>
   if (errorCarga) return <div role="alert" className="text-sm text-gray-700">{apiErrorMessage(errorCarga)}</div>
 
@@ -237,9 +251,9 @@ export function PreinscripcionFumPage() {
       <PageHeader title="Formulario Único de Matrícula" description={id ? `Solicitud ${String(registro?.codigo_solicitud ?? id)}` : 'Nueva solicitud'} action={<Button variant="secondary" onClick={() => navigate('/preinscripcion')}><ArrowLeft size={16} /> Volver</Button>} />
       {descripcionError && <div role="alert" className="mb-4 flex gap-2 text-sm text-gray-700"><WarningCircle size={16} />{descripcionError}</div>}
       <Steps steps={pasos} current={etapa} onStepClick={(destino) => { if (destino <= etapa) setEtapa(destino) }} />
-      <div className="mt-6 min-h-[360px] uppercase">
+      <div className="mt-6 min-h-96 uppercase">
         {!id && etapa === 0 && <>
-          <StepVerificacion {...props} estadoDni={estadoDni} solicitud={solicitud} onBuscar={() => void buscarEstudiante()} onReiniciarDni={() => { set('dni', ''); setEstadoDni('inicial') }} />
+          <StepVerificacion {...props} estadoDni={estadoDni} solicitud={solicitud} onBuscar={() => void buscarEstudiante()} onReiniciarDni={() => { set('dni', ''); setEstadoDni('inicial') }} onConsentimiento={() => void consentimientoExistente()} />
           {estadoDni === 'libre' && <div className="mt-8 border-t border-gray-100 pt-6"><StepEstudiante {...props} /></div>}
         </>}
         {etapa === 1 && <StepDomicilio {...props} />}

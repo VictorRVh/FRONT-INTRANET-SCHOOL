@@ -10,7 +10,7 @@ export const aplicacionPagoConfig: CrudConfig = {
   columns: [
     { key: 'pago_id', label: 'Pago' },
     { key: 'obligacion_pago_id', label: 'Obligación' },
-    { key: 'monto_aplicado', label: 'Monto aplicado' },
+    { key: 'monto_aplicado', label: 'Monto aplicado', numeric: true },
   ],
   fields: [
     { name: 'pago_id', label: 'Pago', type: 'select', required: true, source: 'pagos' },

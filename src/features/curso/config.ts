@@ -14,7 +14,7 @@ export const cursoConfig: CrudConfig = {
     { key: 'nombre', label: 'Nombre' },
     { key: 'codigo', label: 'Código' },
     { key: 'area_curricular', label: 'Área' },
-    { key: 'horas_semanales', label: 'Horas semanales' },
+    { key: 'horas_semanales', label: 'Horas semanales', numeric: true },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
   fields: [

@@ -1,4 +1,4 @@
-import { CheckCircle, WarningCircle } from '@phosphor-icons/react'
+import { CheckCircle, Download, WarningCircle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { Steps } from '@/components/ui/Steps'
 import { apiErrorMessage, fieldErrors, isValidationError } from '@/lib/http'
 import { buildPayload, checkDni, checkRepDni, registrarPreinscripcion } from './api'
 import type { ResultadoRegistro, SolicitudResumen } from './api'
+import { descargarConsentimientoPdf } from './consentimientoPdf'
 import { createEmptyForm } from './types'
 import type { PreinscripcionForm } from './types'
 import {
@@ -93,6 +94,7 @@ export function PreinscripcionPublicaPage() {
   const [errorServidor, setErrorServidor] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [resultado, setResultado] = useState<ResultadoRegistro | null>(null)
+  const [descargandoConsentimiento, setDescargandoConsentimiento] = useState(false)
 
   function set<K extends keyof PreinscripcionForm>(campo: K, valor: PreinscripcionForm[K]) {
     setForm((prev) => aplicarCambio(prev, campo, valor))
@@ -250,11 +252,54 @@ export function PreinscripcionPublicaPage() {
     desplazar()
   }
 
+  /** Paso 5: descarga el modelo de consentimiento para firmar en papel. */
+  async function descargarConsentimiento() {
+    setDescargandoConsentimiento(true)
+    try {
+      await descargarConsentimientoPdf({
+        estudiante: `${form.nombres} ${form.apellido_paterno} ${form.apellido_materno}`.trim(),
+        dniEstudiante: form.dni,
+        apoderado: `${form.rep_nombres} ${form.rep_apellido_paterno} ${form.rep_apellido_materno}`.trim(),
+        dniApoderado: form.rep_dni,
+      })
+    } catch (error) {
+      setErrorServidor(
+        error instanceof Error && error.message
+          ? error.message
+          : 'No se pudo generar el PDF del consentimiento; intenta nuevamente.',
+      )
+    } finally {
+      setDescargandoConsentimiento(false)
+    }
+  }
+
+  /** Consentimiento de una preinscripción ya registrada (paso 1). */
+  async function consentimientoExistente() {
+    if (!solicitud?.estudiante || !solicitud?.dni) return
+    setDescargandoConsentimiento(true)
+    try {
+      await descargarConsentimientoPdf({
+        estudiante: solicitud.estudiante,
+        dniEstudiante: solicitud.dni,
+        apoderado: solicitud.apoderado ?? '',
+        dniApoderado: solicitud.dni_apoderado ?? '',
+      })
+    } catch (error) {
+      setErrorServidor(
+        error instanceof Error && error.message
+          ? error.message
+          : 'No se pudo generar el PDF del consentimiento; intenta nuevamente.',
+      )
+    } finally {
+      setDescargandoConsentimiento(false)
+    }
+  }
+
   if (resultado) {
     return (
       <Marco>
         <main className="mx-auto w-full max-w-2xl px-4 pb-16">
-          <div className="rounded-[12px] bg-white p-8 text-center shadow-[0_4px_16px_rgba(0,0,0,.06)]">
+          <div className="rounded-3xl bg-white p-8 text-center shadow-[0_4px_16px_rgba(0,0,0,.06)]">
             <CheckCircle size={48} weight="bold" className="mx-auto text-gray-900" />
             <h1 className="mt-4 text-2xl font-semibold text-gray-900">Preinscripción registrada</h1>
             <p className="mt-2 text-sm text-gray-600">
@@ -280,7 +325,7 @@ export function PreinscripcionPublicaPage() {
   return (
     <Marco>
       <main className="mx-auto w-full max-w-4xl px-4 pb-16">
-        <div className="rounded-[12px] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,.06)] md:p-8">
+        <div className="rounded-3xl bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,.06)] md:p-8">
           <div className="flex flex-wrap items-baseline gap-4">
             <p className="text-xs font-semibold tracking-widest text-gray-600">
               PREINSCRIPCIÓN {form.anio_lectivo}
@@ -295,14 +340,14 @@ export function PreinscripcionPublicaPage() {
           {errorServidor && (
             <div
               role="alert"
-              className="mt-6 flex items-start gap-2 rounded-[12px] border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-700"
+              className="mt-6 flex items-start gap-2 rounded-3xl border border-gray-300 bg-gray-50 px-4 py-4 text-sm text-gray-700"
             >
               <WarningCircle size={16} className="mt-0.5 shrink-0" />
               <span>{errorServidor}</span>
             </div>
           )}
 
-          <div className="mt-6 min-h-[360px] uppercase">
+          <div className="mt-6 min-h-96 uppercase">
             {etapa === 0 && (
               <>
                 <StepVerificacion
@@ -311,6 +356,7 @@ export function PreinscripcionPublicaPage() {
                   solicitud={solicitud}
                   onBuscar={() => void buscarDni()}
                   onReiniciarDni={reiniciarDni}
+                  onConsentimiento={() => void consentimientoExistente()}
                 />
                 {estadoDni === 'libre' && (
                   <div className="mt-8 border-t border-gray-100 pt-6">
@@ -322,7 +368,33 @@ export function PreinscripcionPublicaPage() {
             {etapa === 1 && <StepDomicilio {...paso} />}
             {etapa === 2 && <StepRepresentante {...paso} estadoRepDni={estadoRepDni} onBuscarRepDni={() => void buscarRepresentante()} />}
             {etapa === 3 && <StepFamiliar {...paso} />}
-            {etapa === 4 && <StepRevision {...paso} onEditar={irA} />}
+            {etapa === 4 && (
+              <>
+                <StepRevision {...paso} onEditar={irA} />
+                <div className="mt-8 border-t border-gray-100 pt-6">
+                  <div className="flex flex-wrap items-baseline gap-4">
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Consentimiento de datos personales
+                    </h2>
+                    <p className="text-sm text-gray-600">
+                      Ley N° 29733 — Acuerdo de confidencialidad educativa.
+                    </p>
+                  </div>
+                  <p className="mt-4 text-sm text-gray-700">
+                    Descarga el modelo, fírmalo y entrégalo en secretaría junto con tu solicitud.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    className="mt-4"
+                    loading={descargandoConsentimiento}
+                    onClick={() => void descargarConsentimiento()}
+                  >
+                    <Download size={16} weight="bold" />
+                    Descargar modelo de consentimiento
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="mt-8 flex items-center justify-between border-t border-gray-100 pt-6">
