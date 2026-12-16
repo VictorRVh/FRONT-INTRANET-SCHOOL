@@ -79,8 +79,8 @@ export function HorarioStep({
             }}
           />
 
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3 print:hidden">
-            <div className="flex flex-wrap items-end gap-3">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2 print:hidden">
+            <div className="flex flex-wrap items-end gap-2">
               <AulaSelect
                 aulas={aulas}
                 valueId={aulaActual.id}
@@ -121,7 +121,7 @@ export function HorarioStep({
           ) : (
             <div id="horario-impresion" className="p-4">
               <div className="mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-base font-semibold text-gray-900">
                   Horario {grilla.horario.tipo} · {aulaActual.nombre}
                 </h2>
                 <p className="text-xs text-gray-600">
@@ -149,7 +149,7 @@ export function HorarioStep({
                   return (
                     <div title={`${detalle.curso ?? ''} · ${detalle.docente ?? ''}`}>
                       <p className="font-medium text-gray-900">{detalle.curso ?? 'Asignatura'}</p>
-                      <p className="mt-0.5 text-[11px] text-gray-600">
+                      <p className="mt-0.5 text-[12px] text-gray-600">
                         {detalle.docente ?? 'Sin docente'}
                       </p>
                     </div>

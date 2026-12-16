@@ -105,7 +105,7 @@ export function StepRevision({ form, onEditar }: Props) {
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {secciones.map((seccion) => (
-          <div key={seccion.titulo} className="rounded-[12px] border border-gray-200 p-4">
+          <div key={seccion.titulo} className="rounded-3xl border border-gray-200 p-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-gray-900">{seccion.titulo}</h3>
               <button
@@ -123,7 +123,7 @@ export function StepRevision({ form, onEditar }: Props) {
                   className="flex items-baseline justify-between gap-4 border-t border-gray-100 py-2 first:border-t-0"
                 >
                   <dt className="shrink-0 text-xs text-gray-600">{etiqueta}</dt>
-                  <dd className="text-right text-sm break-words text-gray-900">{valor}</dd>
+                  <dd className="text-left text-sm break-words text-gray-900">{valor}</dd>
                 </div>
               ))}
             </dl>
@@ -131,7 +131,7 @@ export function StepRevision({ form, onEditar }: Props) {
         ))}
       </div>
 
-      <p className="mt-6 text-xs text-gray-600">
+      <p className="mt-6 max-w-prose text-xs text-gray-600">
         Al enviar, la solicitud quedará en estado{' '}
         <span className="font-medium text-gray-900">Pendiente</span> y la institución completará el
         servicio solicitado.

@@ -43,6 +43,8 @@ export interface ColumnConfig {
   booleanLabels?: [string, string]
   /** Badge sólido cuando el boolean es false (por defecto: cuando es true) */
   solidWhenFalse?: boolean
+  /** Montos/cantidades: alineación derecha y números tabulares en tabla/detalle. */
+  numeric?: boolean
 }
 
 export interface SelectSource {

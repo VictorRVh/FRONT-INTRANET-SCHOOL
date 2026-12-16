@@ -6,6 +6,11 @@ export interface SolicitudResumen {
   codigo_solicitud: string
   estado_nombre: string
   fecha_solicitud: string
+  /** Datos para el consentimiento (check-dni los incluye). */
+  estudiante?: string
+  dni?: string
+  apoderado?: string
+  dni_apoderado?: string
 }
 
 export interface ResultadoCheck {

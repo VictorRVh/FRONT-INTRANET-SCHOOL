@@ -12,8 +12,8 @@ export const obligacionPagoConfig: CrudConfig = {
     { key: 'concepto_pago_id', label: 'Concepto' },
     { key: 'periodo', label: 'Periodo' },
     { key: 'fecha_vencimiento', label: 'Vencimiento', kind: 'date' },
-    { key: 'monto', label: 'Monto' },
-    { key: 'descuento', label: 'Descuento' },
+    { key: 'monto', label: 'Monto', numeric: true },
+    { key: 'descuento', label: 'Descuento', numeric: true },
     { key: 'estado', label: 'Estado' },
   ],
   fields: [

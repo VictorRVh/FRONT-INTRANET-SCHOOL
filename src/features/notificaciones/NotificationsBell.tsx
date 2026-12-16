@@ -55,15 +55,13 @@ export function NotificationsBell() {
         className="group relative flex size-10 items-center justify-center text-gray-700"
       >
         <span
-          className="flex size-10 items-center justify-center transition-colors group-hover:bg-gray-100"
-          style={{ borderRadius: '9999px' }}
+          className="flex size-10 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100"
         >
           <Bell size={20} />
         </span>
         {count > 0 && (
           <span
-            className="absolute top-0 right-0 flex size-4 items-center justify-center bg-gray-900 text-[12px] font-semibold leading-none text-white"
-            style={{ borderRadius: '9999px' }}
+            className="absolute top-0 right-0 flex size-4 items-center justify-center rounded-full bg-gray-900 text-[12px] font-semibold leading-none text-white"
           >
             {count > 99 ? '99+' : count}
           </span>
@@ -113,15 +111,14 @@ export function NotificationsBell() {
                     onClick={() => {
                       if (!notificacion.leida) marcarLeida.mutate(notificacion.id)
                     }}
-                    className={`flex w-full flex-col gap-0.5 px-4 py-2 text-left transition-colors hover:bg-gray-50 ${
+                    className={`flex w-full flex-col gap-1 px-4 py-2 text-left transition-colors hover:bg-gray-50 ${
                       notificacion.leida ? '' : 'bg-gray-50'
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       {!notificacion.leida && (
                         <span
-                          className="size-1.5 shrink-0 bg-gray-900"
-                          style={{ borderRadius: '9999px' }}
+                          className="size-1.5 shrink-0 rounded-full bg-gray-900"
                         />
                       )}
                       <span className="text-sm font-medium text-gray-900">{notificacion.titulo}</span>
@@ -129,7 +126,7 @@ export function NotificationsBell() {
                     {notificacion.mensaje && (
                       <span className="line-clamp-2 text-xs text-gray-600">{notificacion.mensaje}</span>
                     )}
-                    <span className="text-xs text-gray-500">{formatDateTime(notificacion.fecha_creacion)}</span>
+                    <span className="text-xs text-gray-600">{formatDateTime(notificacion.fecha_creacion)}</span>
                   </button>
                 ))
               )}

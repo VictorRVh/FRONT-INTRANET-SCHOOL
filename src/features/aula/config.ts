@@ -13,7 +13,7 @@ export const aulaConfig: CrudConfig = {
     { key: 'grado', label: 'Grado', kind: 'relation', path: 'grado.nombre' },
     { key: 'seccion', label: 'Sección', kind: 'relation', path: 'seccion.nombre' },
     { key: 'turno', label: 'Turno', kind: 'badge' },
-    { key: 'vacantes', label: 'Vacantes' },
+    { key: 'vacantes', label: 'Vacantes', numeric: true },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
   fields: [

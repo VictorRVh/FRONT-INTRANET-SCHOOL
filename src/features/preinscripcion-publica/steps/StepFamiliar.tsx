@@ -67,7 +67,7 @@ export function StepFamiliar({ form, set, errors }: StepProps) {
         {form.contactos_emergencia.map((contacto, indice) => (
           <div
             key={indice}
-            className="grid gap-4 rounded-[12px] border border-gray-200 p-4 sm:grid-cols-3"
+            className="grid gap-4 rounded-3xl border border-gray-200 p-4 sm:grid-cols-3"
           >
             <Input
               label="Nombre"

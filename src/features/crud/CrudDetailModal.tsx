@@ -14,11 +14,11 @@ interface CrudDetailModalProps {
   onClose: () => void
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, numeric = false, children }: { label: string; numeric?: boolean; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-t border-gray-100 py-4 first:border-t-0">
       <dt className="shrink-0 text-sm text-gray-600">{label}</dt>
-      <dd className="text-right text-sm text-gray-900">{children}</dd>
+      <dd className={`text-sm text-gray-900 ${numeric ? 'text-right tabular-nums' : 'text-left'}`}>{children}</dd>
     </div>
   )
 }
@@ -54,7 +54,7 @@ export function CrudDetailModal({ config, recordId, onClose }: CrudDetailModalPr
       ) : record ? (
         <dl>
           {config.columns.map((column) => (
-            <Row key={column.key} label={column.label}>
+            <Row key={column.key} label={column.label} numeric={column.numeric}>
               <CellValue column={column} record={record} />
             </Row>
           ))}

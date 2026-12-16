@@ -6,6 +6,8 @@ export interface DataTableColumn<T> {
   key: string
   label: string
   render?: (row: T) => ReactNode
+  /** Cifras comparables: alineación derecha y números tabulares. */
+  numeric?: boolean
 }
 
 interface DataTableProps<T> {
@@ -59,7 +61,9 @@ export function DataTable<T>({
               <th
                 key={column.key}
                 scope="col"
-                className="whitespace-nowrap px-4 py-2 text-[12px] leading-4 font-semibold text-gray-600"
+                className={`whitespace-nowrap px-4 py-2 text-[12px] leading-4 font-semibold text-gray-600 ${
+                  column.numeric ? 'text-right tabular-nums' : ''
+                }`}
               >
                 {column.label}
               </th>
@@ -90,7 +94,9 @@ export function DataTable<T>({
                   <td
                     key={column.key}
                     title={column.render ? undefined : String(row[column.key as keyof T] ?? '')}
-                    className="max-w-[36ch] overflow-hidden text-ellipsis whitespace-nowrap px-4 py-2 text-gray-700"
+                    className={`max-w-[36ch] overflow-hidden text-ellipsis whitespace-nowrap px-4 py-2 text-gray-700 ${
+                      column.numeric ? 'text-right tabular-nums' : ''
+                    }`}
                   >
                     {column.render ? column.render(row) : String(row[column.key as keyof T] ?? '')}
                   </td>

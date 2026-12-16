@@ -12,10 +12,10 @@ export const detalleComprobanteConfig: CrudConfig = {
   columns: [
     { key: 'descripcion', label: 'Descripción' },
     { key: 'comprobante_id', label: 'Comprobante' },
-    { key: 'cantidad', label: 'Cantidad' },
-    { key: 'precio_unitario', label: 'P. unitario' },
-    { key: 'descuento', label: 'Descuento' },
-    { key: 'importe', label: 'Importe' },
+    { key: 'cantidad', label: 'Cantidad', numeric: true },
+    { key: 'precio_unitario', label: 'P. unitario', numeric: true },
+    { key: 'descuento', label: 'Descuento', numeric: true },
+    { key: 'importe', label: 'Importe', numeric: true },
     { key: 'aplicacion_pago_id', label: 'Aplicación' },
   ],
   fields: [

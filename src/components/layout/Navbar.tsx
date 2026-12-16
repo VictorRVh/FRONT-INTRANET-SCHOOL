@@ -28,7 +28,7 @@ export function Navbar({
         sidebarCollapsed ? 'lg:left-18' : 'lg:left-58'
       }`}
     >
-      <div className="mx-auto mt-2 flex h-14 max-w-[1600px] items-center gap-4 rounded-[12px] bg-white px-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12">
+      <div className="mx-auto mt-2 flex h-14 w-full items-center gap-4 rounded-3xl bg-white px-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12">
         <button
           type="button"
           onClick={onMenuClick}
@@ -41,7 +41,7 @@ export function Navbar({
           <Breadcrumbs items={breadcrumbs} />
         </div>
         {tabs.length > 0 && onTabSelect && (
-          <div className="absolute left-1/2 hidden max-w-[48vw] -translate-x-1/2 lg:block">
+          <div className="absolute left-1/2 hidden w-1/2 max-w-3xl -translate-x-1/2 lg:block">
             <TabNavigation
               compact
               label="Submenús de Administración"

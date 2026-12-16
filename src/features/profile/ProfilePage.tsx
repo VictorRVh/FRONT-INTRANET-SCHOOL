@@ -106,8 +106,8 @@ export function ProfilePage() {
     <div>
       <PageHeader title="Mi perfil" />
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Card className="p-6">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card className="p-6 lg:col-span-8">
           <div className="mb-6 flex items-center gap-4">
             <span className="flex size-14 items-center justify-center rounded-xl bg-gray-900 text-base font-medium text-white">
               {iniciales || '?'}
@@ -194,7 +194,7 @@ export function ProfilePage() {
           </form>
         </Card>
 
-        <Card className="p-6">
+        <Card className="p-6 lg:col-span-4">
           <h2 className="text-base font-semibold text-gray-900">Seguridad</h2>
           <p className="mt-1 text-sm text-gray-600">Cambia tu contraseña de acceso.</p>
 

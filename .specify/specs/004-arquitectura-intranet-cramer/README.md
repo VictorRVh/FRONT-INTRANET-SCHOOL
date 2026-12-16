@@ -7,26 +7,21 @@
 
 ## 1. Propósito
 
-Esta carpeta es la fuente de verdad funcional y de arquitectura para convertir la base actual en una intranet escolar usable, segura y conectada.
+`EMAE.md` centraliza la arquitectura funcional, los procesos EBR peruanos, los datos objetivo, la seguridad y el inventario actual de Cramer. Evita mantener decisiones duplicadas en documentos paralelos.
 
-Está escrita para que una IA con contexto limitado pueda ejecutar una tarea concreta sin inventar reglas, contratos ni diseño. Cada trabajo debe partir de un identificador del backlog y terminar con criterios de aceptación verificables.
+Cada trabajo debe partir de una regla del EMAE y de una tarea concreta, y terminar con criterios de aceptación verificables.
 
 ## 2. Diagnóstico en una frase
 
-La base tiene entidades y mantenimiento CRUD, pero todavía no conecta los procesos de matrícula, horarios, asistencia, evaluación, aula virtual, tesorería y familias; el usuario actúa como integrador manual de tablas.
+La base tiene entidades y mantenimiento CRUD, pero todavía no conecta de forma segura los procesos de matrícula, horarios, asistencia, evaluación por competencias, tesorería y familias.
 
 ## 3. Orden obligatorio de lectura
 
-1. `00-diagnostico.md`: qué existe, qué está roto y qué riesgos hay.
-2. `01-principios.md`: reglas no negociables de arquitectura, UX, datos y seguridad.
-3. `02-arquitectura-objetivo.md`: dominios, relaciones, contexto y modelo temporal.
-4. `03-navegacion-y-portales.md`: navegación por rol, portales y conexiones entre fichas.
-5. `04-flujos-funcionales.md`: procesos escolares completos y sus reglas.
-6. `05-ux-y-controles.md`: qué control usar, qué no pedir al usuario y cómo reducir carga cognitiva.
-7. `06-modelo-datos-y-reglas.md`: invariantes, estados, transacciones y auditoría.
-8. `07-seguridad-y-cumplimiento.md`: autorización por capacidad y alcance, privacidad y pruebas.
-9. `plan.md`: fases, dependencias y puertas de salida.
-10. `tasks.md` y `backlog/`: trabajo pendiente descompuesto.
+1. `EMAE.md`: única fuente rectora funcional y de arquitectura objetivo.
+2. La spec del proceso que se vaya a trabajar, si existe.
+3. `tasks.md` y el backlog únicamente para ejecución y evidencias.
+
+Los documentos `00`–`07`, `plan.md` y `backlog/` son anexos históricos/ejecutivos. No son lectura obligatoria ni fuentes paralelas; si difieren del EMAE, se revisa y actualiza el EMAE antes de implementar.
 
 ## 4. Marcadores
 

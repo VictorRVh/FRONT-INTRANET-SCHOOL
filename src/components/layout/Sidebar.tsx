@@ -187,7 +187,7 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed top-2 bottom-2 left-2 z-50 flex w-56 flex-col rounded-[12px] bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)] transition-[width,transform] duration-200 ease-out lg:z-20 lg:translate-x-0 ${
+        className={`fixed top-2 bottom-2 left-2 z-50 flex w-56 flex-col rounded-3xl bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)] transition-[width,transform] duration-200 ease-out lg:z-20 lg:translate-x-0 ${
           collapsed ? 'lg:w-16' : ''
         } ${open ? 'translate-x-0' : 'translate-x-[calc(-100%_-_8px)]'}`}
       >

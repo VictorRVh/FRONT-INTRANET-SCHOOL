@@ -109,7 +109,7 @@ export function HorarioPage() {
       />
 
       <QueryState queries={[aniosQuery, nivelesQuery, diasQuery, bloquesQuery]}>
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Select
             label="Año lectivo"
             options={anios.map((anio) => ({ value: String(anio.id), label: anio.nombre }))}
@@ -173,7 +173,7 @@ export function HorarioPage() {
             />
 
             {paso === 'horario' && resultado ? (
-              <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-700">
+              <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-4 text-xs text-gray-700">
                 <p className="font-semibold text-gray-900">
                   Horario {resultado.horario.tipo} generado · {resultado.asignados} bloques asignados
                 </p>

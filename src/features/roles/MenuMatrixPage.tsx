@@ -324,7 +324,7 @@ export function MenuMatrixPage() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold tracking-tight text-gray-900">
+        <h1 className="text-xl font-semibold text-gray-900">
           Roles y permisos
         </h1>
         <div className="flex items-center gap-2">
@@ -391,10 +391,7 @@ export function MenuMatrixPage() {
         todos los menús
       </p>
 
-      <div
-        className="overflow-y-auto rounded-sm border border-gray-100 bg-white"
-        style={{ maxHeight: 'calc(100vh - 250px)' }}
-      >
+      <div className="max-h-[calc(100vh-250px)] overflow-y-auto rounded-sm border border-gray-100 bg-white">
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr>
@@ -440,7 +437,7 @@ export function MenuMatrixPage() {
                       className="w-full text-left text-xs leading-tight font-medium text-gray-700 hover:text-gray-900 disabled:cursor-not-allowed"
                     >
                       <span className="block break-words">{rol.nombre}</span>
-                      <span className="block text-[12px] font-normal text-gray-500">
+                      <span className="block text-[12px] font-normal text-gray-600">
                         {roleArea(rol)}
                       </span>
                     </button>
@@ -501,7 +498,7 @@ export function MenuMatrixPage() {
               {CHECKS.map((check) => (
                 <label
                   key={check.key}
-                  className="flex cursor-pointer items-center gap-2 px-1 py-1 text-xs text-gray-700"
+                  className="flex cursor-pointer items-center gap-2 px-2 py-2 text-xs text-gray-700"
                 >
                   <input
                     type="checkbox"

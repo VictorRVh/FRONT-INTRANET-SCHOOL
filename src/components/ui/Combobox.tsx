@@ -124,7 +124,7 @@ export function Combobox({
           onFocus={abrir}
           onBlur={cerrar}
           onKeyDown={alPresionar}
-          className={`h-8 w-full rounded-lg border border-gray-500 bg-white py-1 pl-4 pr-8 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 disabled:opacity-50 ${
+          className={`h-8 w-full rounded-lg border border-gray-500 bg-white pl-4 pr-8 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 disabled:opacity-50 ${
             error ? 'focus:outline-gray-900' : 'focus:outline-gray-500'
           }`}
         />
@@ -134,9 +134,9 @@ export function Combobox({
           className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-600"
         />
         {abierto && (
-          <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-gray-500 bg-white py-1 shadow-[0_4px_16px_rgba(0,0,0,.06)]">
+          <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-gray-500 bg-white py-2 shadow-[0_4px_16px_rgba(0,0,0,.06)]">
             {filtradas.length === 0 && (
-              <li className="px-3 py-2 text-xs text-gray-600">{textoVacio}</li>
+              <li className="px-4 py-2 text-xs text-gray-600">{textoVacio}</li>
             )}
             {filtradas.map((opcion, indice) => (
               <li key={opcion.value}>
@@ -146,7 +146,7 @@ export function Combobox({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => elegir(opcion)}
                   onMouseEnter={() => setResaltado(indice)}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-left text-sm transition-colors duration-200 ease-out ${
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-2 text-left text-sm transition-colors duration-200 ease-out ${
                     indice === resaltado
                       ? 'bg-gray-100 text-gray-900'
                       : 'text-gray-700 hover:bg-gray-50'

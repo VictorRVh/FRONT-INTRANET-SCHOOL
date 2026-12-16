@@ -19,7 +19,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-t border-gray-100 py-4 first:border-t-0">
       <dt className="text-sm text-gray-600">{label}</dt>
-      <dd className="text-right text-sm text-gray-900">{value}</dd>
+      <dd className="text-left text-sm text-gray-900">{value}</dd>
     </div>
   )
 }
