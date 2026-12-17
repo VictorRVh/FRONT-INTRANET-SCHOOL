@@ -32,8 +32,27 @@ export function AppShell() {
   ]
   const anioActiveTab = params.get('anioTab') ?? 'anios'
 
+  // Portal docente: las secciones del grupo y de asistencia viven en el Navbar,
+  // como los demás submenús (precedente: /anio-lectivo).
+  const docenteTab = params.get('docenteTab')
+  const docenteTabs =
+    pathname === '/docente/asistencia'
+      ? [
+          { id: 'planilla', label: 'Planilla' },
+          { id: 'historial', label: 'Historial' },
+        ]
+      : pathname === '/docente/grupos' && params.get('grupo')
+        ? [
+            { id: 'estudiantes', label: 'Estudiantes' },
+            { id: 'horario', label: 'Horario' },
+            { id: 'notas', label: 'Notas' },
+          ]
+        : []
+
   const headerTabs =
-    pathname === '/administracion'
+    docenteTabs.length > 0
+      ? docenteTabs
+      : pathname === '/administracion'
       ? tabs.map((tab) => ({
           id: (tab.ruta ?? '').replace(/^\//, ''),
           label: tab.nombre,
@@ -46,7 +65,9 @@ export function AppShell() {
             ? anioTabs
         : []
   const headerActiveTab =
-    pathname === '/administracion'
+    docenteTabs.length > 0
+      ? (docenteTab ?? docenteTabs[0].id)
+      : pathname === '/administracion'
       ? (active?.ruta ?? '').replace(/^\//, '')
       : moduleRoot
         ? moduleNavigation.active ? tabId(moduleNavigation.active) : ''
@@ -56,7 +77,15 @@ export function AppShell() {
             ? anioActiveTab
         : ''
   const selectHeaderTab =
-    pathname === '/administracion'
+    docenteTabs.length > 0
+      ? (id: string) => {
+          setParams((prev) => {
+            const next = new URLSearchParams(prev)
+            next.set('docenteTab', id)
+            return next
+          })
+        }
+      : pathname === '/administracion'
       ? selectTab
       : pathname === '/aula'
         ? aulaNavigation.selectTab
@@ -98,7 +127,7 @@ export function AppShell() {
           sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-60'
         }`}
       >
-        <div className="mx-auto mt-2 min-h-screen w-full rounded-3xl bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pt-8 lg:pb-4">
+        <div className="mx-auto mt-2 min-h-[calc(100vh-5rem)] w-full rounded-3xl bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pt-8 lg:pb-4">
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>

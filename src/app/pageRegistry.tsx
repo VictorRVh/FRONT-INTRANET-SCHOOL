@@ -140,5 +140,14 @@ export const PAGE_REGISTRY: Record<string, ComponentType> = {
   '/preinscripcion': lazy(() =>
     import('@/features/preinscripcion/PreinscripcionPage').then((m) => ({ default: m.PreinscripcionPage })),
   ),
+  '/docente/hoy': lazy(() =>
+    import('@/features/docente-portal/HoyPage').then((m) => ({ default: m.HoyPage })),
+  ),
+  '/docente/grupos': lazy(() =>
+    import('@/features/docente-portal/GruposPage').then((m) => ({ default: m.GruposPage })),
+  ),
+  '/docente/asistencia': lazy(() =>
+    import('@/features/docente-portal/AsistenciaPage').then((m) => ({ default: m.AsistenciaPage })),
+  ),
   ...crudPages,
 }

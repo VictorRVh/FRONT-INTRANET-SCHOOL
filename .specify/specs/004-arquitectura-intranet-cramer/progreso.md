@@ -97,3 +97,36 @@ Verificación: `tsc`, `lint` y `build` correctos; las tres consultas (`nivel`, `
 ### Regla
 
 No se marca una tarea como completada por haber documentado su intención. Las filas anteriores tienen cambios y pruebas verificables; las pendientes conservan ese estado hasta nueva evidencia.
+
+## 2026-12-15
+
+### Portal del rol docente (EMAE §10.4, Fase A)
+
+- **Alcance:** el docente ve **solo lo suyo** (grupos con `grupos.docente_id = usuario`), sin `menu.permission`: el servidor acota el alcance (patrón `/usuario/me`). El rol docente deja de tener el acceso administrativo amplio (39 menús) y pasa a 3 raíces: **Hoy**, **Mis Grupos**, **Asistencia**. Sin mezcla con la parte administrativa.
+- **Capacidades con flujo "check" completo** (entrar → ver → actuar → guardar → feedback), densas y pensadas para carga real (tablas, no páginas aéreas):
+  1. `/docente/hoy` — sesiones del día (bloque/curso/aula/estado de asistencia) con acción directa "Registrar", y tabla de pendientes (asistencia pendiente, entregas por revisar, grupos).
+  2. `/docente/grupos` — listado propio (curso, aula, estudiantes, sesiones/sem.) → detalle con pestañas **Estudiantes** (roster), **Horario** (semanal) y **Notas** (lectura desde `notas_estudiante`).
+  3. `/docente/asistencia` — **planilla masiva** por sesión/fecha con estado por estudiante (presente/tardanza/ausente/justificado), "Todos presentes" y **guardado en una sola llamada transaccional**; pestaña **Historial** paginado con resumen P/T/A.
+
+### Cambios realizados
+
+- Backend:
+  - `app/Http/Controllers/Portal/DocentePortalController.php` (nuevo): `inicio`, `grupos`, `roster`, `horario`, `notas`, `asistenciaPlanilla`, `asistenciaGuardar`, `asistenciaHistorial`.
+  - `routes/api.php`: grupo `Route::prefix('docente')` (8 rutas POST, solo `auth.session`).
+  - `database/seeders/PortalDocenteSeeder.php` (nuevo, idempotente): menús del portal + asignación exclusiva al rol docente, cuenta de verificación, 24 estudiantes/matrículas, 6 grupos, horario (lun–vie), notas de prueba y una planilla previa.
+  - `database/seeders/MenuSeeder.php` y `MenuRolSeeder.php`: 3 raíces nuevas; bloque `docente` reemplazado por `$ver(['Hoy','Mis Grupos','Asistencia'])` para instalaciones frescas.
+  - Migración pendiente `2026_12_12_000001_add_laborable_to_dias_semana_table` aplicada (`php artisan migrate --force`).
+- Frontend:
+  - `src/features/docente-portal/{api.ts,HoyPage.tsx,GruposPage.tsx,AsistenciaPage.tsx}` (nuevo).
+  - `src/app/pageRegistry.tsx`: registro de las 3 rutas con code-splitting.
+
+### Verificación
+
+- Backend: `php artisan route:list --path=docente` (8 rutas) y prueba end-to-end con token: login → `inicio/grupos/roster/horario/notas` → `planilla` → `guardar` → re-`planilla` (estado persistido) → `historial` → sin token **401** → estudiante fuera del grupo **422**. `/usuario/me` devuelve los 3 menús con `ruta` y `ver=true`.
+- Cuenta de prueba: `docente.portal@cramerpuno.edu.pe` / `Docente2026` (rol docente, 6 grupos, 24 estudiantes en "3ro Primaria B", año lectivo 2027).
+- Frontend: `npx tsc -b` sin errores; `npm run lint` solo conserva el warning previo `set-state-in-effect` de `MenuMatrixPage`; `npm run build` correcto. `hiddenRoutes.ts` no oculta `/docente/*`.
+
+### Pendiente inmediato
+
+- Evaluación con escala **AD/A/B/C** (requiere migración/decisión, Fase B), aula virtual para el docente y comunicados: **no implementados** (no existen en BD; nada inventado).
+- Probar el recorrido completo en navegador (Hoy → Mis grupos → pestañas → Asistencia planilla/historial).

@@ -44,7 +44,7 @@ export function Navbar({
           <div className="absolute left-1/2 hidden w-1/2 max-w-3xl -translate-x-1/2 lg:block">
             <TabNavigation
               compact
-              label="Submenús de Administración"
+              label="Secciones de la vista"
               items={tabs}
               activeId={activeTab}
               onSelect={onTabSelect}
