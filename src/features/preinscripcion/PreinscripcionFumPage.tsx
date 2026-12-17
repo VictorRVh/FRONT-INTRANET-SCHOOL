@@ -17,8 +17,8 @@ import {
   checkDni,
   checkRepDni,
   registrarPreinscripcion,
-} from '@/features/preinscripcion-publica/api'
-import type { ResultadoRegistro, SolicitudResumen } from '@/features/preinscripcion-publica/api'
+} from '@/features/shared/api'
+import type { ResultadoRegistro, SolicitudResumen } from '@/features/shared/api'
 import { descargarConsentimientoPdf } from '@/features/preinscripcion-publica/consentimientoPdf'
 import { createEmptyForm } from '@/features/preinscripcion-publica/types'
 import type { PreinscripcionForm, StepProps } from '@/features/preinscripcion-publica/types'
@@ -291,3 +291,4 @@ export function PreinscripcionFumPage() {
     </div>
   )
 }
+

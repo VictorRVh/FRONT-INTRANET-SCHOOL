@@ -2,7 +2,7 @@ import { Check, Printer, WarningCircle } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
-import type { SolicitudResumen } from '../api'
+import type { SolicitudResumen } from '@/features/shared/api'
 import { tipoDocumento } from '../options'
 import type { StepProps } from '../types'
 
@@ -117,3 +117,4 @@ export function StepVerificacion({
     </section>
   )
 }
+

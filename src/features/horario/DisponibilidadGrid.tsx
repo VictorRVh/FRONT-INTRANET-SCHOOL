@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { FormError } from '@/features/shared/FormError'
-import type { BloqueHorario, DiaSemana, Disponibilidad, SlotDisponibilidad } from './api'
+import type { BloqueHorario, DiaSemana, Disponibilidad, SlotDisponibilidad } from '@/features/shared/api'
 import { GrillaHorario } from './GrillaHorario'
 import { claveSlot } from './utils'
 
@@ -114,3 +114,4 @@ export function DisponibilidadGrid({
     </div>
   )
 }
+

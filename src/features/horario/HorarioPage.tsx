@@ -1,22 +1,22 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Clock } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
 import { TabNavigation } from '@/components/ui/TabNavigation'
-import { calendarioApi } from '@/features/anio-lectivo/calendarioApi'
+import { useApiList } from '@/features/shared/api'
+import type { AnioLectivoResumen, DiaSemana, Grado, Nivel } from '@/features/shared/api'
 import { QueryState } from '@/features/shared/QueryState'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { horarioApi } from './api'
-import type { ResultadoGeneracion } from './api'
+import type { ResultadoGeneracion } from '@/features/shared/api'
 import { BloquesNivelModal } from './BloquesNivelModal'
 import { DisponibilidadStep } from './DisponibilidadStep'
 import { GenerarStep } from './GenerarStep'
 import { HorarioStep } from './HorarioStep'
-import { useBloquesNivel } from './useBloquesNivel'
+import { useBloquesNivel } from './api'
 
 const PASOS = [
   { id: 'disponibilidad', label: 'Disponibilidad' },
@@ -45,21 +45,13 @@ export function HorarioPage() {
   const [aulaGeneradaId, setAulaGeneradaId] = useState<number | null>(null)
   const [bloquesOpen, setBloquesOpen] = useState(false)
 
-  const aniosQuery = useQuery({
-    queryKey: ['anio-lectivo', 'calendario', 'anios'],
-    queryFn: calendarioApi.anios,
-    enabled: puedeVer,
-  })
-  const nivelesQuery = useQuery({
-    queryKey: ['horario', 'niveles'],
-    queryFn: horarioApi.niveles,
-    enabled: puedeVer,
-  })
-  const diasQuery = useQuery({
-    queryKey: ['horario', 'dias'],
-    queryFn: horarioApi.dias,
-    enabled: puedeVer,
-  })
+  const aniosQuery = useApiList<AnioLectivoResumen>(
+    'anio-lectivo',
+    { sort: 'id', direction: 'desc' },
+    { enabled: puedeVer },
+  )
+  const nivelesQuery = useApiList<Nivel>('nivel', {}, { enabled: puedeVer })
+  const diasQuery = useApiList<DiaSemana>('dia-semana', { sort: 'orden' }, { enabled: puedeVer })
 
   const anios = aniosQuery.data?.data ?? []
   const niveles = nivelesQuery.data?.data ?? []
@@ -68,11 +60,11 @@ export function HorarioPage() {
 
   const { query: bloquesQuery, bloques } = useBloquesNivel(nivelActual?.nombre, puedeVer)
 
-  const gradosQuery = useQuery({
-    queryKey: ['horario', 'grados', nivelActual?.id],
-    queryFn: () => horarioApi.grados(nivelActual!.id),
-    enabled: puedeVer && Boolean(nivelActual),
-  })
+  const gradosQuery = useApiList<Grado>(
+    'grado',
+    { fields: [{ field: 'nivel_id', value: nivelActual!.id }] },
+    { enabled: puedeVer && Boolean(nivelActual) },
+  )
 
   const grados = gradosQuery.data?.data ?? []
   const gradoActual = grados.find((grado) => grado.id === gradoId) ?? grados[0]
@@ -91,7 +83,7 @@ export function HorarioPage() {
   function onGenerated(data: ResultadoGeneracion) {
     setResultado(data)
     setAulaGeneradaId(data.horario.aula?.id ?? null)
-    void queryClient.invalidateQueries({ queryKey: ['horario', 'grilla'] })
+    void queryClient.invalidateQueries({ queryKey: ['/academico/horario/grilla'] })
     setPaso('horario')
   }
 
@@ -240,3 +232,6 @@ export function HorarioPage() {
     </div>
   )
 }
+
+
+

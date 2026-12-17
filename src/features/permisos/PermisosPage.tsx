@@ -6,8 +6,8 @@ import { Pagination } from '@/components/ui/Pagination'
 import { DebouncedSearch } from '@/features/shared/DebouncedSearch'
 import { ListError } from '@/features/shared/ListError'
 import { useList } from '@/features/shared/useList'
-import { permisosApi } from './api'
-import type { PermisoCompleto } from './api'
+import { permisosApi } from '@/features/shared/api'
+import type { PermisoCompleto } from '@/features/shared/api'
 
 export function PermisosPage() {
   const list = useList<PermisoCompleto>({ queryKey: 'permisos', fetcher: permisosApi.list })
@@ -57,3 +57,4 @@ export function PermisosPage() {
     </div>
   )
 }
+

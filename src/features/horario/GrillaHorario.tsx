@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { BloqueHorario, DiaSemana } from './api'
+import type { BloqueHorario, DiaSemana } from '@/features/shared/api'
 
 interface GrillaHorarioProps {
   dias: DiaSemana[]
@@ -65,3 +65,4 @@ export function GrillaHorario({
     </div>
   )
 }
+

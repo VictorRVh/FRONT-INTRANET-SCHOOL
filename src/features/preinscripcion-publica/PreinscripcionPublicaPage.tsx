@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Steps } from '@/components/ui/Steps'
 import { apiErrorMessage, fieldErrors, isValidationError } from '@/lib/http'
-import { buildPayload, checkDni, checkRepDni, registrarPreinscripcion } from './api'
-import type { ResultadoRegistro, SolicitudResumen } from './api'
+import { buildPayload, checkDni, checkRepDni, registrarPreinscripcion } from '@/features/shared/api'
+import type { ResultadoRegistro, SolicitudResumen } from '@/features/shared/api'
 import { descargarConsentimientoPdf } from './consentimientoPdf'
 import { createEmptyForm } from './types'
 import type { PreinscripcionForm } from './types'
@@ -418,3 +418,4 @@ export function PreinscripcionPublicaPage() {
     </Marco>
   )
 }
+

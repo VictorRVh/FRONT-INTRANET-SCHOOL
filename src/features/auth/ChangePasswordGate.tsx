@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { FormError } from '@/features/shared/FormError'
 import { fieldErrors } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
-import { changePassword } from './api'
+import { changePassword } from '@/features/shared/api'
 
 export function ChangePasswordGate() {
   const queryClient = useQueryClient()
@@ -111,3 +111,4 @@ export function ChangePasswordGate() {
     </main>
   )
 }
+

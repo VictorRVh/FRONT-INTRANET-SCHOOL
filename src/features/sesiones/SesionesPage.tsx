@@ -13,8 +13,8 @@ import { ListError } from '@/features/shared/ListError'
 import { useList } from '@/features/shared/useList'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { formatDateTime } from '@/lib/format'
-import { sesionesApi } from './api'
-import type { SesionCompleta } from './api'
+import { sesionesApi } from '@/features/shared/api'
+import type { SesionCompleta } from '@/features/shared/api'
 
 export function SesionesPage() {
   const perms = useMenuPermissions('/sesion')
@@ -126,3 +126,4 @@ export function SesionesPage() {
     </div>
   )
 }
+

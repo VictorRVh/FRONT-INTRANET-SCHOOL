@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatDateTime } from '@/lib/format'
 import { findMenuByRuta, useAuthStore } from '@/stores/auth'
-import { notificacionesApi } from './api'
+import { notificacionesApi } from '@/features/shared/api'
 
 export function NotificationsBell() {
   const menus = useAuthStore((state) => state.menus)
@@ -145,3 +145,4 @@ export function NotificationsBell() {
     </div>
   )
 }
+

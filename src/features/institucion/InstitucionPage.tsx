@@ -9,7 +9,7 @@ import { cursoConfig } from '@/features/curso/config'
 import { ListError } from '@/features/shared/ListError'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { institucionApi } from './api'
+import { institucionApi } from '@/features/shared/api'
 
 export function InstitucionPage() {
   const [params, setParams] = useSearchParams()
@@ -138,3 +138,4 @@ export function InstitucionPage() {
     </div>
   )
 }
+

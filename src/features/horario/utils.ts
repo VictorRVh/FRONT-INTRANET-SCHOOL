@@ -1,4 +1,4 @@
-import type { Docente } from './api'
+import type { Docente } from '@/features/shared/api'
 
 export function nombreDocente(docente?: Docente | null): string {
   if (!docente) return 'Sin docente'
@@ -10,3 +10,4 @@ export function nombreDocente(docente?: Docente | null): string {
 export function claveSlot(diaSemanaId: number, bloqueHorarioId: number): string {
   return `${diaSemanaId}|${bloqueHorarioId}`
 }
+

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { Spinner } from '@/components/ui/Spinner'
 import { ChangePasswordGate } from '@/features/auth/ChangePasswordGate'
-import { fetchMe } from '@/features/auth/api'
+import { fetchMe } from '@/features/shared/api'
 import { useAuthStore } from '@/stores/auth'
 
 function CenteredStatus({ children }: { children: ReactNode }) {
@@ -71,3 +71,4 @@ export function RequireAuth() {
 
   return <Outlet />
 }
+

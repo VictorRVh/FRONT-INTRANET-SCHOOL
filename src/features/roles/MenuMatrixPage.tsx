@@ -8,8 +8,8 @@ import { useRolesSelect } from '@/features/shared/useRolesSelect'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { apiErrorMessage } from '@/lib/http'
 import type { Rol } from '@/lib/types'
-import { flattenTree, rolesApi } from './api'
-import type { MenuRolPivot, MenuTreeNode } from './api'
+import { flattenTree, rolesApi } from '@/features/shared/api'
+import type { MenuRolPivot, MenuTreeNode } from '@/features/shared/api'
 import {
   collectIds,
   isTecnico,
@@ -516,3 +516,4 @@ export function MenuMatrixPage() {
     </div>
   )
 }
+

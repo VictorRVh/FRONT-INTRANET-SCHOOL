@@ -6,8 +6,8 @@ import { Modal } from '@/components/ui/Modal'
 import { Spinner } from '@/components/ui/Spinner'
 import { apiErrorMessage } from '@/lib/http'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { usuariosApi } from './api'
-import type { UsuarioCompleto } from './api'
+import { usuariosApi } from '@/features/shared/api'
+import type { UsuarioCompleto } from '@/features/shared/api'
 
 interface UsuarioDetailModalProps {
   open: boolean
@@ -107,3 +107,4 @@ export function UsuarioDetailModal({ open, usuarioId, onClose }: UsuarioDetailMo
     </Modal>
   )
 }
+

@@ -11,8 +11,8 @@ import { Select } from '@/components/ui/Select'
 import { ListError } from '@/features/shared/ListError'
 import { useList } from '@/features/shared/useList'
 import { formatDateTime } from '@/lib/format'
-import { notificacionesApi } from './api'
-import type { NotificacionCompleta } from './api'
+import { notificacionesApi } from '@/features/shared/api'
+import type { NotificacionCompleta } from '@/features/shared/api'
 
 export function NotificacionesPage() {
   const queryClient = useQueryClient()
@@ -140,3 +140,4 @@ export function NotificacionesPage() {
     </div>
   )
 }
+

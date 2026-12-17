@@ -1,12 +1,19 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { TabNavigation } from '@/components/ui/TabNavigation'
 import { FormError } from '@/features/shared/FormError'
 import { QueryState } from '@/features/shared/QueryState'
-import { horarioApi } from './api'
-import type { BloqueHorario, DiaSemana, SlotDisponibilidad } from './api'
+import { horarioApi, useApiList } from '@/features/shared/api'
+import type {
+  BloqueHorario,
+  CargaAcademica,
+  DiaSemana,
+  Disponibilidad,
+  Docente,
+  SlotDisponibilidad,
+} from '@/features/shared/api'
 import { DisponibilidadGrid } from './DisponibilidadGrid'
 import { nombreDocente } from './utils'
 
@@ -32,13 +39,16 @@ export function DisponibilidadStep({
   const [docenteId, setDocenteId] = useState<number | null>(null)
   const [cursoId, setCursoId] = useState<number | null>(null)
 
-  const docentesQuery = useQuery({
-    queryKey: ['horario', 'docentes'],
-    queryFn: horarioApi.docentes,
+  const docentesQuery = useApiList<Docente>('usuario', {
+    sort: 'apellido_paterno',
+    fields: [
+      { field: 'rol_id', value: 7 },
+      { field: 'activo', value: true },
+    ],
   })
-  const cargasQuery = useQuery({
-    queryKey: ['horario', 'cargas', gradoId],
-    queryFn: () => horarioApi.cargas(gradoId),
+  const cargasQuery = useApiList<CargaAcademica>('carga-academica', {
+    sort: 'curso_id',
+    fields: [{ field: 'grado_id', value: gradoId }],
   })
 
   const docentes = docentesQuery.data?.data ?? []
@@ -46,17 +56,17 @@ export function DisponibilidadStep({
   const docenteActual = docentes.find((item) => item.id === docenteId) ?? docentes[0]
   const cursoActual = cargas.find((item) => item.curso_id === cursoId) ?? cargas[0]
 
-  const disponibilidadDocenteQuery = useQuery({
-    queryKey: ['horario', 'disponibilidad-docente', docenteActual?.id],
-    queryFn: () => horarioApi.disponibilidadDocente(docenteActual!.id),
-    enabled: modo === 'docente' && Boolean(docenteActual),
-  })
+  const disponibilidadDocenteQuery = useApiList<Disponibilidad>(
+    'disponibilidad-docente',
+    { fields: [{ field: 'docente_id', value: docenteActual!.id }] },
+    { enabled: modo === 'docente' && Boolean(docenteActual) },
+  )
 
-  const disponibilidadCursoQuery = useQuery({
-    queryKey: ['horario', 'disponibilidad-asignatura', cursoActual?.curso_id],
-    queryFn: () => horarioApi.disponibilidadAsignatura(cursoActual!.curso_id),
-    enabled: modo === 'asignatura' && Boolean(cursoActual),
-  })
+  const disponibilidadCursoQuery = useApiList<Disponibilidad>(
+    'disponibilidad-asignatura',
+    { fields: [{ field: 'curso_id', value: cursoActual!.curso_id }] },
+    { enabled: modo === 'asignatura' && Boolean(cursoActual) },
+  )
 
   const guardarDias = useMutation({
     mutationFn: horarioApi.guardarDiasLaborables,
@@ -91,7 +101,7 @@ export function DisponibilidadStep({
           query: disponibilidadDocenteQuery,
           guardar: (slots: SlotDisponibilidad[]) =>
             horarioApi.guardarDisponibilidadDocente(docenteActual!.id, slots),
-          invalidar: ['horario', 'disponibilidad-docente', docenteActual?.id],
+          invalidar: ['disponibilidad-docente'],
         }
       : {
           etiqueta: 'Asignatura',
@@ -105,7 +115,7 @@ export function DisponibilidadStep({
           query: disponibilidadCursoQuery,
           guardar: (slots: SlotDisponibilidad[]) =>
             horarioApi.guardarDisponibilidadAsignatura(cursoActual!.curso_id, slots),
-          invalidar: ['horario', 'disponibilidad-asignatura', cursoActual?.curso_id],
+          invalidar: ['disponibilidad-asignatura'],
         }
 
   return (
@@ -171,3 +181,4 @@ export function DisponibilidadStep({
     </QueryState>
   )
 }
+

@@ -9,7 +9,7 @@ import type { CrudConfig } from '@/features/crud/types'
 import { grupoConfig } from '@/features/grupo/config'
 import { viewOne } from '@/features/shared/api'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
-import { calendarioApi } from '@/features/anio-lectivo/calendarioApi'
+import { calendarioApi } from '@/features/shared/api'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { useAulaNavigation } from './useAulaNavigation'
 
@@ -160,3 +160,4 @@ export function AulasPage() {
     </div>
   )
 }
+

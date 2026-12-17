@@ -8,8 +8,8 @@ import type { DataTableColumn } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/features/shared/QueryState'
 import { formatDate } from '@/lib/format'
-import { docenteApi, horaCorta } from './api'
-import type { SesionHoy } from './api'
+import { docenteApi, horaCorta } from '@/features/shared/api'
+import type { SesionHoy } from '@/features/shared/api'
 
 /** Inicio del docente: sesiones de hoy y pendientes del día. */
 export function HoyPage() {
@@ -123,3 +123,4 @@ export function HoyPage() {
     </div>
   )
 }
+

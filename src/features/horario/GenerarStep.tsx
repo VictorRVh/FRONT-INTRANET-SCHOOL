@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { isAxiosError } from 'axios'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
 import { FormError } from '@/features/shared/FormError'
 import { QueryState } from '@/features/shared/QueryState'
 import { AulaSelect } from './AulaSelect'
-import { horarioApi } from './api'
-import type { ResultadoGeneracion } from './api'
-import { useAulasGrado } from './useAulasGrado'
+import { horarioApi, useApiPost } from '@/features/shared/api'
+import type { ResultadoGeneracion, Verificacion } from '@/features/shared/api'
+import { useAulasGrado } from './api'
 
 interface GenerarStepProps {
   anioId: number
@@ -32,11 +32,11 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
   const { query: aulasQuery, aulas, aulaActual, selectAula } = useAulasGrado(anioId, gradoId)
   const [confirmarReemplazo, setConfirmarReemplazo] = useState(false)
 
-  const verificacionQuery = useQuery({
-    queryKey: ['horario', 'verificar', anioId, aulaActual?.id],
-    queryFn: () => horarioApi.verificar(anioId, aulaActual!.id),
-    enabled: Boolean(aulaActual),
-  })
+  const verificacionQuery = useApiPost<Verificacion>(
+    '/academico/horario/verificar',
+    { anio_lectivo_id: anioId, aula_id: aulaActual!.id },
+    { enabled: Boolean(aulaActual) },
+  )
 
   const generar = useMutation({
     mutationFn: (reemplazar: boolean) =>
@@ -161,3 +161,5 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
     </>
   )
 }
+
+

@@ -9,12 +9,10 @@ import type { DataTableColumn } from '@/components/ui/DataTable'
 import { Modal } from '@/components/ui/Modal'
 import { CrudFormModal } from '@/features/crud/CrudFormModal'
 import { QueryState } from '@/features/shared/QueryState'
-import { deleteOne } from '@/features/shared/api'
+import { deleteOne, useApiList } from '@/features/shared/api'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { diaSemanaConfig } from '@/features/dia-semana/config'
-import type { DiaSemana } from './api'
-import { useQuery } from '@tanstack/react-query'
-import { horarioApi } from './api'
+import type { DiaSemana } from '@/features/shared/api'
 
 interface DiasSemanaModalProps {
   onClose: () => void
@@ -25,7 +23,7 @@ export function DiasSemanaModal({ onClose }: DiasSemanaModalProps) {
   const permisosDia = useMenuPermissions('/dia-semana')
   const permisosHorario = useMenuPermissions('/horario')
   const permisos = permisosDia ?? permisosHorario
-  const query = useQuery({ queryKey: ['horario', 'dias'], queryFn: horarioApi.dias })
+  const query = useApiList<DiaSemana>('dia-semana', { sort: 'orden' })
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
   const [deleting, setDeleting] = useState<DiaSemana | null>(null)
@@ -146,6 +144,7 @@ export function DiasSemanaModal({ onClose }: DiasSemanaModalProps) {
     </Modal>
   )
 }
+
 
 
 

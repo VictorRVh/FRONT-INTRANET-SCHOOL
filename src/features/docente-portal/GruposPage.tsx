@@ -9,8 +9,8 @@ import type { DataTableColumn } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
-import { docenteApi, horaCorta } from './api'
-import type { DetalleHorario, EstudianteRoster, GrupoDocente, NotaDocente } from './api'
+import { docenteApi, horaCorta } from '@/features/shared/api'
+import type { DetalleHorario, EstudianteRoster, GrupoDocente, NotaDocente } from '@/features/shared/api'
 
 type Pestana = 'estudiantes' | 'horario' | 'notas'
 
@@ -210,3 +210,4 @@ function DetalleGrupo({ grupoId, pestana, onCambiarPestana, onVolver }: DetalleG
     </div>
   )
 }
+

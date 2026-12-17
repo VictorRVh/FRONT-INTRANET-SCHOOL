@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { changePassword } from '@/features/auth/api'
+import { changePassword } from '@/features/shared/api'
 import { FormError } from '@/features/shared/FormError'
 import { fieldErrors } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
-import { updateProfile } from './api'
-import type { ProfilePayload } from './api'
+import { updateProfile } from '@/features/shared/api'
+import type { ProfilePayload } from '@/features/shared/api'
 
 function emptyToNull(value: string): string | null {
   return value.trim() === '' ? null : value.trim()
@@ -245,3 +245,5 @@ export function ProfilePage() {
     </div>
   )
 }
+
+

@@ -12,9 +12,9 @@ import { FormError } from '@/features/shared/FormError'
 import { QueryState } from '@/features/shared/QueryState'
 import { deleteOne, storeOne } from '@/features/shared/api'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
-import type { BloqueHorario } from './api'
+import type { BloqueHorario } from '@/features/shared/api'
 import { bloquesNivelConfig } from './bloquesNivel'
-import { useBloquesNivel } from './useBloquesNivel'
+import { useBloquesNivel } from './api'
 
 interface BloquesNivelModalProps {
   nivel: string
@@ -199,3 +199,5 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
     </Modal>
   )
 }
+
+

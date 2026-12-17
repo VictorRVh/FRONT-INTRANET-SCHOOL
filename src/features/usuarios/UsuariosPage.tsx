@@ -18,8 +18,8 @@ import { useRolesSelect } from '@/features/shared/useRolesSelect'
 import { formatDateTime } from '@/lib/format'
 import { UsuarioDetailModal } from './UsuarioDetailModal'
 import { UsuarioFormModal } from './UsuarioFormModal'
-import { usuariosApi } from './api'
-import type { UsuarioCompleto } from './api'
+import { usuariosApi } from '@/features/shared/api'
+import type { UsuarioCompleto } from '@/features/shared/api'
 
 export function UsuariosPage() {
   const perms = useMenuPermissions('/usuarios')
@@ -211,3 +211,4 @@ export function UsuariosPage() {
     </div>
   )
 }
+

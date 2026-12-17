@@ -6,7 +6,7 @@ import { CrudPage } from '@/features/crud/CrudPage'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { preinscripcionConfig } from './config'
-import type { ResultadoRegistro } from '@/features/preinscripcion-publica/api'
+import type { ResultadoRegistro } from '@/features/shared/api'
 
 interface EstadoNavegacion {
   preinscripcionCreada?: ResultadoRegistro
@@ -54,3 +54,4 @@ export function PreinscripcionPage() {
     />
   )
 }
+

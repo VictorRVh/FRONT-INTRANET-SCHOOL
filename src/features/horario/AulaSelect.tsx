@@ -1,5 +1,5 @@
 import { Select } from '@/components/ui/Select'
-import type { Aula } from './api'
+import type { Aula } from '@/features/shared/api'
 
 interface AulaSelectProps {
   aulas: Aula[]
@@ -30,3 +30,4 @@ export function AulaSelect({
     />
   )
 }
+

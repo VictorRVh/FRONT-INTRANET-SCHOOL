@@ -13,8 +13,8 @@ import { Select } from '@/components/ui/Select'
 import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
-import { docenteApi, fechaHoy, horaCorta } from './api'
-import type { EstudianteRoster, HistorialAsistencia, Planilla } from './api'
+import { docenteApi, fechaHoy, horaCorta } from '@/features/shared/api'
+import type { EstudianteRoster, HistorialAsistencia, Planilla } from '@/features/shared/api'
 
 type EstadoAsistencia = 'presente' | 'tardanza' | 'ausente' | 'justificado'
 type Pestana = 'planilla' | 'historial'
@@ -325,3 +325,4 @@ function HistorialAsistencia() {
     </QueryState>
   )
 }
+

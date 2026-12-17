@@ -1,4 +1,4 @@
-import type { MenuRolPivot, MenuTreeNode } from './api'
+import type { MenuRolPivot, MenuTreeNode } from '@/features/shared/api'
 
 export type AccessKey = keyof MenuRolPivot
 export type AccessState = Record<number, MenuRolPivot>
@@ -153,3 +153,4 @@ export function groupByArea<T extends { area?: string | null }>(
     })
     .map(([area, list]) => ({ area, items: list }))
 }
+

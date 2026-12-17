@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { apiErrorMessage, retryAfterSeconds } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
-import { login } from './api'
+import { login } from '@/features/shared/api'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -84,3 +84,4 @@ export function LoginPage() {
     </main>
   )
 }
+

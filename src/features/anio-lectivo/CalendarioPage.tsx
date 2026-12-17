@@ -11,8 +11,8 @@ import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { calendarioApi } from './calendarioApi'
-import type { AnioLectivoResumen } from './calendarioApi'
+import { calendarioApi } from '@/features/shared/api'
+import type { AnioLectivoResumen } from '@/features/shared/api'
 
 const MESES = [
   'Enero',
@@ -501,3 +501,4 @@ export function CalendarioPage() {
     </div>
   )
 }
+

@@ -10,8 +10,8 @@ import { FormError } from '@/features/shared/FormError'
 import { useRolesSelect } from '@/features/shared/useRolesSelect'
 import { fieldErrors } from '@/lib/http'
 import { downloadCredentialsPdf } from './credentialsPdf'
-import { usuariosApi } from './api'
-import type { UsuarioCompleto, UsuarioFormPayload } from './api'
+import { usuariosApi } from '@/features/shared/api'
+import type { UsuarioCompleto, UsuarioFormPayload } from '@/features/shared/api'
 
 interface UsuarioFormModalProps {
   usuario: UsuarioCompleto | null
@@ -319,3 +319,4 @@ export function UsuarioFormModal({ usuario, onClose }: UsuarioFormModalProps) {
     </Modal>
   )
 }
+

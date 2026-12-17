@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumbs'
-import { institucionApi } from '@/features/institucion/api'
+import { institucionApi } from '@/features/shared/api'
 import { findMenuByRuta, useAuthStore } from '@/stores/auth'
 import type { Menu } from '@/lib/types'
 import { rootFromPath, tabId } from './modulos'
@@ -143,3 +143,4 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
 
   return items
 }
+

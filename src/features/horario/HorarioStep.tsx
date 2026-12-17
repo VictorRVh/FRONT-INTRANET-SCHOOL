@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Printer } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Select'
 import { QueryState } from '@/features/shared/QueryState'
 import { AulaSelect } from './AulaSelect'
 import { GrillaHorario } from './GrillaHorario'
-import { horarioApi } from './api'
-import { useAulasGrado } from './useAulasGrado'
+import { useApiPost } from '@/features/shared/api'
+import type { Grilla } from '@/features/shared/api'
+import { useAulasGrado } from './api'
 import { claveSlot } from './utils'
 
 interface HorarioStepProps {
@@ -32,11 +32,11 @@ export function HorarioStep({
   )
   const [docenteId, setDocenteId] = useState<number | null>(null)
 
-  const grillaQuery = useQuery({
-    queryKey: ['horario', 'grilla', anioId, aulaActual?.id, tipo],
-    queryFn: () => horarioApi.grilla(anioId, aulaActual!.id, tipo),
-    enabled: Boolean(aulaActual),
-  })
+  const grillaQuery = useApiPost<Grilla>(
+    '/academico/horario/grilla',
+    { anio_lectivo_id: anioId, aula_id: aulaActual!.id, tipo },
+    { enabled: Boolean(aulaActual) },
+  )
 
   const grilla = grillaQuery.data
   const detalles = grilla?.detalles ?? []
