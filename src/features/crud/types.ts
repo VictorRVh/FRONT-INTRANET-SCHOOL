@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/components/ui/Select'
 
-export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox' | 'repeatable'
+export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox' | 'repeatable' | 'file'
 
 export interface FieldConfig {
   name: string
@@ -27,6 +27,16 @@ export interface FieldConfig {
   addLabel?: string
   /** Encabezado de sección que se dibuja antes del campo (solo en el formulario). */
   section?: string
+  /** Para type='file': endpoint (ruta de la API) que recibe el archivo en FormData. */
+  uploadEndpoint?: string
+  /** Para type='file': clave del archivo en el FormData (por defecto, el nombre del campo). */
+  uploadKey?: string
+  /** Para type='file': value MIME aceptados, ej. 'image/png,image/jpeg'. */
+  accept?: string
+  /** Para type='file': tamaño máximo en KB. */
+  maxSizeKB?: number
+  /** Para type='file': texto de ayuda bajo el control (dimensiones recomendadas). */
+  hint?: string
 }
 
 export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation' | 'currency'
@@ -99,6 +109,10 @@ export interface CrudConfig {
   onCreated?: (record: Record<string, unknown>) => void | Promise<void>
   /** Transforma el payload antes de enviarlo al backend. */
   beforeSubmit?: (payload: Record<string, unknown>) => Record<string, unknown>
+  /** Ancho del diálogo del formulario ('md' 512px, 'lg' 672px, 'xl' 896px). */
+  modalSize?: 'md' | 'lg' | 'xl'
+  /** Columnas del formulario (2 por defecto; 3 en formularios largos para evitar scroll). */
+  formColumns?: 2 | 3
 }
 
 /** Lee un valor anidado tipo 'usuario.email' de un registro. */

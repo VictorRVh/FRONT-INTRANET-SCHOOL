@@ -26,6 +26,16 @@ const INSTITUCION_MENU: Menu = {
   permisos: { ver: true, crear: false, editar: false, eliminar: false },
 }
 
+const DATOS_INSTITUCION_MENU: Menu = {
+  id: -2,
+  menu_padre_id: null,
+  nombre: 'Datos de Institución',
+  icono: 'building',
+  ruta: '/datos-institucion',
+  orden: 0,
+  permisos: { ver: true, crear: false, editar: false, eliminar: false },
+}
+
 const ANIO_LECTIVO_MENU: Menu = {
   id: -3,
   menu_padre_id: null,
@@ -124,6 +134,8 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
   const menus = allMenus.filter((menu) => !isHiddenMenu(menu))
   const roots = visibleRoots(menus)
   const puedeVerInstitucion = tieneAccesoInstitucion(allMenus)
+  const puedeVerDatosInstitucion =
+    findMenuByRuta(allMenus, '/datos-institucion')?.permisos.ver ?? false
   const puedeVerAnioLectivo = findMenuByRuta(allMenus, '/anio-lectivo')?.permisos.ver ?? false
   const puedeVerAulas = findMenuByRuta(allMenus, '/aula')?.permisos.ver ?? false
   const puedeVerSeccion = findMenuByRuta(allMenus, '/seccion')?.permisos.ver ?? false
@@ -209,11 +221,18 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
             <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
           )}
 
+          {roots.length === 0 && puedeVerDatosInstitucion && (
+            <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
+          )}
+
           {roots.map((root, index) => (
             <Fragment key={root.id}>
               {renderRoot(root)}
               {index === 0 && puedeVerInstitucion && (
                 <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
+              )}
+              {index === 0 && puedeVerDatosInstitucion && (
+                <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
               )}
             </Fragment>
           ))}

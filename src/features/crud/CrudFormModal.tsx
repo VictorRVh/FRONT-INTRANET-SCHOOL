@@ -1,14 +1,15 @@
 import { Fragment, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus } from '@phosphor-icons/react'
+import { Plus, UploadSimple } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { FormError } from '@/features/shared/FormError'
-import { fieldErrors } from '@/lib/http'
+import { apiErrorMessage, assetUrl, fieldErrors, http } from '@/lib/http'
+import type { Envelope } from '@/lib/types'
 import { storeOne, updateOne } from '../shared/api'
 import { useSelectOptions } from './useSelectOptions'
 import type { CrudConfig, FieldConfig } from './types'
@@ -134,6 +135,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
       open
       title={`${record ? 'Editar' : 'Nuevo'} — ${config.singular ?? config.title}`}
       onClose={onClose}
+      size={config.modalSize ?? 'md'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
@@ -145,7 +147,11 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
         </>
       }
     >
-      <form id="crud-form" onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+      <form
+        id="crud-form"
+        onSubmit={handleSubmit}
+        className={`grid gap-3 ${config.formColumns === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
+      >
         <div className="col-span-full">
           <FormError error={mutation.error} />
           {sourcesError ? (
@@ -165,7 +171,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
             return (
               <Fragment key={field.name}>
                 {encabezado}
-                <div className="col-span-full">
+                <div>
                   <Checkbox
                     label={field.label}
                     checked={Boolean(values[field.name])}
@@ -284,6 +290,21 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
             )
           }
 
+          if (field.type === 'file') {
+            return (
+              <Fragment key={field.name}>
+                {encabezado}
+                <div className="col-span-full">
+                  <FileField
+                    field={field}
+                    value={String(values[field.name] ?? '')}
+                    onChange={(value) => setValues((prev) => ({ ...prev, [field.name]: value }))}
+                  />
+                </div>
+              </Fragment>
+            )
+          }
+
           const esDni = field.name === 'dni' || field.name.endsWith('_dni')
           return (
             <Fragment key={field.name}>
@@ -344,6 +365,107 @@ function TextareaField({ field, value, error, onChange }: TextareaFieldProps) {
           error ? 'focus:outline-gray-900' : 'focus:outline-gray-500'
         }`}
       />
+      {error && <p className="text-xs text-gray-700">{error}</p>}
+    </div>
+  )
+}
+
+interface FileFieldProps {
+  field: FieldConfig
+  value: string
+  onChange: (value: string) => void
+}
+
+/**
+ * Control de subida: valida tipo y tamaño en cliente, sube el archivo al
+ * endpoint configurado y guarda en el formulario la ruta pública devuelta.
+ */
+function FileField({ field, value, onChange }: FileFieldProps) {
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const preview = assetUrl(value)
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setError(null)
+
+    const maxSizeKB = field.maxSizeKB ?? 500
+    if (field.accept && !field.accept.split(',').some((tipo) => tipo.trim() === file.type)) {
+      setError('Formato no permitido.')
+      return
+    }
+    if (file.size > maxSizeKB * 1024) {
+      setError(`El archivo supera los ${maxSizeKB} KB.`)
+      return
+    }
+    if (!field.uploadEndpoint) {
+      setError('Este campo no tiene endpoint de carga configurado.')
+      return
+    }
+
+    const body = new FormData()
+    body.append(field.uploadKey ?? field.name, file)
+
+    setUploading(true)
+    try {
+      const { data } = await http.post<Envelope<{ url: string }>>(
+        `/${field.uploadEndpoint.replace(/^\//, '')}`,
+        body,
+      )
+      const url = data.data?.url
+      if (!url) throw new Error('Sin ruta de archivo')
+      onChange(url)
+    } catch (uploadError) {
+      setError(apiErrorMessage(uploadError, 'No se pudo subir el archivo.'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-medium text-gray-700">{field.label}</span>
+
+      <div className="flex items-center gap-4">
+        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-soft bg-gray-50">
+          {preview ? (
+            <img src={preview} alt={field.label} className="size-full object-contain p-1" />
+          ) : (
+            <UploadSimple size={20} className="text-gray-500" />
+          )}
+        </div>
+
+        <div className="flex flex-col items-start gap-1">
+          <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-50">
+            <UploadSimple size={16} />
+            {uploading ? 'Subiendo…' : preview ? 'Cambiar imagen' : 'Subir imagen'}
+            <input
+              type="file"
+              accept={field.accept}
+              className="sr-only"
+              disabled={uploading}
+              onChange={handleFile}
+            />
+          </label>
+          {preview && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={uploading}
+              onClick={() => {
+                onChange('')
+                setError(null)
+              }}
+            >
+              Quitar
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {field.hint && <p className="text-xs text-gray-600">{field.hint}</p>}
       {error && <p className="text-xs text-gray-700">{error}</p>}
     </div>
   )

@@ -12,6 +12,7 @@ import { CrudFormModal } from '@/features/crud/CrudFormModal'
 import { fetchAll } from '@/features/shared/api'
 import { ListError } from '@/features/shared/ListError'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
+import { assetUrl } from '@/lib/http'
 import { datosInstitucionConfig } from './config'
 
 export interface DatoInstitucion extends Record<string, unknown> {
@@ -24,14 +25,27 @@ export interface DatoInstitucion extends Record<string, unknown> {
   ubigeo?: string | null
   telefono?: string | null
   correo?: string | null
+  denominacion_anio?: string | null
+  nombre_director?: string | null
+  tipo_gestion?: string | null
+  resolucion_autorizacion?: string | null
+  resolucion_conversion?: string | null
+  ugel?: string | null
+  drep?: string | null
   logo_url?: string | null
   activo?: boolean
 }
 
-/** Campos de la ficha; razón social, nombre comercial y estado van en la cabecera. */
+/** Campos de la ficha; razón social, nombre comercial, logo y estado van en la cabecera. */
 const CAMPOS_FICHA = datosInstitucionConfig.fields.filter(
-  (field) => field.name !== 'razon_social' && field.name !== 'nombre_comercial' && field.name !== 'activo',
+  (field) =>
+    field.name !== 'razon_social' &&
+    field.name !== 'nombre_comercial' &&
+    field.name !== 'logo_url' &&
+    field.name !== 'activo',
 )
+
+const ETIQUETAS_GESTION: Record<string, string> = { publica: 'Pública', privada: 'Privada' }
 
 function DatoFicha({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -87,7 +101,7 @@ export function DatosInstitucionPage() {
               <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line-soft bg-gray-50">
                 {logoVisible ? (
                   <img
-                    src={registro.logo_url ?? ''}
+                    src={assetUrl(registro.logo_url)}
                     alt={`Logo de ${registro.razon_social ?? 'la institución'}`}
                     className="size-full object-contain p-2"
                     onError={() => setFailedLogo(registro.logo_url ?? null)}
@@ -115,17 +129,10 @@ export function DatosInstitucionPage() {
               {CAMPOS_FICHA.map((field) => {
                 const raw = registro[field.name as keyof DatoInstitucion]
                 const value = raw === null || raw === undefined ? '' : String(raw).trim()
+                const texto = field.name === 'tipo_gestion' ? (ETIQUETAS_GESTION[value] ?? value) : value
                 return (
                   <DatoFicha key={field.name} label={field.label}>
-                    {value ? (
-                      field.name === 'logo_url' ? (
-                        <span className="break-all">{value}</span>
-                      ) : (
-                        value
-                      )
-                    ) : (
-                      <span className="text-gray-500">-</span>
-                    )}
+                    {texto || <span className="text-gray-500">-</span>}
                   </DatoFicha>
                 )
               })}

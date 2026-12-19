@@ -22,6 +22,8 @@ export const HIDDEN_ROUTES = new Set([
   '/comprobante-pago',
   '/detalle-comprobante',
   '/correlativo',
+  // Se muestra como opción fija del sidebar, no dentro del hub de Tesorería.
+  '/datos-institucion',
 ])
 
 export function isHiddenMenu(menu: Menu): boolean {

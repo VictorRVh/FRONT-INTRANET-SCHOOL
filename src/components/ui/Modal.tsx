@@ -8,18 +8,15 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
-  /** Ancho máximo del diálogo; por defecto max-w-lg. */
+  /** Ancho máximo explícito para vistas que lo necesitan. */
   maxWidthClassName?: string
+  /** Ancho para formularios largos; md por defecto. */
+  size?: 'md' | 'lg' | 'xl'
 }
 
-export function Modal({
-  open,
-  title,
-  onClose,
-  children,
-  footer,
-  maxWidthClassName = 'max-w-lg',
-}: ModalProps) {
+export function Modal({ open, title, onClose, children, footer, maxWidthClassName, size = 'md' }: ModalProps) {
+  const widthClassName = maxWidthClassName ?? (size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg')
+
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
@@ -43,9 +40,9 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative max-h-[90vh] w-full ${maxWidthClassName} overflow-y-auto rounded-3xl border border-line bg-white p-6 shadow-[0_16px_40px_rgba(19,19,19,.16)]`}
+        className={`relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_16px_40px_rgba(19,19,19,.16)] ${widthClassName}`}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <h2 className="text-base font-semibold text-gray-900">{title}</h2>
           <button
             type="button"
@@ -56,9 +53,9 @@ export function Modal({
             <X size={16} />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>
         {footer && (
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line-soft bg-white px-6 py-4 sm:flex-row sm:justify-end">
             {footer}
           </div>
         )}
