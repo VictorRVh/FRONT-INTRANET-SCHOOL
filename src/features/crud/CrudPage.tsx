@@ -36,7 +36,10 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
   const [deleting, setDeleting] = useState<Record<string, unknown> | null>(null)
   const initialFields = (config.filters ?? [])
     .filter((filter) => filter.defaultValue)
-    .map((filter) => ({ field: filter.field, value: filter.defaultValue as string }))
+    .map((filter) => ({
+      field: filter.field,
+      value: filter.numeric ? Number(filter.defaultValue) : (filter.defaultValue as string),
+    }))
 
   const [filterValues, setFilterValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -152,7 +155,10 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
                 onChange={(event) => {
                   const value = event.target.value
                   setFilterValues((prev) => ({ ...prev, [filter.field]: value }))
-                  list.updateFilter(filter.field, value || null)
+                  list.updateFilter(
+                    filter.field,
+                    value === '' ? null : filter.numeric ? Number(value) : value,
+                  )
                 }}
               />
             ))}

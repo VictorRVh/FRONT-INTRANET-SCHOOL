@@ -15,7 +15,6 @@ import { conceptoPagoConfig } from '@/features/concepto-pago/config'
 import { correlativoConfig } from '@/features/correlativo/config'
 import { cursoConfig } from '@/features/curso/config'
 import type { CrudConfig } from '@/features/crud/types'
-import { datosInstitucionConfig } from '@/features/datos-institucion/config'
 import { detalleComprobanteConfig } from '@/features/detalle-comprobante/config'
 import { desempenoConfig } from '@/features/desempeno/config'
 import { diaSemanaConfig } from '@/features/dia-semana/config'
@@ -40,7 +39,6 @@ import { recursoConfig } from '@/features/recurso/config'
 import { seccionConfig } from '@/features/seccion/config'
 import { sesionAcademicaConfig } from '@/features/sesion-academica/config'
 import { sesionVirtualConfig } from '@/features/sesion-virtual/config'
-import { tarifaConfig } from '@/features/tarifa/config'
 import { tareaConfig } from '@/features/tarea/config'
 import { tipoMovimientoMatriculaConfig } from '@/features/tipo-movimiento-matricula/config'
 import { tipoRecursoConfig } from '@/features/tipo-recurso/config'
@@ -81,9 +79,7 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/instrumento-evaluacion', instrumentoEvaluacionConfig],
   ['/elemento-evaluacion', elementoEvaluacionConfig],
   ['/calificacion', calificacionConfig],
-  ['/datos-institucion', datosInstitucionConfig],
   ['/concepto-pago', conceptoPagoConfig],
-  ['/tarifa', tarifaConfig],
   ['/obligacion-pago', obligacionPagoConfig],
   ['/pago', pagoConfig],
   ['/aplicacion-pago', aplicacionPagoConfig],
@@ -110,6 +106,16 @@ for (const [ruta, config] of crudConfigs) {
  * El fallback de Suspense vive en AppShell (`<PageLoader />`).
  */
 export const PAGE_REGISTRY: Record<string, ComponentType> = {
+  '/datos-institucion': lazy(() =>
+    import('@/features/datos-institucion/DatosInstitucionPage').then((m) => ({
+      default: m.DatosInstitucionPage,
+    })),
+  ),
+  '/tarifa': lazy(() =>
+    import('@/features/tarifa/TarifaPage').then((m) => ({
+      default: m.TarifaPage,
+    })),
+  ),
   '/horario': lazy(() =>
     import('@/features/horario/HorarioPage').then((m) => ({ default: m.HorarioPage })),
   ),

@@ -5,7 +5,7 @@ import { useAdminNavigation } from '@/features/administracion/useAdminNavigation
 import { useAulaNavigation } from '@/features/aula/useAulaNavigation'
 import { useModuleNavigation } from '@/features/navigation/useModuleNavigation'
 import { useBreadcrumbs } from '@/features/navigation/useBreadcrumbs'
-import { rootFromPath, tabId } from '@/features/navigation/modulos'
+import { isTreasuryModule, rootFromPath, tabId } from '@/features/navigation/modulos'
 import { useAuthStore } from '@/stores/auth'
 import { Navbar } from './Navbar'
 import { Sidebar } from './Sidebar'
@@ -57,7 +57,7 @@ export function AppShell() {
           id: (tab.ruta ?? '').replace(/^\//, ''),
           label: tab.nombre,
         }))
-      : moduleRoot
+      : moduleRoot && !isTreasuryModule(moduleRoot)
         ? moduleNavigation.tabs.map((tab) => ({ id: tabId(tab), label: tab.nombre }))
         : pathname === '/aula'
           ? aulaNavigation.tabs
@@ -69,7 +69,7 @@ export function AppShell() {
       ? (docenteTab ?? docenteTabs[0].id)
       : pathname === '/administracion'
       ? (active?.ruta ?? '').replace(/^\//, '')
-      : moduleRoot
+      : moduleRoot && !isTreasuryModule(moduleRoot)
         ? moduleNavigation.active ? tabId(moduleNavigation.active) : ''
         : pathname === '/aula'
           ? aulaNavigation.activeId

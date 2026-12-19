@@ -64,6 +64,8 @@ export interface FilterConfig {
   containerClassName?: string
   /** Valor seleccionado por defecto (debe coincidir con el value de una opción). */
   defaultValue?: string
+  /** Enviar el valor como número (filtros por id) para que el backend compare exacto. */
+  numeric?: boolean
 }
 
 export interface CrudConfig {

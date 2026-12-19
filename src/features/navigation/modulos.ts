@@ -14,6 +14,10 @@ export function hubRuta(name: string): string {
   return `/modulo/${slugifyModule(name)}`
 }
 
+export function isTreasuryModule(menu: Menu): boolean {
+  return slugifyModule(menu.nombre) === 'tesoreria'
+}
+
 export function rootFromPath(menus: Menu[], pathname: string): Menu | undefined {
   const match = /^\/modulo\/([^/]+)\/?$/.exec(pathname)
   if (!match) return undefined
