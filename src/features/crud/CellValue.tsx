@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/Badge'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import { getNestedValue } from './types'
 import type { ColumnConfig } from './types'
 
@@ -40,6 +40,7 @@ export function CellValue({ column, record }: CellValueProps) {
 
   if (kind === 'date') return <span>{formatDate(String(raw))}</span>
   if (kind === 'datetime') return <span>{formatDateTime(String(raw))}</span>
+  if (kind === 'currency') return <span className="tabular-nums">{formatMoney(String(raw))}</span>
   if (kind === 'badge') return <Badge>{String(raw)}</Badge>
 
   return <span title={String(raw)}>{String(raw)}</span>

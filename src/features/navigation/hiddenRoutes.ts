@@ -17,6 +17,11 @@ export const HIDDEN_ROUTES = new Set([
   '/calendarizacion',
   '/aula',
   '/seccion',
+  // Tesorería: estos CRUD ya no se muestran; el comprobante se gestiona desde Pagos.
+  '/aplicacion-pago',
+  '/comprobante-pago',
+  '/detalle-comprobante',
+  '/correlativo',
 ])
 
 export function isHiddenMenu(menu: Menu): boolean {

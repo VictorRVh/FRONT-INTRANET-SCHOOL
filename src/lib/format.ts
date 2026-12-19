@@ -18,3 +18,13 @@ export function formatDate(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString('es-PE', { dateStyle: 'short' })
 }
+
+export function formatMoney(value: number | string | null | undefined, moneda = 'PEN'): string {
+  if (value === null || value === undefined || value === '') return '—'
+  const numero = typeof value === 'string' ? Number(value) : value
+  if (Number.isNaN(numero)) return String(value)
+  return new Intl.NumberFormat('es-PE', {
+    style: 'currency',
+    currency: moneda || 'PEN',
+  }).format(numero)
+}

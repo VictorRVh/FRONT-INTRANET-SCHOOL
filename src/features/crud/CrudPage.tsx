@@ -23,11 +23,21 @@ import type { CrudConfig } from './types'
 interface CrudPageProps {
   config: CrudConfig
   rowAction?: (row: Record<string, unknown>) => ReactNode
+  /** Posición de rowAction dentro de las acciones de la fila (por defecto al inicio). */
+  rowActionPlacement?: 'start' | 'end'
   /** Elementos extras junto al botón "Nuevo" en el encabezado. */
   headerExtra?: ReactNode
+  /** Formulario personalizado de alta/edición; reemplaza al CrudFormModal genérico. */
+  renderForm?: (record: Record<string, unknown> | null, onClose: () => void) => ReactNode
 }
 
-export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
+export function CrudPage({
+  config,
+  rowAction,
+  rowActionPlacement = 'start',
+  headerExtra,
+  renderForm,
+}: CrudPageProps) {
   const perms = useMenuPermissions(config.ruta)
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
@@ -190,7 +200,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
               emptyTitle={`Sin ${config.title.toLowerCase()}`}
               rowActions={(row) => (
                 <>
-                  {rowAction?.(row)}
+                  {rowActionPlacement === 'start' && rowAction?.(row)}
                   <ActionButton label="Ver detalle" onClick={() => setDetailId(Number(row.id))}>
                     <Eye size={16} />
                   </ActionButton>
@@ -210,6 +220,7 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
                       <Trash size={16} />
                     </ActionButton>
                   )}
+                  {rowActionPlacement === 'end' && rowAction?.(row)}
                 </>
               )}
             />
@@ -220,7 +231,12 @@ export function CrudPage({ config, rowAction, headerExtra }: CrudPageProps) {
         )}
       </div>
 
-      {formOpen && <CrudFormModal config={config} record={editing} onClose={() => setFormOpen(false)} />}
+      {formOpen &&
+        (renderForm ? (
+          renderForm(editing, () => setFormOpen(false))
+        ) : (
+          <CrudFormModal config={config} record={editing} onClose={() => setFormOpen(false)} />
+        ))}
       <CrudDetailModal config={config} recordId={detailId} onClose={() => setDetailId(null)} />
 
       <ConfirmDialog

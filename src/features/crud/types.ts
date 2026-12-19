@@ -29,7 +29,7 @@ export interface FieldConfig {
   section?: string
 }
 
-export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation'
+export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation' | 'currency'
 
 export interface ColumnConfig {
   key: string

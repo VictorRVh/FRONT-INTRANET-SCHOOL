@@ -717,6 +717,84 @@ export function horaCorta(valor: string | null | undefined): string {
   return valor ? valor.slice(0, 5) : '-'
 }
 
+// ─────────────────────── Pagos / Comprobantes ───────────────────────
+
+export interface PagoComprobante {
+  id: number
+  tipo_documento: string | null
+  serie: string | null
+  correlativo: string | null
+  fecha_emision: string | null
+  subtotal: number
+  descuento: number
+  total: number
+  moneda: string
+  estado: string | null
+  formato: string | null
+  observacion: string | null
+  ruta_pdf: string | null
+}
+
+export interface PagoComprobanteDetalle {
+  id: number
+  descripcion: string | null
+  cantidad: number
+  precio_unitario: number
+  descuento: number
+  importe: number
+}
+
+export interface PagoComprobanteData {
+  pago: {
+    id: number
+    codigo_pago: string | null
+    fecha_pago: string | null
+    monto_total: number
+    medio_pago: string | null
+    numero_operacion: string | null
+    observacion: string | null
+    estado: string | null
+  }
+  estudiante: {
+    id: number
+    codigo_estudiante: string | null
+    dni: string | null
+    nombres: string | null
+    apellidos: string | null
+  } | null
+  institucion: {
+    id: number
+    ruc: string | null
+    razon_social: string | null
+    nombre_comercial: string | null
+    direccion: string | null
+    telefono: string | null
+    correo: string | null
+    logo_url: string | null
+  } | null
+  comprobante: PagoComprobante | null
+  detalles: PagoComprobanteDetalle[]
+}
+
+export const pagoApi = {
+  comprobante: async (pagoId: number): Promise<PagoComprobanteData> => {
+    const { data } = await http.post<Envelope<PagoComprobanteData>>('/tesoreria/pago/comprobante', {
+      pago_id: pagoId,
+    })
+    return data.data
+  },
+  emitirComprobante: async (payload: {
+    pago_id: number
+    tipo_documento?: 'boleta' | 'factura'
+  }): Promise<PagoComprobanteData> => {
+    const { data } = await http.post<Envelope<PagoComprobanteData>>(
+      '/tesoreria/pago/emitir-comprobante',
+      payload,
+    )
+    return data.data
+  },
+}
+
 // ───────────────────── Preinscripcion publica ─────────────────────
 
 export interface SolicitudResumen {

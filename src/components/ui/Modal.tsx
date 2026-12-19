@@ -8,9 +8,18 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** Ancho máximo del diálogo; por defecto max-w-lg. */
+  maxWidthClassName?: string
 }
 
-export function Modal({ open, title, onClose, children, footer }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  maxWidthClassName = 'max-w-lg',
+}: ModalProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
@@ -34,7 +43,7 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-line bg-white p-6 shadow-[0_16px_40px_rgba(19,19,19,.16)]"
+        className={`relative max-h-[90vh] w-full ${maxWidthClassName} overflow-y-auto rounded-3xl border border-line bg-white p-6 shadow-[0_16px_40px_rgba(19,19,19,.16)]`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-base font-semibold text-gray-900">{title}</h2>

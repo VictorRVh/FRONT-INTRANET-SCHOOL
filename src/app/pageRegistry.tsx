@@ -1,7 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 import { ajusteExamenConfig } from '@/features/ajuste-examen/config'
 import { apoderadoConfig } from '@/features/apoderado/config'
-import { aplicacionPagoConfig } from '@/features/aplicacion-pago/config'
 import { archivoEntregaConfig } from '@/features/archivo-entrega/config'
 import { asistenciaDetalleConfig } from '@/features/asistencia-detalle/config'
 import { asistenciaSesionConfig } from '@/features/asistencia-sesion/config'
@@ -9,13 +8,10 @@ import { bloqueHorarioConfig } from '@/features/bloque-horario/config'
 import { capacidadConfig } from '@/features/capacidad/config'
 import { calificacionConfig } from '@/features/calificacion/config'
 import { clienteConfig } from '@/features/cliente/config'
-import { comprobantePagoConfig } from '@/features/comprobante-pago/config'
 import { competenciaConfig } from '@/features/competencia/config'
 import { conceptoPagoConfig } from '@/features/concepto-pago/config'
-import { correlativoConfig } from '@/features/correlativo/config'
 import { cursoConfig } from '@/features/curso/config'
 import type { CrudConfig } from '@/features/crud/types'
-import { detalleComprobanteConfig } from '@/features/detalle-comprobante/config'
 import { desempenoConfig } from '@/features/desempeno/config'
 import { diaSemanaConfig } from '@/features/dia-semana/config'
 import { docenteConfig } from '@/features/docente/config'
@@ -32,7 +28,6 @@ import { instrumentoEvaluacionConfig } from '@/features/instrumento-evaluacion/c
 import { lecturaConfig } from '@/features/lectura/config'
 import { nivelConfig } from '@/features/nivel/config'
 import { obligacionPagoConfig } from '@/features/obligacion-pago/config'
-import { pagoConfig } from '@/features/pago/config'
 import { periodoConfig } from '@/features/periodo/config'
 import { programacionCompetenciaConfig } from '@/features/programacion-competencia/config'
 import { recursoConfig } from '@/features/recurso/config'
@@ -81,11 +76,6 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/calificacion', calificacionConfig],
   ['/concepto-pago', conceptoPagoConfig],
   ['/obligacion-pago', obligacionPagoConfig],
-  ['/pago', pagoConfig],
-  ['/aplicacion-pago', aplicacionPagoConfig],
-  ['/comprobante-pago', comprobantePagoConfig],
-  ['/detalle-comprobante', detalleComprobanteConfig],
-  ['/correlativo', correlativoConfig],
 ]
 
 /** Envuelve CrudPage en un lazy con su config ya resuelta (chunk por ruta). */
@@ -106,6 +96,9 @@ for (const [ruta, config] of crudConfigs) {
  * El fallback de Suspense vive en AppShell (`<PageLoader />`).
  */
 export const PAGE_REGISTRY: Record<string, ComponentType> = {
+  '/pago': lazy(() =>
+    import('@/features/pago/PagoPage').then((m) => ({ default: m.PagoPage })),
+  ),
   '/datos-institucion': lazy(() =>
     import('@/features/datos-institucion/DatosInstitucionPage').then((m) => ({
       default: m.DatosInstitucionPage,
