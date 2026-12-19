@@ -23,6 +23,9 @@ export interface DatoInstitucion extends Record<string, unknown> {
   codigo_modular?: string | null
   direccion?: string | null
   ubigeo?: string | null
+  departamento?: string | null
+  provincia?: string | null
+  distrito?: string | null
   telefono?: string | null
   correo?: string | null
   denominacion_anio?: string | null
@@ -36,13 +39,15 @@ export interface DatoInstitucion extends Record<string, unknown> {
   activo?: boolean
 }
 
-/** Campos de la ficha; razón social, nombre comercial, logo y estado van en la cabecera. */
+/** Campos de la ficha; razón social, nombre comercial, logo, estado y el control
+ *  ubigeo (que se desglosa en departamento/provincia/distrito) van aparte. */
 const CAMPOS_FICHA = datosInstitucionConfig.fields.filter(
   (field) =>
     field.name !== 'razon_social' &&
     field.name !== 'nombre_comercial' &&
     field.name !== 'logo_url' &&
-    field.name !== 'activo',
+    field.name !== 'activo' &&
+    field.type !== 'ubigeo',
 )
 
 const ETIQUETAS_GESTION: Record<string, string> = { publica: 'Pública', privada: 'Privada' }

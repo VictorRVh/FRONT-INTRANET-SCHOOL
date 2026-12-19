@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/components/ui/Select'
 
-export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox' | 'repeatable' | 'file'
+export type FieldType = 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'checkbox' | 'repeatable' | 'file' | 'ubigeo'
 
 export interface FieldConfig {
   name: string
@@ -37,6 +37,8 @@ export interface FieldConfig {
   maxSizeKB?: number
   /** Para type='file': texto de ayuda bajo el control (dimensiones recomendadas). */
   hint?: string
+  /** Para type='ubigeo': claves de payload en orden [departamento, provincia, distrito]. */
+  parts?: string[]
 }
 
 export type ColumnKind = 'text' | 'badge' | 'date' | 'datetime' | 'boolean' | 'relation' | 'currency'

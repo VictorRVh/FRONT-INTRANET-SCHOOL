@@ -14,6 +14,10 @@ import {
 export interface GeneracionCuenta {
   cuenta_nueva: boolean
   credenciales: Credenciales
+  /** Presencia confirmada por el backend; su estructura se mantiene opaca. */
+  comprobante?: unknown
+  pago?: unknown
+  postulacion?: unknown
 }
 
 type Registro = Record<string, unknown>

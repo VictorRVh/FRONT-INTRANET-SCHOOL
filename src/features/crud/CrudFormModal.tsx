@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
+import { UbigeoSelect } from '@/components/forms/UbigeoSelect'
 import { FormError } from '@/features/shared/FormError'
 import { apiErrorMessage, assetUrl, fieldErrors, http } from '@/lib/http'
 import type { Envelope } from '@/lib/types'
@@ -23,7 +24,20 @@ interface CrudFormModalProps {
 type FormValue = string | boolean | string[]
 type FormValues = Record<string, FormValue>
 
+/** Claves por defecto del selector ubigeo (nombres, igual que en preinscripción). */
+const UBIGEO_PARTES = ['departamento', 'provincia', 'distrito']
+
+function partesDe(field: FieldConfig): string[] {
+  return field.parts ?? UBIGEO_PARTES
+}
+
 function initialValue(field: FieldConfig, record: Record<string, unknown> | null): FormValue {
+  if (field.type === 'ubigeo') {
+    return partesDe(field).map((parte) => {
+      const raw = record?.[parte]
+      return raw === null || raw === undefined ? '' : String(raw)
+    })
+  }
   if (field.type === 'repeatable') {
     const raw = record?.[field.name]
     return Array.isArray(raw) ? raw.map((item) => String(item)) : []
@@ -46,6 +60,13 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
   for (const field of config.fields) {
     if (field.hideInForm || field.virtual || field.name in fixed) continue
     const value = values[field.name]
+    if (field.type === 'ubigeo') {
+      const valores = Array.isArray(value) ? (value as string[]) : []
+      partesDe(field).forEach((parte, indice) => {
+        payload[parte] = valores[indice]?.trim() || null
+      })
+      continue
+    }
     if (field.type === 'checkbox') {
       payload[field.name] = Boolean(value)
       continue
@@ -286,6 +307,36 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
                     disabled={field.source !== undefined && sourcesLoading}
                   />
                 </div>
+              </Fragment>
+            )
+          }
+
+          if (field.type === 'ubigeo') {
+            const partes = partesDe(field)
+            const triple = Array.isArray(values[field.name]) ? (values[field.name] as string[]) : []
+            return (
+              <Fragment key={field.name}>
+                {encabezado}
+                <UbigeoSelect
+                  departamento={triple[0] ?? ''}
+                  provincia={triple[1] ?? ''}
+                  distrito={triple[2] ?? ''}
+                  onChange={(siguiente) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      [field.name]: [
+                        siguiente.departamento,
+                        siguiente.provincia,
+                        siguiente.distrito,
+                      ],
+                    }))
+                  }
+                  errores={{
+                    departamento: errors[partes[0]],
+                    provincia: errors[partes[1]],
+                    distrito: errors[partes[2]],
+                  }}
+                />
               </Fragment>
             )
           }
