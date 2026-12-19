@@ -32,3 +32,6 @@ export const examenConfig: CrudConfig = {
     docentes: { resource: 'docente', labelField: ['nombres', 'apellidos'] },
   },
 }
+
+
+
