@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Badge } from '@/components/ui/Badge'
 import { DataTable } from '@/components/ui/DataTable'
 import type { DataTableColumn } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -16,9 +17,11 @@ interface Movimiento {
   id: number
   fecha_movimiento: string | null
   motivo: string | null
-  tipoMovimiento?: { nombre?: string } | null
-  aulaOrigen?: { nombre?: string } | null
-  aulaDestino?: { nombre?: string } | null
+  estado_anterior: string | null
+  estado_nuevo: string | null
+  tipo_movimiento?: { nombre?: string } | null
+  aula_origen?: { nombre?: string } | null
+  aula_destino?: { nombre?: string } | null
 }
 
 export function HistorialModal({ matricula, onClose }: HistorialModalProps) {
@@ -40,27 +43,40 @@ export function HistorialModal({ matricula, onClose }: HistorialModalProps) {
     {
       key: 'fecha',
       label: 'Fecha',
-      render: (row) => <span>{row.fecha_movimiento ? formatDate(row.fecha_movimiento) : '—'}</span>,
+      render: (row) => <span>{row.fecha_movimiento ? formatDate(row.fecha_movimiento) : '-'}</span>,
     },
     {
       key: 'tipo',
       label: 'Movimiento',
-      render: (row) => <span>{row.tipoMovimiento?.nombre ?? '—'}</span>,
+      render: (row) => <span>{row.tipo_movimiento?.nombre ?? '-'}</span>,
     },
     {
       key: 'ruta',
       label: 'Aula',
       render: (row) => (
         <span>
-          {row.aulaOrigen?.nombre ?? '—'} → {row.aulaDestino?.nombre ?? '—'}
+          {row.aula_origen?.nombre ?? '-'} {'\u2192'} {row.aula_destino?.nombre ?? '-'}
         </span>
       ),
     },
-    { key: 'motivo', label: 'Motivo', render: (row) => <span>{row.motivo ?? '—'}</span> },
+    {
+      key: 'estado',
+      label: 'Estado',
+      render: (row) =>
+        row.estado_nuevo ? (
+          <Badge tone={row.estado_nuevo === 'activa' ? 'solid' : 'neutral'}>
+            {row.estado_anterior ? `${row.estado_anterior} \u2192 ` : ''}
+            {row.estado_nuevo}
+          </Badge>
+        ) : (
+          <span>-</span>
+        ),
+    },
+    { key: 'motivo', label: 'Motivo', render: (row) => <span>{row.motivo ?? '-'}</span> },
   ]
 
   return (
-    <Modal open title="Historial de matrícula" onClose={onClose}>
+    <Modal open title="Historial de matrícula" onClose={onClose} size="lg">
       {query.isLoading ? (
         <div className="flex items-center justify-center py-10">
           <Spinner />
@@ -70,7 +86,7 @@ export function HistorialModal({ matricula, onClose }: HistorialModalProps) {
       ) : (query.data?.data.length ?? 0) === 0 ? (
         <EmptyState
           title="Sin movimientos"
-          description="Este estudiante aún no tiene movimientos registrados."
+          description="Esta matrícula aún no tiene movimientos registrados."
         />
       ) : (
         <div className="max-h-[60vh] overflow-y-auto">
@@ -78,6 +94,7 @@ export function HistorialModal({ matricula, onClose }: HistorialModalProps) {
             columns={columns}
             rows={query.data?.data ?? []}
             rowKey={(row) => row.id}
+            minWidthClassName="min-w-[560px]"
           />
         </div>
       )}

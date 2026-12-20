@@ -1,39 +1,4 @@
 import type { CrudConfig } from '@/features/crud/types'
-import { fetchList, storeOne } from '@/features/shared/api'
-
-const tipoQuery = {
-  perPage: 12,
-  page: 1,
-  sort: 'id' as const,
-  direction: 'asc' as const,
-  fields: [],
-}
-
-/** Cada matrícula nueva deja rastro en el historial (exigido por normativa). */
-async function historialDeMatricula(record: Record<string, unknown>) {
-  const [anteriores, tipos] = await Promise.all([
-    fetchList<{ id: number }>('matricula', {
-      ...tipoQuery,
-      fields: [{ field: 'estudiante_id', value: Number(record.estudiante_id) }],
-    }),
-    fetchList<{ id: number; nombre: string }>('tipo-movimiento-matricula', tipoQuery),
-  ])
-
-  const hayPrevia = anteriores.data.some((matricula) => matricula.id !== Number(record.id))
-  const tipo = tipos.data.find((item) =>
-    hayPrevia ? item.nombre === 'Reingreso' : item.nombre === 'Matrícula inicial',
-  )
-  if (!tipo) return
-
-  const hoy = new Date().toISOString().slice(0, 10)
-  await storeOne('historial-matricula', {
-    matricula_id: record.id,
-    tipo_movimiento_id: tipo.id,
-    fecha_movimiento: String(record.fecha_matricula ?? '').slice(0, 10) || hoy,
-    aula_destino_id: record.aula_id ?? null,
-    motivo: hayPrevia ? 'Reingreso del estudiante' : 'Matrícula inicial',
-  })
-}
 
 export const matriculaConfig: CrudConfig = {
   resource: 'matricula',
@@ -42,7 +7,11 @@ export const matriculaConfig: CrudConfig = {
   singular: 'matrícula',
   description: 'Matrículas de estudiantes por periodo y aula.',
   queryKey: 'matricula',
+  searchField: (valor) =>
+    /^\d+$/.test(valor.trim()) ? 'estudiante_dni' : 'estudiante_nombre_completo',
+  searchPlaceholder: 'Buscar por estudiante o DNI.',
   columns: [
+    { key: 'codigo_matricula', label: 'Código' },
     {
       key: 'estudiante',
       label: 'Estudiante',
@@ -54,7 +23,7 @@ export const matriculaConfig: CrudConfig = {
     { key: 'aula', label: 'Aula', kind: 'relation', path: 'aula.nombre' },
     { key: 'grado', label: 'Grado', kind: 'relation', path: 'aula.grado.nombre' },
     { key: 'fecha_matricula', label: 'Fecha', kind: 'date' },
-    { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
+    { key: 'estado', label: 'Estado', kind: 'badge' },
   ],
   fields: [
     {
@@ -75,11 +44,15 @@ export const matriculaConfig: CrudConfig = {
     },
     { name: 'fecha_inicio', label: 'Fecha de inicio', type: 'date' },
     { name: 'fecha_fin', label: 'Fecha de fin', type: 'date' },
+    { name: 'estado', label: 'Estado', type: 'text', maxLength: 30 },
+    { name: 'tipo_matricula', label: 'Tipo de matrícula', type: 'text', maxLength: 30 },
+    { name: 'observacion', label: 'Observación', type: 'textarea', maxLength: 500 },
   ],
   selectSources: {
     estudiantes: { resource: 'estudiante', labelField: ['nombres', 'apellidos'] },
     periodos: { resource: 'periodo', labelField: 'nombre' },
     aulas: { resource: 'aula', labelField: ['nombre', 'grado.nombre'] },
   },
-  onCreated: historialDeMatricula,
+  /** El alta se realiza con el flujo guiado de búsqueda por DNI. */
+  hideCreate: true,
 }

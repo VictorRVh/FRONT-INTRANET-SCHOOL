@@ -6,7 +6,8 @@ import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import type { SelectOption } from '@/components/ui/Select'
 import { FormError } from '@/features/shared/FormError'
-import { fetchAll, storeOne, updateOne } from '@/features/shared/api'
+import { fetchAll } from '@/features/shared/api'
+import { http } from '@/lib/http'
 
 interface TrasladoModalProps {
   matricula: Record<string, unknown>
@@ -28,11 +29,6 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
   const [fecha, setFecha] = useState(hoy())
   const [localError, setLocalError] = useState('')
 
-  const tiposQuery = useQuery({
-    queryKey: ['tipo-movimiento-matricula', 'traslado'],
-    queryFn: () => fetchAll<{ id: number; nombre: string }>('tipo-movimiento-matricula'),
-  })
-
   const aulasQuery = useQuery({
     queryKey: ['aula', 'traslado'],
     queryFn: () =>
@@ -45,40 +41,30 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
     .filter((aula) => aula.id !== aulaActualId)
     .map((aula) => ({
       value: String(aula.id),
-      label: aula.grado?.nombre ? `${aula.nombre} — ${aula.grado.nombre}` : aula.nombre,
+      label: aula.grado?.nombre ? `${aula.nombre} - ${aula.grado.nombre}` : aula.nombre,
     }))
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const tipos = tiposQuery.data?.data ?? []
-      const nombreTipo = tipo === 'interno' ? 'Traslado interno' : 'Traslado externo'
-      const tipoMovimiento = tipos.find((item) => item.nombre === nombreTipo)
-      if (!tipoMovimiento) throw new Error('Tipo de movimiento no disponible')
+      const payload: Record<string, unknown> = {
+        id: matriculaId,
+        tipo,
+        fecha,
+      }
 
       if (tipo === 'interno') {
-        await updateOne('matricula', { id: matriculaId, aula_id: Number(aulaDestino) })
-        await storeOne('historial-matricula', {
-          matricula_id: matriculaId,
-          tipo_movimiento_id: tipoMovimiento.id,
-          fecha_movimiento: fecha,
-          aula_origen_id: aulaActualId,
-          aula_destino_id: Number(aulaDestino),
-          motivo: motivo || 'Traslado interno de aula',
-        })
+        payload.aula_destino_id = Number(aulaDestino)
+        if (motivo.trim()) payload.motivo = motivo.trim()
       } else {
-        await storeOne('historial-matricula', {
-          matricula_id: matriculaId,
-          tipo_movimiento_id: tipoMovimiento.id,
-          fecha_movimiento: fecha,
-          aula_origen_id: aulaActualId,
-          motivo: motivo || 'Traslado a otro establecimiento',
-        })
-        await updateOne('matricula', { id: matriculaId, activo: false })
+        payload.motivo = motivo.trim()
       }
+
+      await http.post('/academico/matricula/trasladar', payload)
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['matricula'] })
       void queryClient.invalidateQueries({ queryKey: ['historial-matricula'] })
+      void queryClient.invalidateQueries({ queryKey: ['aula'] })
       onClose()
     },
   })
@@ -123,8 +109,8 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
         <Select
           label="Tipo de traslado"
           options={[
-            { value: 'interno', label: 'Interno — cambio de aula en el colegio' },
-            { value: 'externo', label: 'Externo — sale a otro establecimiento' },
+            { value: 'interno', label: 'Interno - cambio de aula en el colegio' },
+            { value: 'externo', label: 'Externo - sale a otro establecimiento' },
           ]}
           value={tipo}
           onChange={(event) => {
@@ -136,7 +122,7 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
         {tipo === 'interno' && (
           <Select
             label="Aula de destino"
-            options={[{ value: '', label: 'Selecciona…' }, ...aulaOpciones]}
+            options={[{ value: '', label: 'Selecciona.' }, ...aulaOpciones]}
             value={aulaDestino}
             disabled={aulasQuery.isLoading}
             onChange={(event) => setAulaDestino(event.target.value)}
@@ -163,7 +149,7 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
         <p className="text-xs text-gray-600">
           {tipo === 'interno'
             ? 'Se actualiza el aula de la matrícula y se registra el movimiento en el historial.'
-            : 'La matrícula queda inactiva y el movimiento queda en el historial; puede volver a matricularse cuando regrese.'}
+            : 'La matrícula queda con estado trasladada y el movimiento queda en el historial; puede volver a matricularse cuando regrese.'}
         </p>
       </div>
     </Modal>

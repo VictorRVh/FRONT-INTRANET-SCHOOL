@@ -1,123 +1,49 @@
-import { useMemo, useState } from 'react'
-import { ArrowsLeftRight, Clock } from '@phosphor-icons/react'
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { ArrowsLeftRight, Clock, MagnifyingGlass } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { ActionButton } from '@/components/ui/ActionButton'
 import { CrudPage } from '@/features/crud/CrudPage'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { fetchAll, fetchList } from '@/features/shared/api'
-import { apiErrorMessage } from '@/lib/http'
 import { matriculaConfig } from './config'
+import { MatriculaModal } from './MatriculaModal'
 import { TrasladoModal } from './TrasladoModal'
 import { HistorialModal } from './HistorialModal'
 
-interface EstudianteHit {
-  id: number
-  nombres: string
-  apellidos: string
-  dni: string
-}
-
-type Modal = { tipo: 'traslado'; fila: Record<string, unknown> } | { tipo: 'historial'; fila: Record<string, unknown> } | null
+type Modal =
+  | { tipo: 'traslado'; fila: Record<string, unknown> }
+  | { tipo: 'historial'; fila: Record<string, unknown> }
+  | null
 
 export function MatriculaPage() {
   const permisos = useMenuPermissions('/matricula')
   const ver = permisos?.ver ?? false
   const [dni, setDni] = useState('')
-  const [estudiante, setEstudiante] = useState<EstudianteHit | null>(null)
-  const [buscando, setBuscando] = useState(false)
   const [buscaError, setBuscaError] = useState('')
+  const [consultaDni, setConsultaDni] = useState<string | null>(null)
   const [modal, setModal] = useState<Modal>(null)
 
-  async function buscar() {
+  function consultar() {
     const valor = dni.trim()
-    if (!valor) return
-    setBuscando(true)
-    setBuscaError('')
-    try {
-      const res = await fetchList<EstudianteHit>('estudiante', {
-        perPage: 5,
-        page: 1,
-        sort: 'id',
-        direction: 'desc',
-        fields: [{ field: 'dni', value: valor }],
-      })
-      if (res.data.length === 0) {
-        setEstudiante(null)
-        setBuscaError('No se encontró ningún estudiante con ese DNI.')
-      } else {
-        setEstudiante(res.data[0])
-      }
-    } catch (error) {
-      setBuscaError(apiErrorMessage(error))
-    } finally {
-      setBuscando(false)
+    if (!valor) {
+      setBuscaError('Ingresa el DNI del estudiante.')
+      return
     }
-  }
-
-  function limpiar() {
-    setEstudiante(null)
-    setDni('')
+    if (!/^\d{6,12}$/.test(valor)) {
+      setBuscaError('El DNI debe contener entre 6 y 12 dígitos.')
+      return
+    }
     setBuscaError('')
+    setConsultaDni(valor)
   }
-
-  const filtrosQuery = useQuery({
-    queryKey: ['matricula', 'filtros'],
-    queryFn: async () => {
-      const [niveles, grados] = await Promise.all([
-        fetchAll<{ id: number; nombre: string }>('nivel', { sort: 'orden' }),
-        fetchAll<{ id: number; nombre: string }>('grado', { sort: 'orden' }),
-      ])
-      return { niveles: niveles.data, grados: grados.data }
-    },
-    enabled: ver,
-  })
-
-  const config = useMemo(() => {
-    const filtros = [
-      {
-        field: 'nivel_id',
-        label: 'Nivel',
-        containerClassName: 'w-40',
-        options: [
-          { value: '', label: 'Todos los niveles' },
-          ...(filtrosQuery.data?.niveles ?? []).map((nivel) => ({
-            value: String(nivel.id),
-            label: nivel.nombre,
-          })),
-        ],
-      },
-      {
-        field: 'grado_id',
-        label: 'Grado',
-        containerClassName: 'w-44',
-        options: [
-          { value: '', label: 'Todos los grados' },
-          ...(filtrosQuery.data?.grados ?? []).map((grado) => ({
-            value: String(grado.id),
-            label: grado.nombre,
-          })),
-        ],
-      },
-    ]
-    return estudiante
-      ? {
-          ...matriculaConfig,
-          fixedFields: { estudiante_id: estudiante.id },
-          filters: filtros,
-        }
-      : { ...matriculaConfig, filters: filtros }
-  }, [estudiante, filtrosQuery.data])
 
   if (!ver) return <ForbiddenPage />
 
   return (
     <div>
       <CrudPage
-        key={estudiante?.id ?? 'todos'}
-        config={config}
+        config={matriculaConfig}
         headerExtra={
           <>
             <div className="w-44">
@@ -125,30 +51,22 @@ export function MatriculaPage() {
                 label="DNI del estudiante"
                 labelHidden
                 value={dni}
-                onChange={(event) => setDni(event.target.value.replace(/\D/g, '').slice(0, 12))}
+                onChange={(event) => {
+                  setDni(event.target.value.replace(/\D/g, '').slice(0, 12))
+                  setBuscaError('')
+                }}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') void buscar()
+                  if (event.key === 'Enter') consultar()
                 }}
                 placeholder="DNI del estudiante"
                 inputMode="numeric"
                 maxLength={12}
               />
             </div>
-            <Button variant="secondary" onClick={() => void buscar()} loading={buscando}>
-              Buscar
+            <Button variant="secondary" onClick={consultar}>
+              <MagnifyingGlass size={16} weight="bold" />
+              Consultar y matricular
             </Button>
-            {estudiante && (
-              <span className="max-w-48 truncate text-xs text-gray-700" title={`${estudiante.nombres} ${estudiante.apellidos}`}>
-                {estudiante.nombres} {estudiante.apellidos}
-                <button
-                  type="button"
-                  onClick={limpiar}
-                  className="ml-2 font-medium text-gray-900 hover:underline"
-                >
-                  Limpiar
-                </button>
-              </span>
-            )}
             {buscaError && (
               <span className="max-w-56 truncate text-xs text-gray-700" title={buscaError}>
                 {buscaError}
@@ -158,12 +76,14 @@ export function MatriculaPage() {
         }
         rowAction={(fila) => (
           <>
-            <ActionButton
-              label="Trasladar"
-              onClick={() => setModal({ tipo: 'traslado', fila })}
-            >
-              <ArrowsLeftRight size={16} />
-            </ActionButton>
+            {permisos?.editar && (
+              <ActionButton
+                label="Trasladar"
+                onClick={() => setModal({ tipo: 'traslado', fila })}
+              >
+                <ArrowsLeftRight size={16} />
+              </ActionButton>
+            )}
             <ActionButton
               label="Historial"
               onClick={() => setModal({ tipo: 'historial', fila })}
@@ -174,6 +94,14 @@ export function MatriculaPage() {
         )}
       />
 
+      {consultaDni && (
+        <MatriculaModal
+          key={consultaDni}
+          dni={consultaDni}
+          puedeCrear={permisos?.crear ?? false}
+          onClose={() => setConsultaDni(null)}
+        />
+      )}
       {modal?.tipo === 'traslado' && (
         <TrasladoModal matricula={modal.fila} onClose={() => setModal(null)} />
       )}
