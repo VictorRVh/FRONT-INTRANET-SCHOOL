@@ -12,12 +12,21 @@ import { FormError } from '@/features/shared/FormError'
 import { fechaHoy } from '@/features/shared/api'
 import { formatDate, formatMoney } from '@/lib/format'
 import { consultarEstudianteMatricula, registrarMatricula } from './api'
-import type { MatriculaRegistrada, MatriculaResumen } from './api'
+import type {
+  ConsultaMatricula,
+  MatriculaRegistrada,
+  MatriculaResumen,
+  NotaPreviaMatricula,
+} from './api'
 
 interface MatriculaModalProps {
   dni: string
   puedeCrear: boolean
   onClose: () => void
+}
+
+function claveNota(periodoId: number, cursoId: number): string {
+  return `${periodoId}:${cursoId}`
 }
 
 function Dato({ label, value }: { label: string; value: string | null | undefined }) {
@@ -44,6 +53,7 @@ export function MatriculaModal({ dni, puedeCrear, onClose }: MatriculaModalProps
   const [observacion, setObservacion] = useState('')
   const [numeroVoucher, setNumeroVoucher] = useState('')
   const [fechaPago, setFechaPago] = useState(fechaHoy)
+  const [notas, setNotas] = useState<Record<string, string>>({})
   const [localError, setLocalError] = useState('')
   const [registrada, setRegistrada] = useState<MatriculaRegistrada | null>(null)
 
@@ -88,6 +98,40 @@ export function MatriculaModal({ dni, puedeCrear, onClose }: MatriculaModalProps
   const pagoRegistrado = registrada?.pagos?.[0] ?? null
   const comprobanteRegistrado = pagoRegistrado?.comprobantes_pago?.[0] ?? null
   const obligacionesGeneradas = registrada?.obligaciones_pago?.length ?? 0
+
+  function construirNotasPrevias(data: ConsultaMatricula): {
+    notasPrevias: NotaPreviaMatricula[]
+    error: string | null
+  } {
+    if (!data.requiere_notas_previas) {
+      return { notasPrevias: [], error: null }
+    }
+
+    const notasPrevias: NotaPreviaMatricula[] = []
+
+    for (const periodo of data.periodos_previos) {
+      for (const curso of data.cursos) {
+        const raw = (notas[claveNota(periodo.id, curso.id)] ?? '').trim()
+        if (raw === '') continue
+
+        const valor = Number(raw)
+        if (!Number.isFinite(valor) || valor < 0 || valor > 20) {
+          return {
+            notasPrevias: [],
+            error: `La calificación de ${curso.nombre} en ${periodo.nombre} debe estar entre 0 y 20.`,
+          }
+        }
+
+        notasPrevias.push({
+          periodo_id: periodo.id,
+          curso_id: curso.id,
+          calificacion: Math.round(valor * 100) / 100,
+        })
+      }
+    }
+
+    return { notasPrevias, error: null }
+  }
 
   function confirmar() {
     setLocalError('')
@@ -139,6 +183,12 @@ export function MatriculaModal({ dni, puedeCrear, onClose }: MatriculaModalProps
       return
     }
 
+    const { notasPrevias, error: errorNotas } = construirNotasPrevias(consulta)
+    if (errorNotas) {
+      setLocalError(errorNotas)
+      return
+    }
+
     mutation.mutate({
       estudiante_id: consulta.estudiante.id,
       periodo_id: consulta.periodo.id,
@@ -147,6 +197,7 @@ export function MatriculaModal({ dni, puedeCrear, onClose }: MatriculaModalProps
       observacion: observacion.trim() || undefined,
       numero_voucher: numeroVoucher.trim(),
       fecha_pago: fechaPago,
+      notas_previas: notasPrevias.length > 0 ? notasPrevias : undefined,
     })
   }
 
@@ -467,6 +518,7 @@ export function MatriculaModal({ dni, puedeCrear, onClose }: MatriculaModalProps
                     const valor = Number(event.target.value)
                     setPeriodoId(Number.isFinite(valor) && valor > 0 ? valor : undefined)
                     setSeccionId('')
+                    setNotas({})
                     setLocalError('')
                   }}
                 />
@@ -546,6 +598,59 @@ export function MatriculaModal({ dni, puedeCrear, onClose }: MatriculaModalProps
               </div>
             </section>
           )}
+
+          {consulta.requiere_notas_previas &&
+            consulta.periodo &&
+            consulta.periodo.numero > 1 &&
+            consulta.periodos_previos.length > 0 && (
+              <section>
+                <h3 className="mb-1 text-sm font-semibold text-gray-900">
+                  Calificaciones previas (opcional)
+                </h3>
+                <p className="mb-3 text-xs text-gray-600">
+                  Ingreso en {consulta.periodo.nombre}: registra las calificaciones de{' '}
+                  {consulta.periodos_previos.map((periodo) => periodo.nombre).join(', ')} por
+                  curso. Puedes dejar las casillas vacías y continuar con la matrícula.
+                </p>
+
+                {consulta.cursos.length === 0 ? (
+                  <p className="rounded-xl border border-line-soft p-4 text-sm text-gray-600">
+                    No hay cursos activos configurados para {consulta.grado?.nombre ?? 'el grado'}.
+                  </p>
+                ) : (
+                  <div className="grid gap-3">
+                    {consulta.cursos.map((curso) => (
+                      <div key={curso.id} className="rounded-xl border border-line-soft p-4">
+                        <p className="mb-3 text-sm font-semibold text-gray-900">{curso.nombre}</p>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {consulta.periodos_previos.map((periodo) => {
+                            const clave = claveNota(periodo.id, curso.id)
+                            return (
+                              <Input
+                                key={clave}
+                                label={periodo.nombre}
+                                type="number"
+                                min={0}
+                                max={20}
+                                step={0.1}
+                                inputMode="decimal"
+                                placeholder="0 - 20"
+                                value={notas[clave] ?? ''}
+                                onChange={(event) => {
+                                  const valor = event.target.value
+                                  setNotas((prev) => ({ ...prev, [clave]: valor }))
+                                  setLocalError('')
+                                }}
+                              />
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
           {consulta.puede_registrar && (pagoMatriculaPreview || pensionPreview) && (
             <section>

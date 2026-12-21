@@ -27,6 +27,18 @@ export interface GradoMatricula {
   nivel: { id: number; nombre: string; orden: number } | null
 }
 
+export interface CursoMatricula {
+  id: number
+  nombre: string
+  codigo: string | null
+}
+
+export interface NotaPreviaMatricula {
+  periodo_id: number
+  curso_id: number
+  calificacion: number
+}
+
 export interface PeriodoMatricula {
   id: number
   nombre: string
@@ -150,6 +162,7 @@ export interface ConsultaMatricula {
   periodos: PeriodoMatricula[]
   periodos_previos: PeriodoMatricula[]
   grados: GradoMatricula[]
+  cursos: CursoMatricula[]
   secciones: SeccionDisponibleMatricula[]
   requiere_notas_previas: boolean
   ya_matriculado_periodo: boolean
@@ -164,6 +177,7 @@ export interface RegistrarMatriculaPayload {
   observacion?: string
   numero_voucher: string
   fecha_pago: string
+  notas_previas?: NotaPreviaMatricula[]
 }
 
 export interface PagoMatriculaRegistrada {
