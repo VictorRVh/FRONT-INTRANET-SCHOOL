@@ -1,9 +1,10 @@
 # Plan: aula virtual
 
-1. Reutilizar grupos, matrículas, recursos, tareas, reuniones y entregas existentes; añadir únicamente el vínculo directo al grupo y versiones necesarias.
-2. Implementar operaciones autenticadas por rol y alcance, archivos privados y entregas fuera de plazo.
-3. Integrar acceso docente y estudiante y componentes existentes; conservar la navegación administrativa anterior para superadministración.
-4. Probar aislamiento, ciclo de tarea, entregas/versiones, archivos y reuniones. Aplicar solo la migración y el seeder específicos autorizados.
+1. Reutilizar grupos, matrículas, sesiones de clase, recursos, tareas, reuniones y entregas existentes; no añadir migraciones.
+2. Consultar las sesiones por el endpoint docente existente y permitir asociar un recurso a una sesión del mismo grupo o mantenerlo general.
+3. Validar en backend el alcance de grupo y sesión al crear o editar; exponer el contexto de sesión en las publicaciones.
+4. Integrar el selector de sesión en Aula Virtual sin duplicar la creación de sesiones de Planificación; el estudiante conserva su consulta por grupo matriculado.
+5. Probar aislamiento, asociación entre grupo/sesión, ciclo de tarea, entregas/versiones, archivos y reuniones.
 
 Las cuentas estudiantiles no vinculadas necesitan vinculación individual antes de acceder; no se crean asociaciones automáticas.
 

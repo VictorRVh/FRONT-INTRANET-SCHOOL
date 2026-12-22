@@ -4,13 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { docenteApi } from '@/features/shared/api'
 import { useAdminNavigation } from '@/features/administracion/useAdminNavigation'
-import { useAulaNavigation } from '@/features/aula/useAulaNavigation'
 import { useModuleNavigation } from '@/features/navigation/useModuleNavigation'
 import { useBreadcrumbs } from '@/features/navigation/useBreadcrumbs'
 import { isTreasuryModule, rootFromPath, tabId } from '@/features/navigation/modulos'
-import { FILTROS_SECCIONES_DOCENTE } from '@/features/docente-portal/navigation'
 import { PageNavigationProvider } from '@/components/ui/PageNavigationContext'
-import { PageNavigationMenu } from '@/components/ui/PageNavigationMenu'
 import { useAuthStore } from '@/stores/auth'
 import { Navbar } from './Navbar'
 import { Sidebar } from './Sidebar'
@@ -39,7 +36,6 @@ export function AppShell() {
   const menus = useAuthStore((state) => state.menus)
   const moduleRoot = rootFromPath(menus, pathname)
   const moduleNavigation = useModuleNavigation(moduleRoot)
-  const aulaNavigation = useAulaNavigation(pathname === '/aula')
   const anioTabs = [
     { id: 'anios', label: 'Años' },
     { id: 'calendarizacion', label: 'Calendarización' },
@@ -47,7 +43,6 @@ export function AppShell() {
   ]
   const anioActiveTab = params.get('anioTab') ?? 'anios'
 
-  // La navegación local del portal docente vive en el menú lateral compartido.
   const docenteTab = params.get('docenteTab')
   const enPortalDocente = pathname.startsWith('/docente')
   const enAulaVirtual = pathname === '/docente/aula-virtual' || pathname === '/estudiante/aula-virtual'
@@ -84,8 +79,6 @@ export function AppShell() {
             { id: 'resumen', label: 'Resumen' },
             ...(esTutorDelGrupo ? [{ id: 'tutoria', label: 'Tutoría' }] : []),
           ]
-      : pathname === '/docente/grupos'
-        ? [{ id: 'mis-secciones', label: 'Mis Secciones' }]
       : pathname === '/docente/asistencia'
         ? [
             { id: 'lista', label: 'Tomar lista' },
@@ -115,20 +108,18 @@ export function AppShell() {
   const localTabs =
     docenteTabs.length > 0
       ? docenteTabs
+      : enPortalDocente || pathname === '/aula'
+        ? []
       : pathname === '/administracion'
-      ? tabs.map((tab) => ({
-          id: (tab.ruta ?? '').replace(/^\//, ''),
-          label: tab.nombre,
-        }))
-      : moduleRoot && !isTreasuryModule(moduleRoot)
-        ? moduleNavigation.tabs.map((tab) => ({ id: tabId(tab), label: tab.nombre }))
-        : pathname === '/aula'
-          ? aulaNavigation.tabs
+        ? tabs.map((tab) => ({
+            id: (tab.ruta ?? '').replace(/^\//, ''),
+            label: tab.nombre,
+          }))
+        : moduleRoot && !isTreasuryModule(moduleRoot)
+          ? moduleNavigation.tabs.map((tab) => ({ id: tabId(tab), label: tab.nombre }))
           : pathname === '/anio-lectivo'
             ? anioTabs
-        : []
-  const usarNavegacionEnEncabezado = pathname === '/docente/hoy'
-  const mostrarNavegacionLateral = localTabs.length > 0 && !usarNavegacionEnEncabezado
+            : []
   const gruposActiveTab = docenteTab ?? 'estudiantes'
   const localActiveTab =
     docenteTabs.length > 0
@@ -145,9 +136,7 @@ export function AppShell() {
       ? (active?.ruta ?? '').replace(/^\//, '')
       : moduleRoot && !isTreasuryModule(moduleRoot)
         ? moduleNavigation.active ? tabId(moduleNavigation.active) : ''
-        : pathname === '/aula'
-          ? aulaNavigation.activeId
-          : pathname === '/anio-lectivo'
+        : pathname === '/anio-lectivo'
             ? anioActiveTab
         : ''
   const selectLocalTab =
@@ -161,9 +150,7 @@ export function AppShell() {
         }
       : pathname === '/administracion'
       ? selectTab
-      : pathname === '/aula'
-        ? aulaNavigation.selectTab
-        : pathname === '/anio-lectivo'
+      : pathname === '/anio-lectivo'
           ? (id: string) => {
               setParams((prev) => {
                 const next = new URLSearchParams(prev)
@@ -190,40 +177,21 @@ export function AppShell() {
           },
         },
         {
-            parentId: 'notas',
-            tabs: SUBTABS_NOTAS,
-            activeId: SUBTABS_NOTAS.some((tab) => tab.id === params.get('evaluacionTab'))
-              ? params.get('evaluacionTab')!
-              : 'registro',
-            onSelect: (id: string) => {
-              setParams((prev) => {
-                const next = new URLSearchParams(prev)
-                next.set('evaluacionTab', id)
-                return next
-              })
-            },
+          parentId: 'notas',
+          tabs: SUBTABS_NOTAS,
+          activeId: SUBTABS_NOTAS.some((tab) => tab.id === params.get('evaluacionTab'))
+            ? params.get('evaluacionTab')!
+            : 'registro',
+          onSelect: (id: string) => {
+            setParams((prev) => {
+              const next = new URLSearchParams(prev)
+              next.set('evaluacionTab', id)
+              return next
+            })
           },
+        },
       ]
-    : pathname === '/docente/grupos'
-      ? [
-          {
-            parentId: 'mis-secciones',
-            tabs: FILTROS_SECCIONES_DOCENTE,
-            activeId: FILTROS_SECCIONES_DOCENTE.some(
-              (tab) => tab.id === params.get('seccionesTab'),
-            )
-              ? params.get('seccionesTab')!
-              : 'primaria',
-            onSelect: (id: string) => {
-              setParams((prev) => {
-                const next = new URLSearchParams(prev)
-                next.set('seccionesTab', id)
-                return next
-              })
-            },
-          },
-        ]
-      : []
+    : []
 
   const toggleSidebar = () => {
     const next = !sidebarCollapsed
@@ -235,11 +203,8 @@ export function AppShell() {
     tabs: localTabs,
     activeId: localActiveTab,
     onSelect: selectLocalTab,
-    placement: usarNavegacionEnEncabezado ? ('header' as const) : ('aside' as const),
     submenus,
   }
-  const panelTopPadding =
-    pathname === '/docente/grupos' && !esDetalleSeccion ? 'pt-4 lg:pt-4' : 'pt-8 lg:pt-8'
 
   return (
     <div className="min-h-screen">
@@ -261,26 +226,11 @@ export function AppShell() {
         }`}
       >
         <div
-          className={`mx-auto mt-2 min-h-[calc(100vh-5rem)] w-full rounded-3xl bg-white px-4 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] ${panelTopPadding} ${
-            mostrarNavegacionLateral ? 'lg:px-6' : 'lg:px-12'
-          } lg:pb-4`}
+          className="mx-auto mt-2 min-h-[calc(100vh-5rem)] w-full rounded-3xl bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pb-4"
         >
           <PageNavigationProvider value={pageNavigation}>
             <Suspense fallback={<PageLoader />}>
-              {mostrarNavegacionLateral ? (
-                <div className="lg:grid lg:grid-cols-12 lg:gap-6 xl:grid-cols-5">
-                  <div className="min-w-0 lg:col-span-9 xl:col-span-4">
-                    <Outlet />
-                  </div>
-                  <aside className="hidden min-w-0 lg:col-span-3 lg:block xl:col-span-1">
-                    <div className="sticky top-20">
-                      <PageNavigationMenu orientation="vertical" />
-                    </div>
-                  </aside>
-                </div>
-              ) : (
-                <Outlet />
-              )}
+              <Outlet />
             </Suspense>
           </PageNavigationProvider>
         </div>

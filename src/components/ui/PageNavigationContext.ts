@@ -16,7 +16,6 @@ export interface PageNavigationValue {
   tabs: PageNavigationTab[]
   activeId: string
   onSelect: (id: string) => void
-  placement: 'header' | 'aside'
   submenus?: PageNavigationSubmenu[]
 }
 

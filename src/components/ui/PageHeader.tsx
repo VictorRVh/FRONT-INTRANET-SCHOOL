@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { TabNavigation } from './TabNavigation'
 import { usePageNavigation } from './PageNavigationContext'
 import { PageNavigationMenu } from './PageNavigationMenu'
 
@@ -11,38 +10,26 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, action }: PageHeaderProps) {
   const navigation = usePageNavigation()
+  const hasNavigation = (navigation?.tabs.length ?? 0) > 0
 
   return (
     <div className="mb-4">
-      <div className="flex min-h-8 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-prose">
+      <div className="flex min-h-8 flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="max-w-prose shrink-0">
           <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
           {description && <p className="mt-0.5 text-xs text-gray-600">{description}</p>}
         </div>
+        {hasNavigation && (
+          <div className="min-w-0 flex-1 lg:px-4">
+            <PageNavigationMenu />
+          </div>
+        )}
         {action && (
-          <div className="flex min-w-0 max-w-full items-center justify-end gap-2 overflow-x-auto whitespace-nowrap">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 lg:ml-auto">
             {action}
           </div>
         )}
       </div>
-      {navigation?.placement === 'aside' ? (
-        <div className="mt-2 lg:hidden">
-          <PageNavigationMenu orientation="horizontal" />
-        </div>
-      ) : (
-        (navigation?.tabs.length ?? 0) > 0 &&
-        navigation && (
-          <div className="mt-2 border-b border-gray-100">
-            <TabNavigation
-              scrollable
-              label="Navegación de la vista"
-              items={navigation.tabs}
-              activeId={navigation.activeId}
-              onSelect={navigation.onSelect}
-            />
-          </div>
-        )
-      )}
     </div>
   )
 }

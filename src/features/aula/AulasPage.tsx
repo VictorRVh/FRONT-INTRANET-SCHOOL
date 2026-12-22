@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { UsersThree } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router-dom'
 import { ActionButton } from '@/components/ui/ActionButton'
+import { Select } from '@/components/ui/Select'
 import { aulaConfig } from '@/features/aula/config'
 import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
@@ -144,6 +145,20 @@ export function AulasPage() {
       <CrudPage
         key={ultimoAnio?.id ?? 'sin-anio'}
         config={aulaConfigFiltrada}
+        headerExtra={
+          <Select
+            label="Nivel"
+            labelHidden
+            containerClassName="w-40"
+            value={nivelFilter}
+            disabled={aulaNavigation.tabs.length === 0}
+            onChange={(event) => aulaNavigation.selectTab(event.target.value)}
+            options={aulaNavigation.tabs.map((tab) => ({
+              value: tab.id,
+              label: tab.label,
+            }))}
+          />
+        }
         rowAction={
           puedeVerCursos
             ? (row) => (

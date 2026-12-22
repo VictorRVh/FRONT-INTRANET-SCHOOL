@@ -11,7 +11,6 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { PageNavigationMenu } from '@/components/ui/PageNavigationMenu'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { SectionCard } from '@/components/ui/SectionCard'
@@ -100,10 +99,29 @@ export function GruposPage() {
 
   return (
     <div>
+      <PageHeader
+        title="Mis secciones"
+        action={
+          <Select
+            label="Filtrar secciones"
+            labelHidden
+            containerClassName="w-44"
+            value={filtroAulas}
+            onChange={(event) => {
+              setParams((prev) => {
+                const next = new URLSearchParams(prev)
+                next.set('seccionesTab', event.target.value)
+                return next
+              })
+            }}
+            options={FILTROS_SECCIONES_DOCENTE.map((filtro) => ({
+              value: filtro.id,
+              label: filtro.label,
+            }))}
+          />
+        }
+      />
       <QueryState queries={[grupos, inicio, horario]}>
-        <div className="lg:hidden">
-          <PageNavigationMenu orientation="horizontal" />
-        </div>
         {tarjetasCurso.length === 0 ? (
           <EmptyState
             title="Sin secciones asignadas"

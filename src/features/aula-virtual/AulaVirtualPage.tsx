@@ -9,6 +9,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { QueryState } from '@/features/shared/QueryState'
+import { docenteApi } from '@/features/shared/api'
+import type { SesionClaseItem } from '@/features/shared/api'
 import { apiErrorMessage } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
 import { aulaVirtualApi } from './api'
@@ -29,6 +31,16 @@ function fecha(valor: string | null): string {
   }) : 'Sin fecha'
 }
 
+function etiquetaSesion(sesion: SesionClaseItem): string {
+  return [
+    sesion.periodo,
+    sesion.bimestre ? `Bimestre ${sesion.bimestre}` : null,
+    sesion.unidad,
+    sesion.titulo || 'Sesión sin título',
+    sesion.fecha_sesion,
+  ].filter(Boolean).join(' · ')
+}
+
 export function AulaVirtualPage() {
   const { pathname } = useLocation()
   const superAdmin = useAuthStore((state) => state.usuario?.rol?.slug === 'super_admin')
@@ -37,6 +49,8 @@ export function AulaVirtualPage() {
   const grupoId = Number(params.get('grupo')) || 0
   const tabActual = params.get('docenteTab')
   const tab = TABS.some((item) => item.id === tabActual) ? tabActual! : 'tareas'
+  const puedeVincularSesion = rol === 'docente' && !superAdmin
+  const sesionQueryEnabled = puedeVincularSesion && grupoId > 0 && tab !== 'unidades'
   const [crear, setCrear] = useState(false)
   const [editar, setEditar] = useState<ActividadAula | null>(null)
   const [tareaEntrega, setTareaEntrega] = useState<ActividadAula | null>(null)
@@ -45,6 +59,11 @@ export function AulaVirtualPage() {
   const [errorArchivo, setErrorArchivo] = useState('')
   const queryClient = useQueryClient()
   const grupos = useQuery({ queryKey: ['aula-virtual', rol, 'grupos'], queryFn: () => aulaVirtualApi.grupos(rol) })
+  const sesiones = useQuery({
+    queryKey: ['docente', 'sesiones', grupoId],
+    queryFn: () => docenteApi.sesiones(grupoId),
+    enabled: sesionQueryEnabled,
+  })
   const actividades = useQuery({
     queryKey: ['aula-virtual', rol, 'actividades', grupoId],
     queryFn: () => aulaVirtualApi.actividades(rol, grupoId),
@@ -55,6 +74,9 @@ export function AulaVirtualPage() {
     queryFn: () => aulaVirtualApi.unidades(rol, grupoId),
     enabled: grupoId > 0 && tab === 'unidades',
   })
+  const sesionParam = Number(params.get('sesionClase')) || 0
+  const sesionSeleccionada = (sesiones.data ?? []).find((item) => item.sesion_id === sesionParam)
+  const sesionSeleccionadaId = sesionSeleccionada?.sesion_id ?? null
   const publicar = useMutation({
     mutationFn: ({ id, publicada }: { id: number; publicada: boolean }) => aulaVirtualApi.publicarUnidad(id, publicada),
     onSuccess: () => {
@@ -74,6 +96,7 @@ export function AulaVirtualPage() {
       const siguiente = new URLSearchParams(anterior)
       if (valor) siguiente.set(clave, valor)
       else siguiente.delete(clave)
+      if (clave === 'grupo') siguiente.delete('sesionClase')
       return siguiente
     })
   }
@@ -98,6 +121,17 @@ export function AulaVirtualPage() {
     reuniones: ['reunion'],
   }
   const visibles = (actividades.data ?? []).filter((item) => tipos[tab]?.includes(item.tipo))
+    .filter((item) =>
+      sesionSeleccionadaId === null
+      || item.sesion_clase_id === null
+      || item.sesion_clase_id === sesionSeleccionadaId,
+    )
+  const consultas = [
+    grupos,
+    ...(grupoId > 0
+      ? [tab === 'unidades' ? unidades : actividades]
+      : []),
+  ]
 
   return (
     <div>
@@ -108,7 +142,7 @@ export function AulaVirtualPage() {
             <Select
               label="Curso y sección"
               labelHidden
-              containerClassName="w-64"
+              containerClassName="w-56"
               value={grupoId || ''}
               onChange={(event) => cambiar('grupo', event.target.value)}
               options={[
@@ -119,6 +153,23 @@ export function AulaVirtualPage() {
                 })),
               ]}
             />
+            {sesionQueryEnabled && (
+              <Select
+                label="Sesión de clase"
+                labelHidden
+                containerClassName="w-56"
+                value={sesionSeleccionadaId ?? ''}
+                disabled={sesiones.isLoading}
+                onChange={(event) => cambiar('sesionClase', event.target.value)}
+                options={[
+                  { value: '', label: 'Todo el grupo' },
+                  ...(sesiones.data ?? []).map((sesion) => ({
+                    value: String(sesion.sesion_id),
+                    label: etiquetaSesion(sesion),
+                  })),
+                ]}
+              />
+            )}
             {rol === 'docente' && grupoId > 0 && tab !== 'unidades' && (
               <Button onClick={() => setCrear(true)}>
                 {tab === 'tareas' ? 'Nueva tarea' : tab === 'materiales' ? 'Añadir material' : 'Nueva reunión'}
@@ -130,7 +181,10 @@ export function AulaVirtualPage() {
       {mensaje && <p role="status" className="mb-4 text-sm text-gray-700">{mensaje}</p>}
       {errorArchivo && <p role="alert" className="mb-4 text-sm text-gray-900">{errorArchivo}</p>}
       {visibilidad.error && <p role="alert" className="mb-4 text-sm text-gray-900">{apiErrorMessage(visibilidad.error)}</p>}
-      <QueryState queries={[grupos, ...(grupoId > 0 ? [tab === 'unidades' ? unidades : actividades] : [])]}>
+      {sesionQueryEnabled && sesiones.error && (
+        <p role="alert" className="mb-4 text-sm text-gray-900">{apiErrorMessage(sesiones.error)}</p>
+      )}
+      <QueryState queries={consultas}>
         {grupoId === 0 ? (
           <EmptyState title="Selecciona un curso y una sección" />
         ) : tab === 'unidades' ? (
@@ -159,7 +213,17 @@ export function AulaVirtualPage() {
             ))}
           </div>
         ) : visibles.length === 0 ? (
-          <EmptyState title={tab === 'tareas' ? 'No hay tareas' : tab === 'materiales' ? 'No hay materiales' : 'No hay reuniones'} />
+          <EmptyState
+            title={
+              sesionSeleccionadaId
+                ? `No hay publicaciones en ${sesionSeleccionada?.titulo || 'esta sesión'}`
+                : tab === 'tareas'
+                  ? 'No hay tareas'
+                  : tab === 'materiales'
+                    ? 'No hay materiales'
+                    : 'No hay reuniones'
+            }
+          />
         ) : (
           <div className="space-y-4">
             {visibles.map((item) => (
@@ -167,6 +231,7 @@ export function AulaVirtualPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h2 className="font-medium text-gray-900">{item.titulo}</h2>
+                    {item.sesion_clase_titulo && <p className="text-xs text-gray-700">{item.sesion_clase_titulo}</p>}
                     {rol === 'docente' && !item.visible && <p className="text-xs text-gray-700">No publicado</p>}
                     {item.tipo === 'silabo' && <p className="text-xs text-gray-700">Sílabo</p>}
                     {item.tipo === 'tarea' && <p className="text-xs text-gray-700">Entrega: {fecha(item.fecha_entrega)}</p>}
@@ -212,15 +277,18 @@ export function AulaVirtualPage() {
           </div>
         )}
       </QueryState>
-      {crear && <CrearActividad grupoId={grupoId} tab={tab} onClose={() => setCrear(false)} onSuccess={() => { setCrear(false); actualizar('Publicado correctamente.') }} />}
-      {editar && <CrearActividad grupoId={grupoId} tab={tab} actividad={editar} onClose={() => setEditar(null)} onSuccess={() => { setEditar(null); actualizar('Actualizado correctamente.') }} />}
+      {crear && <CrearActividad grupoId={grupoId} tab={tab} sesiones={sesiones.data ?? []} permiteSesion={puedeVincularSesion} sesionPredeterminada={sesionSeleccionadaId} onClose={() => setCrear(false)} onSuccess={() => { setCrear(false); actualizar('Publicado correctamente.') }} />}
+      {editar && <CrearActividad grupoId={grupoId} tab={tab} actividad={editar} sesiones={sesiones.data ?? []} permiteSesion={puedeVincularSesion} sesionPredeterminada={sesionSeleccionadaId} onClose={() => setEditar(null)} onSuccess={() => { setEditar(null); actualizar('Actualizado correctamente.') }} />}
       {tareaEntrega && <EntregarTarea tarea={tareaEntrega} onClose={() => setTareaEntrega(null)} onSuccess={() => { setTareaEntrega(null); actualizar('Tarea entregada.') }} />}
       {tareaRevision && <RevisarTarea tarea={tareaRevision} errorArchivo={errorArchivo} onClose={() => { setTareaRevision(null); setErrorArchivo('') }} onDescargar={(id, nombre) => void descargar('entrega', id, nombre)} />}
     </div>
   )
 }
 
-function CrearActividad({ grupoId, tab, actividad, onClose, onSuccess }: { grupoId: number; tab: string; actividad?: ActividadAula; onClose: () => void; onSuccess: () => void }) {
+function CrearActividad({ grupoId, tab, actividad, sesiones, permiteSesion, sesionPredeterminada, onClose, onSuccess }: { grupoId: number; tab: string; actividad?: ActividadAula; sesiones: SesionClaseItem[]; permiteSesion: boolean; sesionPredeterminada: number | null; onClose: () => void; onSuccess: () => void }) {
+  const [sesionClaseId, setSesionClaseId] = useState<number | null>(
+    () => actividad ? actividad.sesion_clase_id : sesionPredeterminada,
+  )
   const [tipo, setTipo] = useState<TipoActividad>(actividad?.tipo ?? (tab === 'tareas' ? 'tarea' : tab === 'reuniones' ? 'reunion' : 'material'))
   const [titulo, setTitulo] = useState(actividad?.titulo ?? '')
   const [descripcion, setDescripcion] = useState(actividad?.descripcion ?? '')
@@ -235,6 +303,7 @@ function CrearActividad({ grupoId, tab, actividad, onClose, onSuccess }: { grupo
           tipo,
           titulo,
           descripcion: descripcion || null,
+          ...(permiteSesion ? { sesion_clase_id: sesionClaseId } : {}),
           url: tipo !== 'reunion' ? url || null : null,
           enlace: tipo === 'reunion' ? url : null,
           fecha_inicio: tipo === 'reunion' ? momento : null,
@@ -245,6 +314,7 @@ function CrearActividad({ grupoId, tab, actividad, onClose, onSuccess }: { grupo
       datos.set('grupo_id', String(grupoId))
       datos.set('tipo', tipo)
       datos.set('titulo', titulo)
+      if (permiteSesion && sesionClaseId !== null) datos.set('sesion_clase_id', String(sesionClaseId))
       if (descripcion) datos.set('descripcion', descripcion)
       if (url) datos.set(tipo === 'reunion' ? 'enlace' : 'url', url)
       if (momento) datos.set(tipo === 'reunion' ? 'fecha_inicio' : 'fecha_entrega', momento)
@@ -257,6 +327,20 @@ function CrearActividad({ grupoId, tab, actividad, onClose, onSuccess }: { grupo
   return (
     <Modal open title={actividad ? 'Editar publicación' : tipo === 'tarea' ? 'Nueva tarea' : tipo === 'reunion' ? 'Nueva reunión' : 'Añadir material'} onClose={onClose}>
       <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardar.mutate() }}>
+        {permiteSesion && (
+          <Select
+            label="Sesión de clase"
+            value={sesionClaseId ?? ''}
+            onChange={(event) => setSesionClaseId(event.target.value ? Number(event.target.value) : null)}
+            options={[
+              { value: '', label: 'Publicación general del grupo' },
+              ...sesiones.map((sesion) => ({
+                value: String(sesion.sesion_id),
+                label: etiquetaSesion(sesion),
+              })),
+            ]}
+          />
+        )}
         {tab === 'materiales' && !actividad && <Select label="Tipo" value={tipo} onChange={(event) => setTipo(event.target.value as TipoActividad)} options={[{ value: 'material', label: 'Material' }, { value: 'silabo', label: 'Sílabo' }]} />}
         <Input label="Título" value={titulo} maxLength={150} required onChange={(event) => setTitulo(event.target.value)} />
         <Textarea label={tipo === 'tarea' ? 'Indicaciones' : 'Descripción'} rows={4} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} />

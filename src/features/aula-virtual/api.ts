@@ -14,6 +14,8 @@ export interface ActividadAula {
   id: number
   tipo: TipoActividad
   titulo: string
+  sesion_clase_id: number | null
+  sesion_clase_titulo: string | null
   visible: boolean
   descripcion: string | null
   url: string | null

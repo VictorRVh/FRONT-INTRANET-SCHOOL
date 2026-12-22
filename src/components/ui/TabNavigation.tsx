@@ -25,7 +25,6 @@ export function TabNavigation({
 }: TabNavigationProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
-  const closeTimerRef = useRef<number | null>(null)
   const [overflow, setOverflow] = useState(false)
   const [open, setOpen] = useState(false)
 
@@ -61,25 +60,11 @@ export function TabNavigation({
     }
   }, [open])
 
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
-    }
-  }, [])
-
-  const cancelClose = () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-  }
-
-  const scheduleClose = () => {
-    cancelClose()
-    closeTimerRef.current = window.setTimeout(() => setOpen(false), 180)
-  }
-
-  const visibleItems = compact && overflow ? [] : items
+  const selectedId = items.some((item) => item.id === activeId) ? activeId : items[0]?.id
+  const visibleItems =
+    compact && overflow ? items.filter((item) => item.id === selectedId) : items
+  const overflowItems =
+    compact && overflow ? items.filter((item) => item.id !== selectedId) : []
 
   return (
     <>
@@ -87,7 +72,7 @@ export function TabNavigation({
         <div
           ref={measureRef}
           aria-hidden
-          className="pointer-events-none invisible absolute flex whitespace-nowrap"
+          className="pointer-events-none invisible absolute flex gap-2 whitespace-nowrap"
         >
           {items.map((item) => (
             <span key={item.id} className="shrink-0 px-2 py-2 text-sm font-medium">
@@ -98,13 +83,6 @@ export function TabNavigation({
       )}
       <div
         ref={containerRef}
-        role="tablist"
-        aria-label={label}
-        onMouseEnter={() => {
-          cancelClose()
-          if (overflow) setOpen(true)
-        }}
-        onMouseLeave={scheduleClose}
         className={
           compact
             ? 'relative flex w-full items-center justify-center gap-2'
@@ -113,25 +91,31 @@ export function TabNavigation({
               : 'mb-6 flex flex-wrap gap-2'
         }
       >
-      {visibleItems.map((item) => {
-        const isActive = item.id === activeId
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onSelect(item.id)}
-            className={`shrink-0 whitespace-nowrap px-2 py-2 text-sm font-medium transition-colors ${
-              isActive
-                ? 'text-gray-900 underline decoration-2 underline-offset-[7px]'
-                : 'text-gray-700 hover:text-gray-900'
-            }`}
-          >
-            {item.label}
-          </button>
-        )
-      })}
+        <div
+          role="tablist"
+          aria-label={label}
+          className="flex min-w-0 items-center justify-center gap-2"
+        >
+          {visibleItems.map((item) => {
+            const isActive = item.id === selectedId
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onSelect(item.id)}
+                className={`shrink-0 whitespace-nowrap px-2 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'text-gray-900 underline decoration-2 underline-offset-[7px]'
+                    : 'text-gray-700 hover:text-gray-900'
+                }`}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
         {compact && overflow && (
           <button
             type="button"
@@ -147,29 +131,22 @@ export function TabNavigation({
         {open && overflow && (
           <div
             role="menu"
-            className="absolute top-10 left-1/2 z-50 grid max-h-72 w-full -translate-x-1/2 grid-cols-3 gap-2 overflow-y-auto rounded-lg border border-gray-100 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
+            className="absolute top-10 left-1/2 z-50 grid max-h-72 w-full -translate-x-1/2 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-gray-100 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
           >
-            {items.map((item) => {
-              const isActive = item.id === activeId
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onSelect(item.id)
-                    setOpen(false)
-                  }}
-                  className={`w-full min-w-0 px-4 py-2 text-left text-sm transition-colors ${
-                    isActive
-                      ? 'font-medium text-gray-900 underline decoration-2 underline-offset-[5px]'
-                      : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
+            {overflowItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onSelect(item.id)
+                  setOpen(false)
+                }}
+                className="w-full min-w-0 px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         )}
       </div>
