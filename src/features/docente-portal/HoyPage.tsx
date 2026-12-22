@@ -72,7 +72,7 @@ export function HoyPage() {
                   label="Registrar asistencia"
                   onClick={() =>
                     navigate(
-                      `/docente/asistencia?grupo=${sesion.grupo_id}&detalle=${sesion.horario_detalle_id}`,
+                      `/docente/grupos?grupo=${sesion.grupo_id}&docenteTab=asistencia&asistenciaTab=lista&detalle=${sesion.horario_detalle_id}`,
                     )
                   }
                 >
@@ -112,7 +112,7 @@ function Pendientes() {
       id: 'asistencia',
       concepto: 'Sesiones de hoy sin asistencia',
       cantidad: datos?.asistencia_pendiente ?? 0,
-      destino: '/docente/asistencia',
+      destino: '/docente/grupos',
       etiqueta: 'Registrar',
     },
     {
@@ -126,7 +126,7 @@ function Pendientes() {
       id: 'avisos',
       concepto: 'Estudiantes con inasistencia prolongada',
       cantidad: avisosPendientes.length,
-      destino: '/docente/asistencia?docenteTab=avisos',
+      destino: '/docente/grupos',
       etiqueta: 'Revisar',
     },
   ]
@@ -242,7 +242,10 @@ function Alertas() {
             rowKey={(fila) => String(fila.periodo_id)}
             emptyTitle="Sin periodos por cerrar"
             rowActions={() => (
-              <ActionButton label="Ir a Evaluación" onClick={() => navigate('/docente/evaluacion')}>
+              <ActionButton
+                label="Ir a Mis Secciones"
+                onClick={() => navigate('/docente/grupos')}
+              >
                 <ArrowRight size={16} />
               </ActionButton>
             )}

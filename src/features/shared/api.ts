@@ -607,6 +607,7 @@ export interface GrupoDocente {
   codigo: string
   nombre: string
   curso: string
+  area_curricular: string | null
   aula: string
   anio_lectivo: string
   total_estudiantes: number

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { DataTable } from '@/components/ui/DataTable'
@@ -13,6 +13,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
+import type { Pagination as PaginationInfo } from '@/lib/types'
 import { docenteApi, fechaHoy, horaCorta } from '@/features/shared/api'
 import type {
   AsistenciaDia,
@@ -34,13 +35,30 @@ const ESTADOS: Array<{ id: EstadoAsistencia; label: string }> = [
   { id: 'justificado', label: 'Justificado' },
 ]
 
+interface ResumenAsistenciaMesConClases extends ResumenAsistenciaMes {
+  clases: HistorialAsistencia[]
+}
+
 /** Asistencia de tus clases: tomar lista, resumen del mes y avisos a Dirección. */
-export function AsistenciaPage() {
+export function AsistenciaPage({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const [params, setParams] = useSearchParams()
-  const [pestana] = usePestanaDocente(PESTANAS, 'lista')
+  const [pestana] = usePestanaDocente(
+    PESTANAS,
+    'lista',
+    embedded ? 'asistenciaTab' : undefined,
+  )
   const grupoId = Number(params.get('grupo')) || 0
   const detalleSolicitado = Number(params.get('detalle')) || 0
   const fecha = params.get('fecha') || fechaHoy()
+  const diaFecha = useMemo(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null
+    const [anio, mes, dia] = fecha.split('-').map(Number)
+    const fechaLocal = new Date(anio, mes - 1, dia)
+    if (fechaLocal.getFullYear() !== anio || fechaLocal.getMonth() !== mes - 1 || fechaLocal.getDate() !== dia) return null
+    return ((fechaLocal.getDay() + 6) % 7) + 1
+  }, [fecha])
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
   const horario = useQuery({ queryKey: ['docente', 'horario'], queryFn: docenteApi.horario })
@@ -49,9 +67,17 @@ export function AsistenciaPage() {
     () => (horario.data ?? []).filter((detalle) => detalle.grupo_id === grupoId),
     [horario.data, grupoId],
   )
-  const detalleId = sesiones.some((detalle) => detalle.horario_detalle_id === detalleSolicitado)
+  const sesionesDelDia = useMemo(
+    () => sesiones.filter((detalle) => detalle.dia_orden === diaFecha),
+    [sesiones, diaFecha],
+  )
+  const detalleId = sesionesDelDia.some((detalle) => detalle.horario_detalle_id === detalleSolicitado)
     ? detalleSolicitado
-    : 0
+    : detalleSolicitado === 0 && sesionesDelDia.length === 1
+      ? sesionesDelDia[0].horario_detalle_id
+      : 0
+  const mostrarSelectorHorario = detalleId === 0 && sesionesDelDia.length > 1
+  const fechaSinClase = grupoId > 0 && diaFecha !== null && sesiones.length > 0 && sesionesDelDia.length === 0
 
   const asistencia = useQuery({
     queryKey: ['docente', 'asistencia-dia', detalleId, fecha],
@@ -63,46 +89,51 @@ export function AsistenciaPage() {
     const siguiente = new URLSearchParams(params)
     if (valor) siguiente.set(clave, valor)
     else siguiente.delete(clave)
+    if (clave === 'fecha') siguiente.delete('detalle')
     setParams(siguiente)
   }
 
   const controles =
     pestana === 'lista' ? (
       <>
-        <Select
-          label="Grupo"
-          labelHidden
-          containerClassName="w-56"
-          value={grupoId || ''}
-          onChange={(evento) => {
-            const siguiente = new URLSearchParams(params)
-            siguiente.set('grupo', evento.target.value)
-            siguiente.delete('detalle')
-            setParams(siguiente)
-          }}
-          options={[
-            { value: '', label: 'Seleccione grupo' },
-            ...(grupos.data ?? []).map((grupo) => ({
-              value: String(grupo.grupo_id),
-              label: `${grupo.curso} · ${grupo.aula}`,
-            })),
-          ]}
-        />
-        <Select
-          label="Clase"
-          labelHidden
-          containerClassName="w-64"
-          value={detalleId || ''}
-          disabled={!grupoId}
-          onChange={(evento) => actualizar('detalle', evento.target.value)}
-          options={[
-            { value: '', label: grupoId ? 'Seleccione clase' : 'Primero elija un grupo' },
-            ...sesiones.map((sesion) => ({
-              value: String(sesion.horario_detalle_id),
-              label: `${sesion.dia} ${horaCorta(sesion.hora_inicio)} · ${sesion.curso}`,
-            })),
-          ]}
-        />
+        {!embedded && (
+          <Select
+            label="Grupo"
+            labelHidden
+            containerClassName="w-56"
+            value={grupoId || ''}
+            onChange={(evento) => {
+              const siguiente = new URLSearchParams(params)
+              siguiente.set('grupo', evento.target.value)
+              siguiente.delete('detalle')
+              setParams(siguiente)
+            }}
+            options={[
+              { value: '', label: 'Seleccione grupo' },
+              ...(grupos.data ?? []).map((grupo) => ({
+                value: String(grupo.grupo_id),
+                label: `${grupo.curso} · ${grupo.aula}`,
+              })),
+            ]}
+          />
+        )}
+        {mostrarSelectorHorario && (
+          <Select
+            label="Horario"
+            labelHidden
+            containerClassName="w-64"
+            value={detalleId || ''}
+            disabled={!grupoId}
+            onChange={(evento) => actualizar('detalle', evento.target.value)}
+            options={[
+              { value: '', label: 'Seleccione horario' },
+              ...sesionesDelDia.map((sesion) => ({
+                value: String(sesion.horario_detalle_id),
+                label: horaCorta(sesion.hora_inicio),
+              })),
+            ]}
+          />
+        )}
         <Input
           label="Fecha"
           labelHidden
@@ -116,23 +147,36 @@ export function AsistenciaPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Asistencia de tus clases"
-        description={
-          pestana === 'lista'
-            ? 'Registra quién asistió a cada clase'
-            : pestana === 'resumen'
-              ? 'Insumo mensual para el reporte a Dirección'
-              : 'Estudiantes con 60 días o más sin asistir'
-        }
-        action={controles}
-      />
+      {embedded ? (
+        controles && <div className="mb-4 flex flex-wrap items-end gap-2">{controles}</div>
+      ) : (
+        <PageHeader
+          title="Asistencia de tus clases"
+          description={
+            pestana === 'lista'
+              ? 'Registra quién asistió a cada clase'
+              : pestana === 'resumen'
+                ? 'Insumo mensual para el reporte a Dirección'
+                : 'Estudiantes con 60 días o más sin asistir'
+          }
+          action={controles}
+        />
+      )}
 
       <QueryState queries={[grupos, horario]}>
         {pestana === 'resumen' ? (
-          <ResumenMes />
+          <ResumenMes grupoId={embedded && grupoId > 0 ? grupoId : undefined} />
         ) : pestana === 'avisos' ? (
           <AvisosDireccion />
+        ) : fechaSinClase ? (
+          <p role="alert" className="text-sm text-gray-900">
+            La fecha seleccionada no corresponde a una clase programada de esta sección. Elige una fecha del día de clase.
+          </p>
+        ) : grupoId > 0 && sesiones.length === 0 ? (
+          <EmptyState
+            title="Sin horario registrado"
+            description="Esta sección no tiene clases programadas para tomar asistencia."
+          />
         ) : detalleId > 0 ? (
           <QueryState queries={[asistencia]}>
             {asistencia.data ? (
@@ -141,8 +185,20 @@ export function AsistenciaPage() {
           </QueryState>
         ) : (
           <EmptyState
-            title="Elige una clase para tomar lista"
-            description="Selecciona un grupo y una clase del día para registrar la asistencia."
+            title={
+              mostrarSelectorHorario
+                ? 'Elige un horario'
+                : grupoId > 0
+                  ? 'Elige una clase de esta sección'
+                  : 'Elige una clase para tomar lista'
+            }
+            description={
+              mostrarSelectorHorario
+                ? 'Selecciona el bloque horario de esta sección.'
+                : grupoId > 0
+                ? 'Selecciona la fecha y una clase programada de esta sección.'
+                : 'Selecciona un grupo, la fecha y una clase disponible para registrar la asistencia.'
+            }
           />
         )}
       </QueryState>
@@ -294,25 +350,20 @@ function EditorAsistencia({ asistencia }: EditorAsistenciaProps) {
 const HOY = new Date()
 
 /** Resumen del mes: conteo por estudiante (insumo SIAGIE) + sesiones del mes. */
-function ResumenMes() {
+function ResumenMes({ grupoId }: { grupoId?: number }) {
   const [params, setParams] = useSearchParams()
   const mes = Number(params.get('mes')) || HOY.getMonth() + 1
   const anio = Number(params.get('anio')) || HOY.getFullYear()
   const [pagina, setPagina] = useState(1)
 
   const resumen = useQuery({
-    queryKey: ['docente', 'asistencia-resumen', mes, anio],
-    queryFn: () => docenteApi.asistenciaResumen(mes, anio),
-    placeholderData: keepPreviousData,
-  })
-
-  const historial = useQuery({
-    queryKey: ['docente', 'historial', pagina],
-    queryFn: () => docenteApi.historial(pagina),
-    placeholderData: keepPreviousData,
+    queryKey: ['docente', 'asistencia-resumen', mes, anio, grupoId],
+    queryFn: async () =>
+      await docenteApi.asistenciaResumen(mes, anio, grupoId) as ResumenAsistenciaMesConClases,
   })
 
   function actualizarPeriodo(clave: string, valor: string) {
+    setPagina(1)
     const siguiente = new URLSearchParams(params)
     siguiente.set(clave, valor)
     setParams(siguiente)
@@ -365,6 +416,19 @@ function ResumenMes() {
     },
   ]
 
+  const clases = resumen.data?.clases ?? []
+  const ultimaPagina = Math.max(1, Math.ceil(clases.length / 15))
+  const paginaActual = Math.min(pagina, ultimaPagina)
+  const clasesPagina = clases.slice((paginaActual - 1) * 15, paginaActual * 15)
+  const paginacionClases: PaginationInfo = {
+    total: clases.length,
+    perPage: 15,
+    currentPage: paginaActual,
+    lastPage: ultimaPagina,
+    from: clases.length ? (paginaActual - 1) * 15 + 1 : 0,
+    to: Math.min(paginaActual * 15, clases.length),
+  }
+
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-end gap-3">
@@ -394,37 +458,37 @@ function ResumenMes() {
       </div>
 
       <QueryState queries={[resumen]}>
-        <div className="contents">
-          <DataTable
-            columns={columnas}
-            rows={resumen.data?.estudiantes ?? []}
-            rowKey={(fila) => String(fila.estudiante_id)}
-            loading={resumen.isLoading}
-            emptyTitle="Todavía no has registrado la asistencia"
-            emptyDescription={`No hay registros en ${MESES[mes - 1]} de ${anio}.`}
-          />
-        </div>
-      </QueryState>
-
-      <h2 className="mt-8 mb-3 text-sm font-semibold text-gray-900">Clases del mes</h2>
-      <QueryState queries={[historial]}>
-        <div className="contents">
-          <DataTable
-            columns={columnasSesiones}
-            rows={historial.data?.data ?? []}
-            rowKey={(fila) => String(fila.sesion_id)}
-            loading={historial.isLoading}
-            emptyTitle="Sin clases registradas"
-            emptyDescription="Todavía no has registrado la asistencia."
-          />
-          {historial.data?.pagination && (
-            <Pagination
-              pagination={historial.data.pagination}
-              onPageChange={setPagina}
-              loading={historial.isFetching}
+        <>
+          <div className="contents">
+            <DataTable
+              columns={columnas}
+              rows={resumen.data?.estudiantes ?? []}
+              rowKey={(fila) => `${fila.grupo_id}:${fila.estudiante_id}`}
+              loading={resumen.isLoading}
+              emptyTitle="Todavía no has registrado la asistencia"
+              emptyDescription={`No hay registros en ${MESES[mes - 1]} de ${anio}.`}
             />
-          )}
-        </div>
+          </div>
+
+          <h2 className="mt-8 mb-3 text-sm font-semibold text-gray-900">Clases del mes</h2>
+          <div className="contents">
+            <DataTable
+              columns={columnasSesiones}
+              rows={clasesPagina}
+              rowKey={(fila) => String(fila.sesion_id)}
+              loading={resumen.isLoading}
+              emptyTitle="Sin clases registradas"
+              emptyDescription={`No hay clases registradas en ${MESES[mes - 1]} de ${anio}.`}
+            />
+            {clases.length > 15 && (
+              <Pagination
+                pagination={paginacionClases}
+                onPageChange={setPagina}
+                loading={resumen.isFetching}
+              />
+            )}
+          </div>
+        </>
       </QueryState>
     </div>
   )
@@ -479,8 +543,8 @@ function AvisosDireccion() {
       key: 'estado',
       label: 'Estado',
       render: (fila) => (
-        <Badge tone={fila.estado === 'derivado' ? 'solid' : 'neutral'}>
-          {fila.estado === 'derivado' ? `Derivado a ${fila.derivado_a ?? 'Dirección'}` : 'Pendiente'}
+        <Badge tone={fila.estado === 'derivada' ? 'solid' : 'neutral'}>
+          {fila.estado === 'derivada' ? `Derivado a ${fila.derivado_a ?? 'Dirección'}` : 'Pendiente'}
         </Badge>
       ),
     },
@@ -488,7 +552,7 @@ function AvisosDireccion() {
       key: 'acciones',
       label: 'Acción',
       render: (fila) =>
-        fila.estado === 'derivado' ? (
+        fila.estado === 'derivada' ? (
           <span className="text-xs text-gray-600">En manos de Dirección</span>
         ) : (
           <Button variant="secondary" size="sm" onClick={() => setAviso(fila)}>

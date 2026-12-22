@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpRight, Eye, PencilSimple, Plus } from '@phosphor-icons/react'
-import { ActionButton } from '@/components/ui/ActionButton'
+import { ArrowLeft, DotsThreeVertical, PencilSimple, Plus } from '@phosphor-icons/react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -12,27 +11,57 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { PageNavigationMenu } from '@/components/ui/PageNavigationMenu'
+import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
+import { SectionCard } from '@/components/ui/SectionCard'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
+import { AsistenciaPage } from './AsistenciaPage'
+import { EvaluacionPage } from './EvaluacionPage'
+import { FILTROS_SECCIONES_DOCENTE } from './navigation'
 import type {
   Citacion,
+  DetalleHorario,
   EstudianteRoster,
   GrupoDocente,
+  InicioDocente,
   RegistroTutoria,
 } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
 
-const PESTANAS = ['estudiantes', 'resumen', 'tutoria'] as const
+const PESTANAS = ['estudiantes', 'asistencia', 'notas', 'resumen', 'tutoria'] as const
+const TARJETAS_POR_PAGINA = 12
 
 /** Mis Secciones: listado propio y detalle por sección. */
 export function GruposPage() {
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
+  const filtroSolicitado = params.get('seccionesTab')
+  const filtroAulas = FILTROS_SECCIONES_DOCENTE.some((filtro) => filtro.id === filtroSolicitado)
+    ? filtroSolicitado!
+    : 'primaria'
+  const [paginaSeleccionada, setPaginaSeleccionada] = useState({
+    filtro: 'primaria',
+    pagina: 1,
+  })
+  const pagina = paginaSeleccionada.filtro === filtroAulas ? paginaSeleccionada.pagina : 1
+  const setPagina = (nuevaPagina: number) => {
+    setPaginaSeleccionada({ filtro: filtroAulas, pagina: nuevaPagina })
+  }
   const grupoId = Number(params.get('grupo')) || 0
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
+  const inicio = useQuery({
+    queryKey: ['docente', 'inicio'],
+    queryFn: docenteApi.inicio,
+    enabled: grupoId === 0,
+  })
+  const horario = useQuery({
+    queryKey: ['docente', 'horario'],
+    queryFn: docenteApi.horario,
+    enabled: grupoId === 0,
+  })
 
   if (grupoId > 0) {
     return (
@@ -42,74 +71,344 @@ export function GruposPage() {
           const siguiente = new URLSearchParams(params)
           siguiente.delete('grupo')
           siguiente.delete('docenteTab')
+          siguiente.delete('modo')
+          siguiente.delete('asistenciaTab')
+          siguiente.delete('evaluacionTab')
           setParams(siguiente)
         }}
       />
     )
   }
 
-  const columnas: DataTableColumn<GrupoDocente>[] = [
-    {
-      key: 'curso',
-      label: 'Curso',
-      render: (grupo) => <span className="font-medium text-gray-900">{grupo.curso}</span>,
-    },
-    { key: 'nombre', label: 'Grupo', render: (grupo) => grupo.nombre },
-    { key: 'aula', label: 'Aula', render: (grupo) => grupo.aula },
-    {
-      key: 'estudiantes',
-      label: 'Estudiantes',
-      numeric: true,
-      render: (grupo) => String(grupo.total_estudiantes),
-    },
-    {
-      key: 'sesiones',
-      label: 'Sesiones/sem.',
-      numeric: true,
-      render: (grupo) => String(grupo.sesiones_semana),
-    },
-    {
-      key: 'estado',
-      label: 'Estado',
-      render: (grupo) => (
-        <Badge tone={grupo.estado === 'activo' ? 'solid' : 'neutral'}>{grupo.estado}</Badge>
-      ),
-    },
-  ]
+  const tarjetasCurso = agruparPorAulaYCurso(grupos.data ?? [])
+  const tarjetasFiltradas = tarjetasCurso.filter((tarjeta) =>
+    filtroAulas === 'tutorados'
+      ? tarjeta.esTutor
+      : tarjeta.nivel.toLowerCase() === filtroAulas,
+  )
+  const nivelesVisibles =
+    filtroAulas === 'tutorados'
+      ? ['Primaria', 'Secundaria', 'Sin nivel']
+      : [filtroAulas === 'primaria' ? 'Primaria' : 'Secundaria']
+  const ultimaPagina = Math.max(1, Math.ceil(tarjetasFiltradas.length / TARJETAS_POR_PAGINA))
+  const paginaVisible = Math.min(pagina, ultimaPagina)
+  const tarjetasPagina = tarjetasFiltradas.slice(
+    (paginaVisible - 1) * TARJETAS_POR_PAGINA,
+    paginaVisible * TARJETAS_POR_PAGINA,
+  )
+  const hoy = inicio.data ? diaIso(inicio.data.fecha) : 1
 
   return (
     <div>
-      <PageHeader title="Mis Secciones" description="Secciones asignadas a tu cuenta" />
-      <QueryState queries={[grupos]}>
-        <div className="contents">
-          <DataTable
-            columns={columnas}
-            rows={grupos.data ?? []}
-            rowKey={(grupo) => String(grupo.grupo_id)}
-            loading={grupos.isLoading}
-            emptyTitle="Sin secciones asignadas"
-            emptyDescription="La coordinación aún no te ha asignado secciones para este año lectivo."
-            rowActions={(grupo) => (
-              <>
-                <ActionButton
-                  label="Ver sección"
-                  onClick={() => setParams({ grupo: String(grupo.grupo_id) })}
-                >
-                  <Eye size={16} />
-                </ActionButton>
-                <ActionButton
-                  label="Registrar asistencia"
-                  onClick={() => navigate(`/docente/asistencia?grupo=${grupo.grupo_id}`)}
-                >
-                  <ArrowUpRight size={16} />
-                </ActionButton>
-              </>
-            )}
-          />
+      <QueryState queries={[grupos, inicio, horario]}>
+        <div className="lg:hidden">
+          <PageNavigationMenu orientation="horizontal" />
         </div>
+        {tarjetasCurso.length === 0 ? (
+          <EmptyState
+            title="Sin secciones asignadas"
+            description="La coordinación aún no te ha asignado secciones para este año lectivo."
+          />
+        ) : tarjetasFiltradas.length === 0 ? (
+          <EmptyState
+            title={filtroAulas === 'tutorados' ? 'Sin aulas tutoradas' : 'Sin aulas asignadas'}
+            description={
+              filtroAulas === 'tutorados'
+                ? 'No tienes aulas asignadas como tutor.'
+                : `No tienes aulas de ${filtroAulas === 'primaria' ? 'Primaria' : 'Secundaria'}.`
+            }
+          />
+        ) : (
+          <div className="mt-4 lg:mt-0">
+            <div className="space-y-6">
+              {nivelesVisibles.map((nivel) => {
+                const tarjetasNivel = tarjetasPagina.filter((tarjeta) => tarjeta.nivel === nivel)
+                if (tarjetasNivel.length === 0) return null
+
+                return (
+                  <section key={nivel}>
+                    {filtroAulas === 'tutorados' && (
+                      <h2 className="mb-4 text-base font-semibold text-gray-900">{nivel}</h2>
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {tarjetasNivel.map((tarjeta) => {
+                        const estado = estadoSeccion(tarjeta, horario.data ?? [], inicio.data, hoy)
+                        const abrirDetalle = (tab?: string) => {
+                          const siguiente = new URLSearchParams(params)
+                          siguiente.set('grupo', String(estado.grupoId))
+                          siguiente.delete('modo')
+                          siguiente.delete('asistenciaTab')
+                          siguiente.delete('evaluacionTab')
+                          if (tab === 'asistencia' && estado.horarioDetalleId) {
+                            siguiente.set('detalle', String(estado.horarioDetalleId))
+                          } else {
+                            siguiente.delete('detalle')
+                          }
+                          if (tab) siguiente.set('docenteTab', tab)
+                          else siguiente.delete('docenteTab')
+                          setParams(siguiente)
+                        }
+
+                        return (
+                          <SectionCard
+                            key={tarjeta.key}
+                            title={`Aula: ${nombreAulaCorta(tarjeta.aula)}`}
+                            topRightAction={
+                              <AccionesTarjetaSeccion
+                                asistenciaLabel={estado.pendiente ? 'Tomar lista' : 'Ver asistencia'}
+                                onAsistencia={() => abrirDetalle('asistencia')}
+                                onTutoria={
+                                  tarjeta.esTutor ? () => abrirDetalle('tutoria') : undefined
+                                }
+                              />
+                            }
+                            metaLine={
+                              <div className="flex min-w-0 flex-col gap-1">
+                                <span className="block truncate font-medium text-gray-700">
+                                  {tarjeta.curso}
+                                </span>
+                                <span className="block truncate">
+                                  {tarjeta.totalEstudiantes} alumnos ·{' '}
+                                  <span className="font-semibold text-gray-900 tabular-nums">
+                                    {estado.texto}
+                                  </span>
+                                </span>
+                              </div>
+                            }
+                            leftAction={
+                              <button
+                                type="button"
+                                onClick={() => abrirDetalle()}
+                                className="text-xs font-medium text-gray-700 hover:text-gray-900"
+                              >
+                                Ver sección →
+                              </button>
+                            }
+                            rightAction={null}
+                          />
+                        )
+                      })}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
+            {ultimaPagina > 1 && (
+              <div className="mt-4">
+                <Pagination
+                  pagination={{
+                    total: tarjetasFiltradas.length,
+                    perPage: TARJETAS_POR_PAGINA,
+                    currentPage: paginaVisible,
+                    lastPage: ultimaPagina,
+                    from: (paginaVisible - 1) * TARJETAS_POR_PAGINA + 1,
+                    to: Math.min(paginaVisible * TARJETAS_POR_PAGINA, tarjetasFiltradas.length),
+                  }}
+                  onPageChange={setPagina}
+                  loading={grupos.isFetching}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </QueryState>
     </div>
   )
+}
+
+interface AccionesTarjetaSeccionProps {
+  asistenciaLabel: string
+  onAsistencia: () => void
+  onTutoria?: () => void
+}
+
+function AccionesTarjetaSeccion({
+  asistenciaLabel,
+  onAsistencia,
+  onTutoria,
+}: AccionesTarjetaSeccionProps) {
+  const [abierto, setAbierto] = useState(false)
+
+  const cerrar = () => setAbierto(false)
+  const ejecutar = (accion: () => void) => {
+    cerrar()
+    accion()
+  }
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label="Más acciones"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((valor) => !valor)}
+        className="flex size-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+      >
+        <DotsThreeVertical size={20} aria-hidden="true" />
+      </button>
+      {abierto && (
+        <>
+          <button
+            type="button"
+            aria-label="Cerrar acciones"
+            onClick={cerrar}
+            className="fixed inset-0 z-30 cursor-default"
+          />
+          <div className="absolute right-0 top-full z-40 mt-1 min-w-40 rounded-md border border-gray-200 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.06)]">
+            <button
+              type="button"
+              onClick={() => ejecutar(onAsistencia)}
+              className="min-h-8 w-full rounded-md px-2 text-left text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+            >
+              {asistenciaLabel}
+            </button>
+            {onTutoria && (
+              <button
+                type="button"
+                onClick={() => ejecutar(onTutoria)}
+                className="min-h-8 w-full rounded-md px-2 text-left text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+              >
+                Tutor · Editar
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+interface SeccionAsignada {
+  key: string
+  aula: string
+  nivel: string
+  grupos: GrupoDocente[]
+  curso: string
+  totalEstudiantes: number
+  esTutor: boolean
+}
+
+function agruparPorAulaYCurso(grupos: GrupoDocente[]): SeccionAsignada[] {
+  const tarjetas = new Map<string, SeccionAsignada>()
+
+  for (const grupo of grupos) {
+    const curso = grupo.area_curricular ?? grupo.curso
+    const key = `${grupo.aula_id}:${grupo.anio_lectivo}:${curso}`
+    const tarjeta = tarjetas.get(key)
+    if (tarjeta) {
+      tarjeta.grupos.push(grupo)
+      tarjeta.esTutor ||= grupo.es_tutor
+      continue
+    }
+
+    tarjetas.set(key, {
+      key,
+      aula: grupo.aula,
+      nivel: nivelAula(grupo.aula),
+      grupos: [grupo],
+      curso,
+      totalEstudiantes: grupo.total_estudiantes,
+      esTutor: grupo.es_tutor,
+    })
+  }
+
+  return [...tarjetas.values()]
+}
+
+function estadoSeccion(
+  seccion: SeccionAsignada,
+  horario: DetalleHorario[],
+  inicio: InicioDocente | undefined,
+  hoy: number,
+): { texto: string; pendiente: boolean; grupoId: number; horarioDetalleId?: number } {
+  const grupoIds = new Set(seccion.grupos.map((grupo) => grupo.grupo_id))
+  const sesionesHoy = horario
+    .filter((sesion) => grupoIds.has(sesion.grupo_id) && sesion.dia_orden === hoy)
+    .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
+  const registradas = new Map(
+    (inicio?.sesiones_hoy ?? []).map((sesion) => [
+      sesion.horario_detalle_id,
+      sesion.asistencia_registrada,
+    ]),
+  )
+
+  const pendiente = sesionesHoy.find((sesion) => !registradas.get(sesion.horario_detalle_id))
+  if (pendiente) {
+    return {
+      texto: `Hoy ${pendiente.hora_inicio.slice(0, 5)}`,
+      pendiente: true,
+      grupoId: pendiente.grupo_id,
+      horarioDetalleId: pendiente.horario_detalle_id,
+    }
+  }
+
+  if (sesionesHoy.length > 0) {
+    return {
+      texto: '✓ Lista tomada',
+      pendiente: false,
+      grupoId: sesionesHoy[0].grupo_id,
+      horarioDetalleId: sesionesHoy[0].horario_detalle_id,
+    }
+  }
+
+  const proxima = horario
+    .filter((sesion) => grupoIds.has(sesion.grupo_id))
+    .map((sesion) => ({
+      sesion,
+      distancia: (sesion.dia_orden - hoy + 7) % 7 || 7,
+    }))
+    .sort(
+      (a, b) =>
+        a.distancia - b.distancia ||
+        a.sesion.hora_inicio.localeCompare(b.sesion.hora_inicio),
+    )[0]?.sesion
+
+  if (proxima) {
+    return {
+      texto: `Próx. ${diaCorto(proxima.dia_orden)} ${proxima.hora_inicio.slice(0, 5)}`,
+      pendiente: false,
+      grupoId: proxima.grupo_id,
+    }
+  }
+
+  return {
+    texto: 'Sin horario',
+    pendiente: false,
+    grupoId: seccion.grupos[0].grupo_id,
+  }
+}
+
+function diaIso(fecha: string): number {
+  const [year, month, day] = fecha.split('-').map(Number)
+  const offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+  let adjustedYear = year
+  if (month < 3) adjustedYear -= 1
+
+  const diaDomingoCero =
+    (adjustedYear +
+      Math.floor(adjustedYear / 4) -
+      Math.floor(adjustedYear / 100) +
+      Math.floor(adjustedYear / 400) +
+      offsets[month - 1] +
+      day) %
+    7
+
+  return diaDomingoCero === 0 ? 7 : diaDomingoCero
+}
+
+function diaCorto(dia: number): string {
+  return ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][dia] ?? ''
+}
+
+function nombreAulaCorta(aula: string): string {
+  const coincidencia = aula.match(/^(\S+)\s+(?:Primaria|Secundaria)\s+(\S+)/i)
+  return coincidencia ? `${coincidencia[1]} ${coincidencia[2]}` : aula
+}
+
+function nivelAula(aula: string): string {
+  const coincidencia = aula.match(/\b(Primaria|Secundaria)\b/i)
+  if (!coincidencia) return 'Sin nivel'
+  return coincidencia[1].toLowerCase() === 'secundaria' ? 'Secundaria' : 'Primaria'
 }
 
 interface DetalleGrupoProps {
@@ -145,7 +444,6 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
     <div>
       <PageHeader
         title={titulo}
-        description="Sección asignada a tu cuenta"
         action={
           <Button variant="secondary" size="sm" onClick={onVolver}>
             <ArrowLeft size={16} weight="bold" />
@@ -171,6 +469,10 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
 
       {pestana === 'resumen' && <ResumenSeccion grupoId={grupoId} />}
 
+      {pestana === 'asistencia' && <AsistenciaPage embedded />}
+
+      {pestana === 'notas' && <EvaluacionPage embedded />}
+
       {pestana === 'tutoria' &&
         (esTutor ? (
           <TutoriaSeccion grupoId={grupoId} />
@@ -193,9 +495,7 @@ function ResumenSeccion({ grupoId }: { grupoId: number }) {
   })
 
   const accesos = [
-    { id: 'asistencia', label: 'Asistencia', detalle: 'Tomar lista y avisos' },
     { id: 'planificacion', label: 'Planificación', detalle: 'Plan del año, unidades y clases' },
-    { id: 'evaluacion', label: 'Evaluación', detalle: 'Notas e informe del periodo' },
     { id: 'convivencia', label: 'Convivencia', detalle: 'Faltas leves y reportes' },
   ]
 
@@ -216,7 +516,7 @@ function ResumenSeccion({ grupoId }: { grupoId: number }) {
         />
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {accesos.map((acceso) => (
           <button
             key={acceso.id}

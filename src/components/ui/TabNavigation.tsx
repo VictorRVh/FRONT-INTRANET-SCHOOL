@@ -12,6 +12,7 @@ interface TabNavigationProps {
   label: string
   onSelect: (id: string) => void
   compact?: boolean
+  scrollable?: boolean
 }
 
 export function TabNavigation({
@@ -20,6 +21,7 @@ export function TabNavigation({
   label,
   onSelect,
   compact = false,
+  scrollable = false,
 }: TabNavigationProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
@@ -106,7 +108,9 @@ export function TabNavigation({
         className={
           compact
             ? 'relative flex w-full items-center justify-center gap-2'
-            : 'mb-6 flex flex-wrap gap-2'
+            : scrollable
+              ? 'flex w-full min-w-0 flex-nowrap gap-2 overflow-x-auto'
+              : 'mb-6 flex flex-wrap gap-2'
         }
       >
       {visibleItems.map((item) => {

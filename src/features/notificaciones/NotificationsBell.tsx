@@ -7,7 +7,12 @@ import { formatDateTime } from '@/lib/format'
 import { findMenuByRuta, useAuthStore } from '@/stores/auth'
 import { notificacionesApi } from '@/features/shared/api'
 
-export function NotificationsBell() {
+interface NotificationsBellProps {
+  inline?: boolean
+  onClose?: () => void
+}
+
+export function NotificationsBell({ inline = false, onClose }: NotificationsBellProps) {
   const menus = useAuthStore((state) => state.menus)
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -29,6 +34,10 @@ export function NotificationsBell() {
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['notificaciones'] })
+  }
+  const close = () => {
+    setOpen(false)
+    onClose?.()
   }
 
   const marcarLeida = useMutation({
@@ -52,16 +61,25 @@ export function NotificationsBell() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={count > 0 ? `Notificaciones (${count} sin leer)` : 'Notificaciones'}
-        className="group relative flex size-10 items-center justify-center text-gray-700"
+        className={
+          inline
+            ? 'group relative flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900'
+            : 'group relative flex size-10 items-center justify-center text-gray-700'
+        }
       >
         <span
-          className="flex size-10 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100"
+          className={
+            inline
+              ? 'flex size-8 items-center justify-center'
+              : 'flex size-10 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100'
+          }
         >
-          <Bell size={20} />
+          <Bell size={inline ? 16 : 20} />
         </span>
+        {inline && <span>Notificaciones</span>}
         {count > 0 && (
           <span
-            className="absolute top-0 right-0 flex size-4 items-center justify-center rounded-full bg-gray-900 text-[12px] font-semibold leading-none text-white"
+            className={`absolute ${inline ? 'top-1 right-2' : 'top-0 right-0'} flex size-4 items-center justify-center rounded-full bg-gray-900 text-[12px] font-semibold leading-none text-white`}
           >
             {count > 99 ? '99+' : count}
           </span>
@@ -74,9 +92,13 @@ export function NotificationsBell() {
             type="button"
             aria-label="Cerrar notificaciones"
             className="fixed inset-0 z-40 cursor-default"
-            onClick={() => setOpen(false)}
+            onClick={close}
           />
-          <div className="absolute right-0 z-50 mt-4 w-80 overflow-hidden rounded-sm border border-gray-100 bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)]">
+          <div
+            className={`absolute z-50 w-80 overflow-hidden rounded-sm border border-gray-100 bg-white shadow-[0_4px_16px_rgba(0,0,0,.06)] ${
+              inline ? 'top-0 right-full mr-2' : 'right-0 mt-4'
+            }`}
+          >
             <div className="flex items-center justify-between px-4 py-2">
               <p className="text-sm font-semibold text-gray-900">Notificaciones</p>
               {count > 0 && (
@@ -134,7 +156,7 @@ export function NotificationsBell() {
 
             <Link
               to="/notificacion"
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="block px-4 py-2 text-center text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
             >
               Ver todas

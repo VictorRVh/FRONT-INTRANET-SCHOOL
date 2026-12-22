@@ -24,9 +24,15 @@ const PESTANAS = ['internas', 'competencias', 'informe'] as const
 const NIVELES = ['AD', 'A', 'B', 'C'] as const
 
 /** Evaluación: notas internas, notas por competencia e informe del periodo. */
-export function EvaluacionPage() {
+export function EvaluacionPage({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const [params, setParams] = useSearchParams()
-  const [pestana] = usePestanaDocente(PESTANAS, 'internas')
+  const [pestana] = usePestanaDocente(
+    PESTANAS,
+    'internas',
+    embedded ? 'evaluacionTab' : undefined,
+  )
   const grupoId = Number(params.get('grupo')) || 0
   const periodoId = Number(params.get('periodo')) || 0
 
@@ -45,20 +51,22 @@ export function EvaluacionPage() {
 
   const selectores = (
     <>
-      <Select
-        label="Sección"
-        labelHidden
-        containerClassName="w-64"
-        value={grupoId || ''}
-        onChange={(evento) => actualizar('grupo', evento.target.value)}
-        options={[
-          { value: '', label: 'Seleccione sección' },
-          ...(grupos.data ?? []).map((grupo) => ({
-            value: String(grupo.grupo_id),
-            label: `${grupo.curso} · ${grupo.aula}`,
-          })),
-        ]}
-      />
+      {!embedded && (
+        <Select
+          label="Sección"
+          labelHidden
+          containerClassName="w-64"
+          value={grupoId || ''}
+          onChange={(evento) => actualizar('grupo', evento.target.value)}
+          options={[
+            { value: '', label: 'Seleccione sección' },
+            ...(grupos.data ?? []).map((grupo) => ({
+              value: String(grupo.grupo_id),
+              label: `${grupo.curso} · ${grupo.aula}`,
+            })),
+          ]}
+        />
+      )}
       <Select
         label="Periodo"
         labelHidden
@@ -78,11 +86,15 @@ export function EvaluacionPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Evaluación"
-        description="Del criterio al nivel de logro, sin atajos"
-        action={selectores}
-      />
+      {embedded ? (
+        <div className="mb-4 flex flex-wrap items-end gap-2">{selectores}</div>
+      ) : (
+        <PageHeader
+          title="Evaluación"
+          description="Del criterio al nivel de logro, sin atajos"
+          action={selectores}
+        />
+      )}
 
       <QueryState queries={[grupos, periodos]}>
         {grupoId === 0 || periodoActivo === 0 ? (

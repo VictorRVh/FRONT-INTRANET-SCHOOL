@@ -17,6 +17,9 @@ export const HIDDEN_ROUTES = new Set([
   '/calendarizacion',
   '/aula',
   '/seccion',
+  // Asistencia y notas se integran en Mis Secciones.
+  '/docente/asistencia',
+  '/docente/evaluacion',
   // Tesorería: estos CRUD ya no se muestran; el comprobante se gestiona desde Pagos.
   '/aplicacion-pago',
   '/comprobante-pago',

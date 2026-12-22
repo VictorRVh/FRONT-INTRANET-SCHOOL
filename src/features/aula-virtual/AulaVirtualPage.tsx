@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
-import { TabNavigation } from '@/components/ui/TabNavigation'
 import { Textarea } from '@/components/ui/Textarea'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
@@ -128,9 +127,6 @@ export function AulaVirtualPage() {
           </>
         }
       />
-      <div className="lg:hidden">
-        <TabNavigation items={TABS} activeId={tab} label="Aula virtual" onSelect={(id) => cambiar('docenteTab', id)} />
-      </div>
       {mensaje && <p role="status" className="mb-4 text-sm text-gray-700">{mensaje}</p>}
       {errorArchivo && <p role="alert" className="mb-4 text-sm text-gray-900">{errorArchivo}</p>}
       {visibilidad.error && <p role="alert" className="mb-4 text-sm text-gray-900">{apiErrorMessage(visibilidad.error)}</p>}

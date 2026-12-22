@@ -2,6 +2,7 @@ import { SignOut, User } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { NotificationsBell } from '@/features/notificaciones/NotificationsBell'
 import { useAuthStore } from '@/stores/auth'
 
 export function ProfileMenu() {
@@ -67,6 +68,9 @@ export function ProfileMenu() {
                 {usuario.email ?? usuario.dni ?? 'Sin correo'}
               </p>
               <p className="mt-0.5 text-[12px] text-gray-600">{usuario.rol?.nombre ?? 'Sin rol'}</p>
+            </div>
+            <div className="mt-2">
+              <NotificationsBell inline onClose={() => setOpen(false)} />
             </div>
             <button
               type="button"
