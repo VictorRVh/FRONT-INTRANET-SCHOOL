@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { isDocentePortalRoute } from '@/features/navigation/hiddenRoutes'
 import { rootFromPath } from '@/features/navigation/modulos'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -52,6 +53,9 @@ export function HomeRedirect() {
 export function MenuRoute() {
   const { pathname } = useLocation()
   const menus = useAuthStore((state) => state.menus)
+  const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
+
+  if (isDocentePortalRoute(pathname) && rolSlug !== 'docente') return <ForbiddenPage />
 
   if (pathname === '/administracion') return <AdministracionPage />
   if (pathname === '/institucion') return <InstitucionPage />

@@ -26,11 +26,85 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     enabled: gradoId !== null,
   })
 
+  const grupoDocenteId = pathname.startsWith('/docente') ? Number(params.get('grupo')) || 0 : 0
+
   const gruposDocenteQuery = useQuery({
     queryKey: ['docente', 'grupos'],
     queryFn: docenteApi.grupos,
-    enabled: pathname === '/docente/grupos',
+    enabled: grupoDocenteId > 0,
   })
+
+  if (pathname.startsWith('/docente')) {
+    const items: BreadcrumbItem[] = [{ label: 'Inicio', to: '/' }]
+    const seccion = gruposDocenteQuery.data?.find((grupo) => grupo.grupo_id === grupoDocenteId)
+    const nombreSeccion = seccion ? `${seccion.curso} · ${seccion.aula}` : ''
+
+    if (pathname === '/docente/grupos' && seccion) {
+      items.push({ label: 'Mis Secciones', to: '/docente/grupos' })
+      const tab = params.get('docenteTab') ?? 'estudiantes'
+      items.push({
+        label: nombreSeccion,
+        to:
+          tab === 'estudiantes'
+            ? undefined
+            : `/docente/grupos?grupo=${grupoDocenteId}&docenteTab=estudiantes`,
+      })
+      const etiquetaAsistencia: Record<string, string> = {
+        lista: 'Tomar lista',
+        resumen: 'Resumen del mes',
+        avisos: 'Avisos a Dirección',
+      }
+      const etiquetaNotas: Record<string, string> = {
+        registro: 'Notas internas',
+        niveles: 'Notas por competencia',
+        informe: 'Informe del periodo',
+      }
+      if (tab === 'asistencia') {
+        items.push({ label: 'Asistencia' })
+        items.push({ label: etiquetaAsistencia[params.get('asistenciaTab') ?? 'lista'] ?? 'Tomar lista' })
+      } else if (tab === 'notas') {
+        items.push({ label: 'Notas' })
+        items.push({ label: etiquetaNotas[params.get('evaluacionTab') ?? 'registro'] ?? 'Notas internas' })
+      } else if (tab === 'resumen') {
+        items.push({ label: 'Resumen' })
+      } else if (tab === 'tutoria') {
+        items.push({ label: 'Tutoría' })
+      } else {
+        items.push({ label: 'Estudiantes' })
+      }
+      return items
+    }
+
+    const current = findMenuByRuta(menus, pathname)
+
+    // Los módulos del portal se abren desde una sección: conservan ese contexto.
+    if (seccion) {
+      items.push({ label: 'Mis Secciones', to: '/docente/grupos' })
+      items.push({ label: nombreSeccion, to: `/docente/grupos?grupo=${grupoDocenteId}` })
+      if (current) items.push({ label: current.nombre })
+      const pestañasPorRuta: Record<string, Record<string, string>> = {
+        '/docente/asistencia': {
+          lista: 'Tomar lista',
+          resumen: 'Resumen del mes',
+          avisos: 'Avisos a Dirección',
+        },
+        '/docente/evaluacion': {
+          registro: 'Notas internas',
+          niveles: 'Notas por competencia',
+          informe: 'Informe del periodo',
+        },
+      }
+      const pestañaActiva = params.get('docenteTab')
+      const etiquetaPestaña = pestañaActiva
+        ? pestañasPorRuta[pathname]?.[pestañaActiva]
+        : undefined
+      if (etiquetaPestaña) items.push({ label: etiquetaPestaña })
+      return items
+    }
+
+    if (current) items.push({ label: current.nombre })
+    return items
+  }
 
   if (pathname === '/' || pathname === '/dashboard') return []
 
@@ -74,59 +148,6 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
 
   if (pathname === '/aula') {
     return [{ label: 'Inicio', to: '/' }, { label: 'Aulas' }]
-  }
-
-  if (pathname === '/docente/grupos') {
-    const grupoId = Number(params.get('grupo')) || 0
-    const grupo = gruposDocenteQuery.data?.find((item) => item.grupo_id === grupoId)
-    const docenteTab = params.get('docenteTab') ?? (grupoId > 0 ? 'estudiantes' : 'aulas')
-    const asistenciaTab = params.get('asistenciaTab') ?? 'lista'
-    const evaluacionTab = params.get('evaluacionTab') ?? 'internas'
-    const etiquetasAsistencia: Record<string, string> = {
-      lista: 'Tomar lista',
-      resumen: 'Resumen del mes',
-      avisos: 'Avisos a Dirección',
-    }
-    const etiquetasNotas: Record<string, string> = {
-      internas: 'Notas internas',
-      competencias: 'Por competencia',
-      informe: 'Informe del periodo',
-    }
-    const etiquetaVista =
-      grupoId === 0
-        ? undefined
-        : docenteTab === 'asistencia'
-          ? etiquetasAsistencia[asistenciaTab] ?? 'Tomar lista'
-          : docenteTab === 'notas'
-            ? etiquetasNotas[evaluacionTab] ?? 'Notas internas'
-            : {
-                resumen: 'Resumen',
-                tutoria: 'Tutoría',
-              }[docenteTab]
-    const items: BreadcrumbItem[] = [
-      { label: 'Inicio', to: '/' },
-      {
-        label: 'Mis Secciones',
-        to: grupoId > 0 ? '/docente/grupos' : undefined,
-      },
-    ]
-
-    if (grupoId > 0 && grupo) {
-      const etiquetaGrupo = `${grupo.curso} · ${grupo.aula}`
-      items.push({
-        label: etiquetaGrupo,
-        to:
-          docenteTab === 'estudiantes'
-            ? undefined
-            : `/docente/grupos?grupo=${grupoId}&docenteTab=estudiantes`,
-      })
-    }
-
-    if (etiquetaVista && (grupoId === 0 || docenteTab !== 'estudiantes')) {
-      items.push({ label: etiquetaVista })
-    }
-
-    return items
   }
 
   if (pathname === '/calendarizacion') {

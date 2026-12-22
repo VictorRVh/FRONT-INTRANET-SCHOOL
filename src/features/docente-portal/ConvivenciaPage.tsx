@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, PencilSimple, Scales } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
@@ -7,17 +7,25 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { DataTable } from '@/components/ui/DataTable'
 import type { DataTableColumn } from '@/components/ui/DataTable'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
 import type { IncidenteConvivencia } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
+import { SubmenuSeccion } from './SubmenuSeccion'
 
 const PESTANAS = ['leves', 'reportar'] as const
+
+const TABS = [
+  { id: 'leves', label: 'Faltas leves' },
+  { id: 'reportar', label: 'Reportar caso' },
+]
 
 const TIPOS = [
   { value: 'leve', label: 'Leve' },
@@ -27,48 +35,54 @@ const TIPOS = [
 
 /** Convivencia: faltas leves las cierra el docente; la violencia se deriva. */
 export function ConvivenciaPage() {
-  const [params, setParams] = useSearchParams()
-  const [pestana] = usePestanaDocente(PESTANAS, 'leves')
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const [pestana, cambiarPestana] = usePestanaDocente(PESTANAS, 'leves')
   const grupoId = Number(params.get('grupo')) || 0
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
-  const aulaId = (grupos.data ?? []).find((grupo) => grupo.grupo_id === grupoId)?.aula_id ?? 0
+  const grupo = (grupos.data ?? []).find((item) => item.grupo_id === grupoId)
+  const aulaId = grupo?.aula_id ?? 0
 
-  const selector = (
-    <Select
-      label="Sección"
-      labelHidden
-      containerClassName="w-64"
-      value={grupoId || ''}
-      onChange={(evento) => {
-        const siguiente = new URLSearchParams(params)
-        if (evento.target.value) siguiente.set('grupo', evento.target.value)
-        else siguiente.delete('grupo')
-        setParams(siguiente)
-      }}
-      options={[
-        { value: '', label: 'Todas mis secciones' },
-        ...(grupos.data ?? []).map((grupo) => ({
-          value: String(grupo.grupo_id),
-          label: `${grupo.curso} · ${grupo.aula}`,
-        })),
-      ]}
-    />
-  )
+  if (grupoId === 0) {
+    return (
+      <EmptyState
+        title="Abre una sección para registrar convivencia"
+        description="La convivencia se registra dentro de una sección. Entra desde Mis Secciones."
+        action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
+      />
+    )
+  }
 
   return (
     <div>
+      <SubmenuSeccion grupoId={grupoId} activeId="convivencia" />
       <PageHeader
         title="Convivencia"
-        description="Lo que ocurre en el aula, con la decisión que corresponde"
-        action={selector}
+        description={
+          grupo
+            ? `${grupo.curso} · ${grupo.aula}`
+            : 'Lo que ocurre en el aula, con la decisión que corresponde'
+        }
+      />
+      <TabNavigation
+        items={TABS}
+        activeId={pestana}
+        label="Convivencia"
+        onSelect={cambiarPestana}
       />
 
       <QueryState queries={[grupos]}>
-        {pestana === 'leves' ? (
-          <FaltasLeves aulaId={aulaId} grupoId={grupoId} />
+        {!grupo ? (
+          <EmptyState
+            title="Sección no disponible"
+            description="Esta sección no está asignada a tu cuenta. Vuelve a Mis Secciones y elige otra."
+            action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
+          />
+        ) : pestana === 'leves' ? (
+          <FaltasLeves key={grupoId} aulaId={aulaId} grupoId={grupoId} />
         ) : (
-          <ReportarCaso aulaId={aulaId} grupoId={grupoId} />
+          <ReportarCaso key={grupoId} aulaId={aulaId} grupoId={grupoId} />
         )}
       </QueryState>
     </div>
@@ -82,7 +96,7 @@ function FaltasLeves({ aulaId, grupoId }: { aulaId: number; grupoId: number }) {
 
   const incidentes = useQuery({
     queryKey: ['docente', 'convivencia', 'incidente', aulaId],
-    queryFn: () => docenteApi.convivenciaListar({ aula_id: aulaId || undefined, categoria: 'incidente' }),
+    queryFn: () => docenteApi.convivenciaListar({ aula_id: aulaId, categoria: 'incidente' }),
   })
 
   const guardar = useMutation({
@@ -317,7 +331,7 @@ function ReportarCaso({ aulaId, grupoId }: { aulaId: number; grupoId: number }) 
     queryKey: ['docente', 'convivencia', 'violencia_escolar', aulaId],
     queryFn: () =>
       docenteApi.convivenciaListar({
-        aula_id: aulaId || undefined,
+        aula_id: aulaId,
         categoria: 'violencia_escolar',
       }),
   })

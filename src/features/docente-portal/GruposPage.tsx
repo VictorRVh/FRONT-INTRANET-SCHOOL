@@ -18,13 +18,13 @@ import { SectionCard } from '@/components/ui/SectionCard'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
+import { AsistenciaEstudiantes } from './AsistenciaEstudiantes'
 import { AsistenciaPage } from './AsistenciaPage'
 import { EvaluacionPage } from './EvaluacionPage'
 import { FILTROS_SECCIONES_DOCENTE } from './navigation'
 import type {
   Citacion,
   DetalleHorario,
-  EstudianteRoster,
   GrupoDocente,
   InicioDocente,
   RegistroTutoria,
@@ -429,17 +429,6 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
   // RN-12: la pestaña Tutoría solo existe con cargo Tutor en el aula.
   const esTutor = (grupos.data ?? []).some((item) => item.grupo_id === grupoId && item.es_tutor)
 
-  const columnasEstudiantes: DataTableColumn<EstudianteRoster>[] = [
-    { key: 'codigo', label: 'Código', render: (fila) => fila.codigo ?? '—' },
-    { key: 'dni', label: 'DNI', render: (fila) => fila.dni ?? '—' },
-    {
-      key: 'nombre',
-      label: 'Estudiante',
-      render: (fila) => <span className="font-medium text-gray-900">{fila.nombre_completo}</span>,
-    },
-    { key: 'estado', label: 'Estado', render: (fila) => <Badge>{fila.estado_estudiante}</Badge> },
-  ]
-
   return (
     <div>
       <PageHeader
@@ -454,16 +443,7 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
 
       {pestana === 'estudiantes' && (
         <QueryState queries={[roster]}>
-          <div className="contents">
-            <DataTable
-              columns={columnasEstudiantes}
-              rows={roster.data?.estudiantes ?? []}
-              rowKey={(fila) => String(fila.estudiante_id)}
-              loading={roster.isLoading}
-              emptyTitle="Sin estudiantes"
-              emptyDescription="Esta sección aún no tiene matrículas activas."
-            />
-          </div>
+          <AsistenciaEstudiantes grupoId={grupoId} estudiantes={roster.data?.estudiantes ?? []} />
         </QueryState>
       )}
 

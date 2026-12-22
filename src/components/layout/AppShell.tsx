@@ -22,8 +22,8 @@ const SUBTABS_ASISTENCIA = [
   { id: 'avisos', label: 'Avisos a Dirección' },
 ]
 const SUBTABS_NOTAS = [
-  { id: 'internas', label: 'Notas internas' },
-  { id: 'competencias', label: 'Notas por competencia' },
+  { id: 'registro', label: 'Notas internas' },
+  { id: 'niveles', label: 'Notas por competencia' },
   { id: 'informe', label: 'Informe del periodo' },
 ]
 
@@ -47,8 +47,7 @@ export function AppShell() {
   ]
   const anioActiveTab = params.get('anioTab') ?? 'anios'
 
-  // Portal docente: navegación de aulas y secciones en el Navbar; las vistas
-  // embebidas conservan sus subpestañas en parámetros propios.
+  // La navegación local del portal docente vive en el menú lateral compartido.
   const docenteTab = params.get('docenteTab')
   const enPortalDocente = pathname.startsWith('/docente')
   const enAulaVirtual = pathname === '/docente/aula-virtual' || pathname === '/estudiante/aula-virtual'
@@ -102,8 +101,8 @@ export function AppShell() {
           ]
       : pathname === '/docente/evaluacion'
         ? [
-            { id: 'internas', label: 'Notas internas' },
-            { id: 'competencias', label: 'Notas por competencia' },
+            { id: 'registro', label: 'Notas internas' },
+            { id: 'niveles', label: 'Notas por competencia' },
             { id: 'informe', label: 'Informe del periodo' },
           ]
       : pathname === '/docente/convivencia'
@@ -135,6 +134,10 @@ export function AppShell() {
         ? esDetalleSeccion
           ? gruposActiveTab
           : 'mis-secciones'
+        : pathname === '/docente/evaluacion'
+          ? docenteTabs.some((tab) => tab.id === docenteTab)
+            ? docenteTab!
+            : docenteTabs[0].id
         : docenteTab ?? docenteTabs[0].id
       : pathname === '/administracion'
       ? (active?.ruta ?? '').replace(/^\//, '')
@@ -189,7 +192,7 @@ export function AppShell() {
             tabs: SUBTABS_NOTAS,
             activeId: SUBTABS_NOTAS.some((tab) => tab.id === params.get('evaluacionTab'))
               ? params.get('evaluacionTab')!
-              : 'internas',
+              : 'registro',
             onSelect: (id: string) => {
               setParams((prev) => {
                 const next = new URLSearchParams(prev)
