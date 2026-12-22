@@ -96,4 +96,17 @@
 - **Umbrales de conversión vigesimal → AD/A/B/C — decidido el 21/12/2026:** se mantiene la **captura manual** del nivel (D10). El vigesimal queda solo como registro auxiliar; el sistema no calcula ni convierte niveles.
 - `src/features/navigation/hiddenRoutes.ts` sigue listando `/comprobante-pago` (junto a `/aplicacion-pago`, `/detalle-comprobante`, `/correlativo`, CRUD no registrados); no afecta porque no existe menú con esa ruta.
 - Importación del catálogo CNEB completo (competencias, capacidades, estándares, desempeños).
+
+## Seguimiento — planificación contextual y navegación (22/12/2026)
+
+- [x] Planificación independiente con selector de curso y sección asignados.
+- [x] Filtrar el árbol CNEB por el área vinculada al curso; no mostrar áreas ajenas.
+- [x] Permitir al docente planificar competencias del área, transversales y PCI del curso.
+- [x] Exigir que las competencias nuevas de una unidad estén en el plan anual.
+- [x] Impedir retirar del plan anual competencias usadas por unidades.
+- [x] Configurar `Área CNEB` del curso en su CRUD y validar coincidencia de nivel en Laravel.
+- [x] Convivencia independiente con selector de aula/sección y alcance por grupo asignado.
+- [x] Quitar pestañas y enlaces transversales duplicados; la navegación vive en el shell.
+- [x] Verificar `npx tsc -b`, `npm run lint`, `npm run build`, sintaxis PHP y rutas de API.
+- [ ] Recorrido visual autenticado del portal docente.
 - Renombrar rutas administrativas que confunden (`/docente` CRUD vs portal `/docente/*`).

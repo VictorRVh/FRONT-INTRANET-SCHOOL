@@ -127,6 +127,8 @@ export function AppShell() {
           : pathname === '/anio-lectivo'
             ? anioTabs
         : []
+  const usarNavegacionEnEncabezado = pathname === '/docente/hoy'
+  const mostrarNavegacionLateral = localTabs.length > 0 && !usarNavegacionEnEncabezado
   const gruposActiveTab = docenteTab ?? 'estudiantes'
   const localActiveTab =
     docenteTabs.length > 0
@@ -233,7 +235,7 @@ export function AppShell() {
     tabs: localTabs,
     activeId: localActiveTab,
     onSelect: selectLocalTab,
-    placement: 'aside' as const,
+    placement: usarNavegacionEnEncabezado ? ('header' as const) : ('aside' as const),
     submenus,
   }
   const panelTopPadding =
@@ -260,12 +262,12 @@ export function AppShell() {
       >
         <div
           className={`mx-auto mt-2 min-h-[calc(100vh-5rem)] w-full rounded-3xl bg-white px-4 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] ${panelTopPadding} ${
-            localTabs.length > 0 ? 'lg:px-6' : 'lg:px-12'
+            mostrarNavegacionLateral ? 'lg:px-6' : 'lg:px-12'
           } lg:pb-4`}
         >
           <PageNavigationProvider value={pageNavigation}>
             <Suspense fallback={<PageLoader />}>
-              {localTabs.length > 0 ? (
+              {mostrarNavegacionLateral ? (
                 <div className="lg:grid lg:grid-cols-12 lg:gap-6 xl:grid-cols-5">
                   <div className="min-w-0 lg:col-span-9 xl:col-span-4">
                     <Outlet />

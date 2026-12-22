@@ -819,8 +819,14 @@ export interface CurriculoDocente {
   grado_id: number | null
   grado: string | null
   ciclo: string | null
+  curso_id: number | null
+  curso: string | null
+  area_curricular_id: number | null
+  area_curricular: string | null
+  area_curricular_configurada: boolean
   niveles: CurriculoNivel[]
   competencias_transversales: CurriculoCompetencia[]
+  competencias_institucionales: CurriculoCompetencia[]
 }
 
 // ── Planificación · Plan del año ──

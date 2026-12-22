@@ -23,7 +23,6 @@ import type {
   ResumenAsistenciaMes,
 } from '@/features/shared/api'
 import { MESES, usePestanaDocente } from './pestana'
-import { SubmenuSeccion } from './SubmenuSeccion'
 
 type EstadoAsistencia = 'presente' | 'tardanza' | 'ausente' | 'justificado'
 
@@ -148,7 +147,6 @@ export function AsistenciaPage({
 
   return (
     <div>
-      {!embedded && <SubmenuSeccion grupoId={grupoId} activeId="asistencia" />}
       {embedded ? (
         controles && <div className="mb-4 flex flex-wrap items-end gap-2">{controles}</div>
       ) : (

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PencilSimple, Plus, X } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
@@ -12,80 +12,92 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
-import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
 import type {
   CurriculoCompetencia,
+  CurriculoDocente,
   ProgramacionAnualItem,
   SesionClaseItem,
   UnidadDidacticaItem,
 } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
-import { SubmenuSeccion } from './SubmenuSeccion'
 
 const PESTANAS = ['que-seneno', 'plan-anio', 'unidades', 'clases'] as const
 
-const TABS = [
-  { id: 'que-seneno', label: 'Qué enseño' },
-  { id: 'plan-anio', label: 'Plan del año' },
-  { id: 'unidades', label: 'Unidades' },
-  { id: 'clases', label: 'Clases' },
-]
-
 /** Planificación: qué enseño, plan del año, unidades y clases. */
 export function PlanificacionPage() {
-  const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const [pestana, cambiarPestana] = usePestanaDocente(PESTANAS, 'que-seneno')
+  const [params, setParams] = useSearchParams()
+  const [pestana] = usePestanaDocente(PESTANAS, 'que-seneno')
   const grupoId = Number(params.get('grupo')) || 0
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
   const grupo = (grupos.data ?? []).find((item) => item.grupo_id === grupoId)
 
-  if (grupoId === 0) {
-    return (
-      <EmptyState
-        title="Abre una sección para planificar"
-        description="La planificación se trabaja dentro de una sección. Entra desde Mis Secciones."
-        action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
-      />
-    )
-  }
-
   return (
-    <div>
-      <SubmenuSeccion grupoId={grupoId} activeId="planificacion" />
-      <PageHeader
-        title="Planificación"
-        description={grupo ? `${grupo.curso} · ${grupo.aula}` : 'Lo que enseñas este año, en orden'}
-      />
-      <TabNavigation
-        items={TABS}
-        activeId={pestana}
-        label="Planificación"
-        onSelect={cambiarPestana}
-      />
+    <QueryState queries={[grupos]}>
+      <div>
+        <PageHeader
+          title="Planificación"
+          description={
+            grupo
+              ? [grupo.area_curricular, grupo.curso, grupo.aula].filter(Boolean).join(' · ')
+              : 'Selecciona el curso y la sección que tienes asignados.'
+          }
+          action={
+            (grupos.data ?? []).length > 0 ? (
+              <Select
+                label="Curso y sección"
+                labelHidden
+                value={grupo ? String(grupoId) : ''}
+                onChange={(evento) => {
+                  const siguiente = new URLSearchParams(params)
+                  if (evento.target.value) siguiente.set('grupo', evento.target.value)
+                  else siguiente.delete('grupo')
+                  setParams(siguiente)
+                }}
+                options={[
+                  { value: '', label: 'Elige curso y sección' },
+                  ...(grupos.data ?? []).map((item) => ({
+                    value: String(item.grupo_id),
+                    label: [
+                      item.area_curricular,
+                      item.curso,
+                      item.aula,
+                    ].filter(Boolean).join(' · '),
+                  })),
+                ]}
+                containerClassName="w-full sm:w-64"
+              />
+            ) : undefined
+          }
+        />
 
-      <QueryState queries={[grupos]}>
         {!grupo ? (
           <EmptyState
-            title="Sección no disponible"
-            description="Esta sección no está asignada a tu cuenta. Vuelve a Mis Secciones y elige otra."
-            action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
+            title={(grupos.data ?? []).length === 0 ? 'Sin cursos asignados' : 'Elige curso y sección'}
+            description={
+              (grupos.data ?? []).length === 0
+                ? 'No tienes asignaciones docentes disponibles para planificar.'
+                : 'La planificación se organiza por curso y sección asignados.'
+            }
           />
-        ) : pestana === 'que-seneno' ? (
-          <QueEnsena key={grupoId} grupoId={grupoId} />
-        ) : pestana === 'plan-anio' ? (
-          <PlanDelAnio key={grupoId} grupoId={grupoId} />
-        ) : pestana === 'unidades' ? (
-          <Unidades key={grupoId} grupoId={grupoId} />
         ) : (
-          <Clases key={grupoId} grupoId={grupoId} />
+          <>
+            {pestana === 'que-seneno' ? (
+              <QueEnsena key={grupoId} grupoId={grupoId} />
+            ) : pestana === 'plan-anio' ? (
+              <PlanDelAnio key={grupoId} grupoId={grupoId} />
+            ) : pestana === 'unidades' ? (
+              <Unidades key={grupoId} grupoId={grupoId} />
+            ) : (
+              <Clases key={grupoId} grupoId={grupoId} />
+            )}
+          </>
         )}
-      </QueryState>
-    </div>
+      </div>
+    </QueryState>
   )
 }
 
@@ -98,6 +110,9 @@ function QueEnsena({ grupoId }: { grupoId: number }) {
 
   const datos = curriculo.data
   const grados = (datos?.niveles ?? []).flatMap((nivel) => nivel.ciclos.flatMap((ciclo) => ciclo.grados))
+  const competenciasDeArea = grados.flatMap((grado) =>
+    grado.areas.flatMap((area) => area.competencias),
+  )
 
   return (
     <QueryState queries={[curriculo]}>
@@ -107,6 +122,7 @@ function QueEnsena({ grupoId }: { grupoId: number }) {
             <>
               <strong className="font-semibold text-gray-900">{datos.grado}</strong>
               {datos.ciclo && <> · ciclo {datos.ciclo}</>}
+              {datos.area_curricular && <> · {datos.area_curricular}</>}
             </>
           ) : (
             'Sin sección seleccionada'
@@ -116,6 +132,20 @@ function QueEnsena({ grupoId }: { grupoId: number }) {
           Catálogo CNEB de solo lectura: la malla la fija el Ministerio, no la edita el docente.
         </p>
       </div>
+
+      {datos?.grupo_id && !datos.area_curricular_configurada && (
+        <p className="mb-4 text-sm text-gray-700">
+          Este curso no tiene un área CNEB válida asociada. Coordinación debe configurarla en Cursos.
+        </p>
+      )}
+
+      {datos?.grupo_id &&
+        datos.area_curricular_configurada &&
+        competenciasDeArea.length === 0 && (
+          <p className="mb-4 text-sm text-gray-700">
+            El área está asociada, pero todavía no tiene competencias CNEB cargadas.
+          </p>
+        )}
 
       {grados.map((grado) => (
         <section key={grado.grado_id} className="mb-6">
@@ -131,8 +161,33 @@ function QueEnsena({ grupoId }: { grupoId: number }) {
           competencias={datos?.competencias_transversales ?? []}
         />
       )}
+      {(datos?.competencias_institucionales ?? []).length > 0 && (
+        <BloqueArea
+          titulo="Competencias institucionales"
+          competencias={datos?.competencias_institucionales ?? []}
+        />
+      )}
     </QueryState>
   )
+}
+
+function competenciasCurriculares(datos?: CurriculoDocente): CurriculoCompetencia[] {
+  const competenciasArea = (datos?.niveles ?? []).flatMap((nivel) =>
+    nivel.ciclos.flatMap((ciclo) =>
+      ciclo.grados.flatMap((grado) => grado.areas.flatMap((area) => area.competencias)),
+    ),
+  )
+  const porId = new Map<number, CurriculoCompetencia>()
+
+  for (const competencia of [
+    ...competenciasArea,
+    ...(datos?.competencias_institucionales ?? []),
+    ...(datos?.competencias_transversales ?? []),
+  ]) {
+    porId.set(competencia.competencia_id, competencia)
+  }
+
+  return [...porId.values()]
 }
 
 function BloqueArea({ titulo, competencias }: { titulo: string; competencias: CurriculoCompetencia[] }) {
@@ -196,14 +251,7 @@ function PlanDelAnio({ grupoId }: { grupoId: number }) {
   })
   const periodos = useQuery({ queryKey: ['docente', 'periodos'], queryFn: docenteApi.periodos })
 
-  const disponibles = [
-    ...(curriculo.data?.niveles ?? []).flatMap((nivel) =>
-      nivel.ciclos.flatMap((ciclo) =>
-        ciclo.grados.flatMap((grado) => grado.areas.flatMap((area) => area.competencias)),
-      ),
-    ),
-    ...(curriculo.data?.competencias_transversales ?? []),
-  ]
+  const disponibles = competenciasCurriculares(curriculo.data)
 
   const guardar = useMutation({
     mutationFn: (items: Array<{ competencia_id: number; periodo_previsto: number | null }>) =>
@@ -334,6 +382,10 @@ function Unidades({ grupoId }: { grupoId: number }) {
     queryKey: ['docente', 'unidades', grupoId],
     queryFn: () => docenteApi.unidades(grupoId),
   })
+  const planAnual = useQuery({
+    queryKey: ['docente', 'programacion-anual', grupoId],
+    queryFn: () => docenteApi.programacionAnual(grupoId),
+  })
 
   const guardar = useMutation({
     mutationFn: () => {
@@ -397,7 +449,7 @@ function Unidades({ grupoId }: { grupoId: number }) {
         </Button>
       </div>
 
-      <QueryState queries={[unidades]}>
+      <QueryState queries={[unidades, planAnual]}>
         <DataTable
           columns={columnas}
           rows={unidades.data ?? []}
@@ -455,6 +507,8 @@ function Unidades({ grupoId }: { grupoId: number }) {
           <FormularioUnidad
             valor={editor}
             grupoId={grupoId}
+            competenciasAnuales={planAnual.data ?? []}
+            unidadOriginal={unidades.data?.find((unidad) => unidad.unidad_id === editor.id)}
             onChange={setEditor}
             error={guardar.error ? apiErrorMessage(guardar.error, '') : undefined}
           />
@@ -481,11 +535,15 @@ interface UnidadForm {
 function FormularioUnidad({
   valor,
   grupoId,
+  competenciasAnuales,
+  unidadOriginal,
   onChange,
   error,
 }: {
   valor: UnidadForm
   grupoId: number
+  competenciasAnuales: ProgramacionAnualItem[]
+  unidadOriginal?: UnidadDidacticaItem
   onChange: (valor: UnidadForm) => void
   error?: string
 }) {
@@ -495,14 +553,24 @@ function FormularioUnidad({
     queryFn: () => docenteApi.curriculo(grupoId),
   })
 
-  const disponibles = [
-    ...(curriculo.data?.niveles ?? []).flatMap((nivel) =>
-      nivel.ciclos.flatMap((ciclo) =>
-        ciclo.grados.flatMap((grado) => grado.areas.flatMap((area) => area.competencias)),
-      ),
-    ),
-    ...(curriculo.data?.competencias_transversales ?? []),
-  ]
+  const programadas = new Set(competenciasAnuales.map((item) => item.competencia_id))
+  const catalogo = competenciasCurriculares(curriculo.data)
+  const disponibles = catalogo.filter(
+    (competencia) =>
+      programadas.has(competencia.competencia_id) ||
+      valor.competencias.includes(competencia.competencia_id),
+  )
+  const disponiblesIds = new Set(disponibles.map((item) => item.competencia_id))
+  const competenciasAnteriores = (unidadOriginal?.competencias ?? [])
+    .filter((item) => valor.competencias.includes(item.competencia_id))
+    .filter((item) => !disponiblesIds.has(item.competencia_id))
+    .map((item) => ({
+      competencia_id: item.competencia_id,
+      nombre: item.competencia,
+      es_transversal: item.es_transversal,
+      capacidades: [],
+    }))
+  const opcionesCompetencia = [...disponibles, ...competenciasAnteriores]
 
   function alternar(id: number) {
     onChange({
@@ -596,7 +664,7 @@ function FormularioUnidad({
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-gray-700">Competencias de la unidad</legend>
         <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
-          {disponibles.map((competencia) => (
+          {opcionesCompetencia.map((competencia) => (
             <label
               key={competencia.competencia_id}
               className="flex items-center gap-2 text-sm text-gray-700"
@@ -607,8 +675,16 @@ function FormularioUnidad({
                 onChange={() => alternar(competencia.competencia_id)}
               />
               {competencia.nombre}
+              {!programadas.has(competencia.competencia_id) && (
+                <span className="text-xs text-gray-600">No está en el plan del año</span>
+              )}
             </label>
           ))}
+          {opcionesCompetencia.length === 0 && (
+            <p className="text-sm text-gray-600">
+              Agrega primero competencias en Plan del año.
+            </p>
+          )}
         </div>
       </fieldset>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, PencilSimple, Scales } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
@@ -12,20 +12,13 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
-import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
 import type { IncidenteConvivencia } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
-import { SubmenuSeccion } from './SubmenuSeccion'
 
 const PESTANAS = ['leves', 'reportar'] as const
-
-const TABS = [
-  { id: 'leves', label: 'Faltas leves' },
-  { id: 'reportar', label: 'Reportar caso' },
-]
 
 const TIPOS = [
   { value: 'leve', label: 'Leve' },
@@ -35,57 +28,73 @@ const TIPOS = [
 
 /** Convivencia: faltas leves las cierra el docente; la violencia se deriva. */
 export function ConvivenciaPage() {
-  const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const [pestana, cambiarPestana] = usePestanaDocente(PESTANAS, 'leves')
-  const grupoId = Number(params.get('grupo')) || 0
+  const [params, setParams] = useSearchParams()
+  const [pestana] = usePestanaDocente(PESTANAS, 'leves')
+  const grupoSolicitado = Number(params.get('grupo')) || 0
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
-  const grupo = (grupos.data ?? []).find((item) => item.grupo_id === grupoId)
-  const aulaId = grupo?.aula_id ?? 0
-
-  if (grupoId === 0) {
-    return (
-      <EmptyState
-        title="Abre una sección para registrar convivencia"
-        description="La convivencia se registra dentro de una sección. Entra desde Mis Secciones."
-        action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
-      />
-    )
-  }
+  const asignaciones = grupos.data ?? []
+  const grupoAnterior = asignaciones.find((item) => item.grupo_id === grupoSolicitado)
+  const aulaId = Number(params.get('aula')) || grupoAnterior?.aula_id || 0
+  const gruposPorAula = [...new Map(asignaciones.map((item) => [item.aula_id, item])).values()]
+  const grupo =
+    grupoAnterior?.aula_id === aulaId
+      ? grupoAnterior
+      : asignaciones.find((item) => item.aula_id === aulaId)
+  const grupoId = grupo?.grupo_id ?? 0
 
   return (
-    <div>
-      <SubmenuSeccion grupoId={grupoId} activeId="convivencia" />
-      <PageHeader
-        title="Convivencia"
-        description={
-          grupo
-            ? `${grupo.curso} · ${grupo.aula}`
-            : 'Lo que ocurre en el aula, con la decisión que corresponde'
-        }
-      />
-      <TabNavigation
-        items={TABS}
-        activeId={pestana}
-        label="Convivencia"
-        onSelect={cambiarPestana}
-      />
+    <QueryState queries={[grupos]}>
+      <div>
+        <PageHeader
+          title="Convivencia"
+          description={grupo ? grupo.aula : 'Selecciona la sección donde ocurrió el caso.'}
+          action={
+            gruposPorAula.length > 0 ? (
+              <Select
+                label="Sección"
+                labelHidden
+                value={grupo ? String(aulaId) : ''}
+                onChange={(evento) => {
+                  const siguiente = new URLSearchParams(params)
+                  siguiente.delete('grupo')
+                  if (evento.target.value) siguiente.set('aula', evento.target.value)
+                  else siguiente.delete('aula')
+                  setParams(siguiente)
+                }}
+                options={[
+                  { value: '', label: 'Elige una sección' },
+                  ...gruposPorAula.map((item) => ({
+                    value: String(item.aula_id),
+                    label: item.aula,
+                  })),
+                ]}
+                containerClassName="w-full sm:w-64"
+              />
+            ) : undefined
+          }
+        />
 
-      <QueryState queries={[grupos]}>
         {!grupo ? (
           <EmptyState
-            title="Sección no disponible"
-            description="Esta sección no está asignada a tu cuenta. Vuelve a Mis Secciones y elige otra."
-            action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
+            title={gruposPorAula.length === 0 ? 'Sin secciones asignadas' : 'Elige una sección'}
+            description={
+              gruposPorAula.length === 0
+                ? 'No tienes secciones disponibles para gestionar convivencia.'
+                : 'Los registros de convivencia se organizan por sección.'
+            }
           />
-        ) : pestana === 'leves' ? (
-          <FaltasLeves key={grupoId} aulaId={aulaId} grupoId={grupoId} />
         ) : (
-          <ReportarCaso key={grupoId} aulaId={aulaId} grupoId={grupoId} />
+          <>
+            {pestana === 'leves' ? (
+              <FaltasLeves key={aulaId} aulaId={aulaId} grupoId={grupoId} />
+            ) : (
+              <ReportarCaso key={aulaId} aulaId={aulaId} grupoId={grupoId} />
+            )}
+          </>
         )}
-      </QueryState>
-    </div>
+      </div>
+    </QueryState>
   )
 }
 

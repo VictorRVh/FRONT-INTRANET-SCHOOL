@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowsLeftRight,
@@ -31,7 +31,6 @@ import type {
   GrupoDocente,
 } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
-import { SubmenuSeccion } from './SubmenuSeccion'
 
 const PESTANAS = ['registro', 'niveles', 'informe'] as const
 
@@ -56,7 +55,6 @@ const ESTADOS_EVALUACION = [
 export function EvaluacionPage({
   embedded = false,
 }: { embedded?: boolean } = {}) {
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [pestana] = usePestanaDocente(
     PESTANAS,
@@ -80,16 +78,27 @@ export function EvaluacionPage({
     setParams(siguiente)
   }
 
-  if (grupoId === 0) {
-    return (
-      <EmptyState
-        title="Abre una sección para evaluar"
-        description="La evaluación se registra dentro de una sección y un periodo. Entra desde Mis Secciones."
-        action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
-      />
-    )
-  }
-
+  const selectorGrupo = !embedded ? (
+    <Select
+      label="Curso y sección"
+      labelHidden
+      containerClassName="w-full sm:w-64"
+      value={grupo ? String(grupoId) : ''}
+      onChange={(evento) => {
+        const siguiente = new URLSearchParams(params)
+        if (evento.target.value) siguiente.set('grupo', evento.target.value)
+        else siguiente.delete('grupo')
+        setParams(siguiente)
+      }}
+      options={[
+        { value: '', label: 'Elige curso y sección' },
+        ...(grupos.data ?? []).map((item) => ({
+          value: String(item.grupo_id),
+          label: [item.area_curricular, item.curso, item.aula].filter(Boolean).join(' · '),
+        })),
+      ]}
+    />
+  ) : null
   const selectorPeriodo = (
     <Select
       label="Periodo"
@@ -109,25 +118,34 @@ export function EvaluacionPage({
 
   return (
     <div>
-      {!embedded && <SubmenuSeccion grupoId={grupoId} activeId="evaluacion" />}
       {embedded ? (
         <div className="mb-4 flex flex-wrap items-end gap-2">{selectorPeriodo}</div>
       ) : (
         <PageHeader
           title="Evaluación"
           description={
-            grupo ? `${grupo.curso} · ${grupo.aula}` : 'Del criterio al nivel de logro, sin atajos'
+            grupo
+              ? [grupo.area_curricular, grupo.curso, grupo.aula].filter(Boolean).join(' · ')
+              : 'Selecciona el curso y la sección que tienes asignados.'
           }
-          action={selectorPeriodo}
+          action={
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {selectorGrupo}
+              {selectorPeriodo}
+            </div>
+          }
         />
       )}
 
       <QueryState queries={[grupos, periodos]}>
         {!grupo ? (
           <EmptyState
-            title="Sección no disponible"
-            description="Esta sección no está asignada a tu cuenta. Vuelve a Mis Secciones y elige otra."
-            action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
+            title={(grupos.data ?? []).length === 0 ? 'Sin cursos asignados' : 'Elige curso y sección'}
+            description={
+              (grupos.data ?? []).length === 0
+                ? 'No tienes asignaciones docentes disponibles para evaluar.'
+                : 'La evaluación se organiza por curso, sección y periodo.'
+            }
           />
         ) : periodoActivo === 0 ? (
           <EmptyState
