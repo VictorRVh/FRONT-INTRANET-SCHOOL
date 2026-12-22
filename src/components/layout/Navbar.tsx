@@ -3,6 +3,7 @@ import { NotificationsBell } from '@/features/notificaciones/NotificationsBell'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumbs'
 import { TabNavigation } from '@/components/ui/TabNavigation'
+import { EliminarCambioCuentaPruebas } from './EliminarCambioCuentaPruebas'
 import { ProfileMenu } from './ProfileMenu'
 
 interface NavbarProps {
@@ -52,6 +53,7 @@ export function Navbar({
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {import.meta.env.DEV && <EliminarCambioCuentaPruebas />}
           <NotificationsBell />
           <ProfileMenu />
         </div>

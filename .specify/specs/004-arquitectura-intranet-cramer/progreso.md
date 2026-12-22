@@ -1,5 +1,32 @@
 # Progreso de aplicación del backlog
 
+## 2026-12-21 — Accesos por rol EBR
+
+- Se aplicó en la base local una matriz de menús para los roles existentes; el
+  superadministrador conserva acceso total. Secretaría gestiona admisión y
+  matrícula; el docente conserva su portal y su alcance propio.
+- Los roles muestran cargos: Director(a), Coordinador(a) académico(a), Docente,
+  Auxiliar de educación, Psicólogo(a), Secretario(a) y Administrador(a), además
+  de Estudiante, Apoderado(a) y Super Administrador.
+- La matriz no implementa portales ni procesos pendientes. Estudiante,
+  Apoderado(a), Auxiliar de educación y Psicólogo(a) siguen con Inicio.
+- Secretaría tiene consultas financieras; el registro de cobros queda
+  pendiente de las garantías transaccionales de tesorería.
+- Notificaciones personales siguen pendientes de separar del acceso a la
+  administración global. No se asignó ese menú a los roles operativos.
+- Trabajador y recepcionador se retiraron tras reasignar sus dos cuentas a
+  Secretaría, sin eliminarlas. El seeder rechaza retirar roles que aún tengan
+  usuarios; el selector y las semillas dejan de ofrecerlos.
+- Administración y Finanzas también se retiró, con su cuenta reasignada a
+  Secretaría. Se retiró Soporte TI, que no tenía cuentas; el usuario confirmó
+  que no hay un cargo separado de informática.
+- El seeder actualiza solo los roles previstos, en una transacción, y conserva
+  los roles ajenos. Se guardó una copia de los permisos anteriores fuera del
+  repositorio.
+- Se guardó también una copia de los roles retirados y sus asignaciones fuera
+  del repositorio. La matriz de menús no sustituye la revisión de las rutas
+  que no usan ese control.
+
 ## 2026-12-07
 
 ### Navegación modular por hubs
@@ -130,3 +157,43 @@ No se marca una tarea como completada por haber documentado su intención. Las f
 
 - Evaluación con escala **AD/A/B/C** (requiere migración/decisión, Fase B), aula virtual para el docente y comunicados: **no implementados** (no existen en BD; nada inventado).
 - Probar el recorrido completo en navegador (Hoy → Mis grupos → pestañas → Asistencia planilla/historial).
+
+## 2026-12-21
+
+### Rol docente completo — spec 007 (EMAE §10.4, Fase A+B)
+
+- **Alcance:** 6 secciones del sidebar — **Hoy**, **Mis Secciones**, **Asistencia**, **Planificación**, **Evaluación**, **Convivencia** — con **44 rutas `POST /docente`** (solo `auth.session`, sin `menu.permission`; el servidor acota el alcance). El rol docente ya no entra a la parte administrativa.
+- **Mapa de nombres aprobado (UX Writing):** la interfaz habla como el docente, no como la tabla. Asistencia = *Tomar lista · Resumen del mes · Avisos a Dirección*; Planificación = *Qué enseño · Plan del año · Unidades · Clases*; Evaluación = *Notas internas · Notas por competencia · Informe del periodo*; Convivencia = *Faltas leves · Reportar caso*; Hoy = *Sesiones de hoy · Pendientes · Alertas*; Mis Secciones = *Estudiantes · Resumen · Tutoría*.
+- **Patrón de pestañas unificado:** las pestañas viven solo en el `Navbar` (`docenteTab`) y la página las lee (precedente `/anio-lectivo`); se eliminó el `TabNavigation` interno duplicado y el parámetro `tab`.
+- **Renombre completo (aprobado):** `/docente/asistencia-planilla` → `/docente/asistencia-dia`, `planilla()` → `asistenciaDia()`, `guardarPlanilla()` → `guardarAsistencia()`, `Planilla` → `AsistenciaDia`, `SesionPlanilla` → `SesionAsistenciaDia`.
+- **Reglas de negocio respetadas:** escala oficial solo `AD/A/B/C` con **captura manual** del nivel (el vigesimal es registro auxiliar, no se convierte); sin promedio entre periodos; conclusión ≤350 caracteres y observaciones en campo aparte; transversales excluidas de PRO/PER/RR; alerta de inasistencia a los 60 días (el retiro lo decide Dirección); sin datos de pago (Ley 27665); el docente no aprueba actas ni cierra año en SIAGIE; sin borrado (historial preservado).
+
+### Cambios realizados
+
+- Backend:
+  - 6 migraciones (`cneb_curriculo`, `planificacion`, `evaluacion_ebr`, `alertas_inasistencia`, `tutoria`, …) y 12 modelos; `niveles_competencia` propia; `programaciones_anuales` sin cabecera; `unidades_didacticas` + pivote; `criterios_evaluacion` por competencia; `citaciones` propia; `alertas_inasistencia` persistida.
+  - `Portal/{DocentePortalController,DocentePlanificacionController,DocenteEvaluacionController,DocenteConvivenciaController,DocenteTutoriaController}.php`; rutas `routes/api.php` (44 `/docente` + 5 `api/academico/area-curricular/*`).
+  - `DocentePortalController::periodos()` + `POST /docente/periodos` (selector de Evaluación) y `aula_id` en la respuesta de `/docente/grupos` (la tutoría se da por aula).
+  - `CompetenciaController`/`CompetenciaService`: validación de `area_curricular_id` (`nullable`/`sometimes`, tabla `areas_curriculares`) y eager-load `areaCurricular` — sin esto el selector aprobado no persistiría ni se mostraría.
+  - Menús: 120 "Áreas Curriculares" bajo el menú 69; roles 1,2,3,5,6; portal 71-76.
+- Frontend:
+  - `src/features/shared/api.ts`: `RESOURCE_PATHS['area-curricular']`, ~25 tipos nuevos y `docenteApi` reescrito (40+ métodos).
+  - `src/features/docente-portal/`: `pestana.ts` (`usePestanaDocente`) y páginas `HoyPage` (3 pestañas), `GruposPage` (Estudiantes/Resumen/Tutoría con PTA, registros y citaciones), `AsistenciaPage`, `PlanificacionPage`, `EvaluacionPage`, `ConvivenciaPage`.
+  - `src/components/layout/AppShell.tsx`: `docenteTabs` de las 6 secciones con las etiquetas aprobadas; rama *Tutoría* condicional a `es_tutor`.
+  - `src/app/pageRegistry.tsx`: +3 rutas `/docente/{planificacion,evaluacion,convivencia}`, registro `areaCurricularConfig`; **retirada la pantalla `Clientes`** (`clienteConfig` + `src/features/cliente/`).
+  - `src/features/area-curricular/config.ts` (nuevo) y `src/features/competencia/config.ts` (selector `Área curricular` + columna de relación).
+
+### Verificación
+
+- Frontend: `npx tsc -b` sin errores; `npm run lint` solo conserva el warning previo `set-state-in-effect` de `MenuMatrixPage`; `npm run build` correcto (las 6 páginas del portal salen con code-splitting).
+- Backend: `php -l` limpio en los 4 archivos tocados; `route:list --path=docente` = **44**, `--path=academico/area-curricular` = **5**.
+- Smoke: `smoke.php` **0 fallos** (43 endpoints con token docente + RN-01/04/11/13 e idempotencias), `smoke_admin.php` **0 fallos** (CRUD `area-curricular` 201/200/200/200, docente → 403, sin token → 401) y `smoke_competencia.php` **0 fallos** (store/update/view con `area_curricular_id`, relación `area_curricular.nombre` cargada, sin área → `null`, área inexistente → 422).
+
+### Decisiones del usuario (21/12/2026)
+
+- **Umbrales vigesimal → AD/A/B/C:** se mantiene la **captura manual** del nivel; el vigesimal es solo registro auxiliar y el sistema no convierte escalas.
+- **Retirar `comprobante-pago` del frontend:** eliminado `src/features/comprobante-pago/` (no estaba en `pageRegistry`) y la entrada `cliente` de `RESOURCE_PATHS`. Se conserva `RESOURCE_PATHS['comprobante-pago']` porque lo usa `detalle-comprobante`.
+
+### Pendiente inmediato
+
+- Probar el recorrido completo en navegador (Hoy → Mis Secciones → las 6 secciones).

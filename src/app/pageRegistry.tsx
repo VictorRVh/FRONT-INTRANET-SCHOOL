@@ -1,13 +1,13 @@
 import { lazy, type ComponentType } from 'react'
 import { ajusteExamenConfig } from '@/features/ajuste-examen/config'
 import { apoderadoConfig } from '@/features/apoderado/config'
+import { areaCurricularConfig } from '@/features/area-curricular/config'
 import { archivoEntregaConfig } from '@/features/archivo-entrega/config'
 import { asistenciaDetalleConfig } from '@/features/asistencia-detalle/config'
 import { asistenciaSesionConfig } from '@/features/asistencia-sesion/config'
 import { bloqueHorarioConfig } from '@/features/bloque-horario/config'
 import { capacidadConfig } from '@/features/capacidad/config'
 import { calificacionConfig } from '@/features/calificacion/config'
-import { clienteConfig } from '@/features/cliente/config'
 import { competenciaConfig } from '@/features/competencia/config'
 import { conceptoPagoConfig } from '@/features/concepto-pago/config'
 import { cursoConfig } from '@/features/curso/config'
@@ -43,6 +43,7 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/nivel', nivelConfig],
   ['/grado', gradoConfig],
   ['/seccion', seccionConfig],
+  ['/area-curricular', areaCurricularConfig],
   ['/curso', cursoConfig],
   ['/dia-semana', diaSemanaConfig],
   ['/bloque-horario', bloqueHorarioConfig],
@@ -50,7 +51,6 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/docente', docenteConfig],
   ['/estudiante', estudianteConfig],
   ['/apoderado', apoderadoConfig],
-  ['/cliente', clienteConfig],
   ['/grupo', grupoConfig],
   ['/sesion-academica', sesionAcademicaConfig],
   ['/horario-detalle', horarioDetalleConfig],
@@ -147,6 +147,25 @@ export const PAGE_REGISTRY: Record<string, ComponentType> = {
   ),
   '/docente/asistencia': lazy(() =>
     import('@/features/docente-portal/AsistenciaPage').then((m) => ({ default: m.AsistenciaPage })),
+  ),
+  '/docente/planificacion': lazy(() =>
+    import('@/features/docente-portal/PlanificacionPage').then((m) => ({
+      default: m.PlanificacionPage,
+    })),
+  ),
+  '/docente/evaluacion': lazy(() =>
+    import('@/features/docente-portal/EvaluacionPage').then((m) => ({ default: m.EvaluacionPage })),
+  ),
+  '/docente/convivencia': lazy(() =>
+    import('@/features/docente-portal/ConvivenciaPage').then((m) => ({
+      default: m.ConvivenciaPage,
+    })),
+  ),
+  '/docente/aula-virtual': lazy(() =>
+    import('@/features/aula-virtual/AulaVirtualPage').then((m) => ({ default: m.AulaVirtualPage })),
+  ),
+  '/estudiante/aula-virtual': lazy(() =>
+    import('@/features/aula-virtual/AulaVirtualPage').then((m) => ({ default: m.AulaVirtualPage })),
   ),
   ...crudPages,
 }

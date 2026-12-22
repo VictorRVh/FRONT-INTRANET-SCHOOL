@@ -131,7 +131,8 @@ function NavItem({
 
 export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
   const allMenus = useAuthStore((state) => state.menus)
-  const menus = allMenus.filter((menu) => !isHiddenMenu(menu))
+  const superAdmin = useAuthStore((state) => state.usuario?.rol?.slug === 'super_admin')
+  const menus = allMenus.filter((menu) => !isHiddenMenu(menu) && !(superAdmin && menu.ruta === '/estudiante/aula-virtual'))
   const roots = visibleRoots(menus)
   const puedeVerInstitucion = tieneAccesoInstitucion(allMenus)
   const puedeVerDatosInstitucion =

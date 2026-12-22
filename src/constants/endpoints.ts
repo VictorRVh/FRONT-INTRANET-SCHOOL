@@ -4,6 +4,7 @@ export const RESOURCE_PATHS: Record<string, string> = {
   'anio-lectivo': 'academico/anio-lectivo',
   apoderado: 'academico/apoderado',
   'archivo-entrega': 'academico/archivo-entrega',
+  'area-curricular': 'academico/area-curricular',
   'asistencia-detalle': 'academico/asistencia-detalle',
   'asistencia-sesion': 'academico/asistencia-sesion',
   aula: 'academico/aula',

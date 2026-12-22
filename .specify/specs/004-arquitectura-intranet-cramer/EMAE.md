@@ -131,15 +131,19 @@ Tesorería y comunicación se conectan por eventos, sin gobernar notas ni asiste
 ### Actores y puestos de trabajo
 
 - **Dirección:** años, cierres, resultados y autorizaciones excepcionales.
-- **Secretaría/admisión:** solicitudes, personas, vínculos, matrícula y documentos.
+- **Secretario(a):** solicitudes, personas, vínculos, matrícula, documentos,
+  estado de cuenta y cobros.
 - **Docente:** sus sesiones, asistencia, evidencias, evaluación y tareas asignadas.
 - **Tutor:** aula tutelada y seguimiento; es una asignación, no necesariamente otro rol.
-- **Tesorería:** estado de cuenta y cobros, con identidad académica mínima.
+- **Psicólogo(a):** bienestar y seguimiento estudiantil, con acceso restringido.
 - **Estudiante:** su horario, asistencia, tareas y resultados publicados.
 - **Apoderado:** lo anterior únicamente para dependientes vinculados y autorizados.
-- **Administrador técnico:** cuentas, roles, menús y operación; no recibe automáticamente privilegio pedagógico.
+- **Administrador(a):** operación administrativa de la institución; no recibe
+  automáticamente privilegio pedagógico.
 
-El organigrama y los nombres exactos de cargos de Cramer deben confirmarse; no se crean roles regionales o extranjeros por analogía.
+El usuario confirmó que Secretaría atiende los cobros y Psicología el bienestar;
+no hay un cargo separado de soporte informático. No se crean roles regionales
+o extranjeros por analogía.
 
 ---
 
@@ -225,12 +229,12 @@ Permitir = capacidad(rol) ∧ alcance(actor, registro) ∧ estado(contexto/proce
 | Actor | Alcance máximo habitual |
 |---|---|
 | Dirección | Institucional, según función y año; excepciones con motivo. |
-| Secretaría | Personas, admisión y matrícula; no notas privadas por defecto. |
+| Secretario(a) | Personas, admisión, matrícula y cobros; no notas privadas por defecto. |
+| Psicólogo(a) | Bienestar y seguimiento dentro del alcance autorizado. |
 | Docente/tutor | Asignaciones vigentes o aula tutelada. |
 | Estudiante | Propios datos y publicaciones. |
 | Apoderado | Dependientes con vínculo vigente y permiso específico. |
-| Tesorería | Datos financieros + identidad académica mínima. |
-| Administrador | Seguridad técnica, sin acceso pedagógico implícito. |
+| Administrador(a) | Operación administrativa, sin acceso pedagógico implícito. |
 
 Controles obligatorios:
 

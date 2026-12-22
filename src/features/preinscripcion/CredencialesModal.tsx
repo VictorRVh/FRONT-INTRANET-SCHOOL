@@ -2,16 +2,25 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { abrirCredencialesPdf } from './credencialesPdf'
 import type { Credenciales } from './credencialesPdf'
+import type { ComprobanteEmitido } from './fum'
 
 interface CredencialesModalProps {
   credenciales: Credenciales
+  /** Comprobante emitido en la misma confirmación (si lo hay). */
+  comprobante?: ComprobanteEmitido | null
   nota?: string | null
   onClose: () => void
 }
 
-export function CredencialesModal({ credenciales, nota, onClose }: CredencialesModalProps) {
+function monedaDe(codigo?: string | null): string {
+  return codigo === 'PEN' || !codigo ? 'S/' : codigo
+}
+
+export function CredencialesModal({ credenciales, comprobante, nota, onClose }: CredencialesModalProps) {
   // Sin password: el apoderado ya tenía cuenta (se reutiliza) y conserva su clave.
   const cuentaNueva = credenciales.password.length > 0
+  const doc = comprobante?.comprobante
+  const numero = doc?.serie && doc?.correlativo ? `${doc.serie}-${doc.correlativo}` : null
 
   return (
     <Modal
@@ -55,6 +64,25 @@ export function CredencialesModal({ credenciales, nota, onClose }: CredencialesM
             </dd>
           </div>
         </dl>
+        {doc && (
+          <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+            <p className="font-medium text-gray-900">Comprobante emitido</p>
+            <dl className="mt-2 grid gap-2">
+              <div className="flex justify-between gap-4 border-t border-gray-100 pt-2 first:border-t-0 first:pt-0">
+                <dt className="text-gray-600">Número</dt>
+                <dd className="text-left font-medium text-gray-900">{numero ?? '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-t border-gray-100 pt-2">
+                <dt className="text-gray-600">Total</dt>
+                <dd className="text-left font-medium text-gray-900">
+                  {typeof doc.total === 'number'
+                    ? `${monedaDe(doc.moneda)} ${doc.total.toFixed(2)}`
+                    : '—'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
       </div>
     </Modal>
   )

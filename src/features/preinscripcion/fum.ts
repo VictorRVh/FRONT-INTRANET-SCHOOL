@@ -11,11 +11,29 @@ import {
   validarVerificacion,
 } from '@/features/preinscripcion-publica/validacion'
 
+/** Resumen del comprobante emitido al confirmar la secretaría. */
+export interface ComprobanteEmitido {
+  comprobante?: {
+    tipo_documento?: string | null
+    serie?: string | null
+    correlativo?: string | null
+    fecha_emision?: string | null
+    total?: number
+    moneda?: string | null
+    estado?: string | null
+  } | null
+  pago?: {
+    codigo_pago?: string | null
+    numero_operacion?: string | null
+    monto_total?: number
+    medio_pago?: string | null
+  } | null
+}
+
 export interface GeneracionCuenta {
   cuenta_nueva: boolean
   credenciales: Credenciales
-  /** Presencia confirmada por el backend; su estructura se mantiene opaca. */
-  comprobante?: unknown
+  comprobante?: ComprobanteEmitido | null
   pago?: unknown
   postulacion?: unknown
 }

@@ -18,6 +18,7 @@ export const RESOURCE_PATHS: Record<string, string> = {
   'anio-lectivo': 'academico/anio-lectivo',
   apoderado: 'academico/apoderado',
   'archivo-entrega': 'academico/archivo-entrega',
+  'area-curricular': 'academico/area-curricular',
   'asistencia-detalle': 'academico/asistencia-detalle',
   'asistencia-sesion': 'academico/asistencia-sesion',
   aula: 'academico/aula',
@@ -57,7 +58,6 @@ export const RESOURCE_PATHS: Record<string, string> = {
   preinscripcion: 'preinscripcion',
   // Tesoreria
   'aplicacion-pago': 'tesoreria/aplicacion-pago',
-  cliente: 'tesoreria/cliente',
   'comprobante-pago': 'tesoreria/comprobante-pago',
   'concepto-pago': 'tesoreria/concepto-pago',
   correlativo: 'tesoreria/correlativo',
@@ -571,6 +571,24 @@ export interface SesionHoy {
   asistencia_registrada: boolean
 }
 
+export interface AlertaHoy {
+  tipo: string
+  texto: string
+}
+
+export interface PeriodoCerrado {
+  periodo_id: number
+  nombre: string
+  fecha_fin: string
+}
+
+export interface AvisoDocente {
+  titulo: string
+  mensaje: string
+  tipo: string
+  fecha: string
+}
+
 export interface InicioDocente {
   fecha: string
   anio_lectivo: string
@@ -578,10 +596,14 @@ export interface InicioDocente {
   sesiones_hoy: SesionHoy[]
   asistencia_pendiente: number
   entregas_por_revisar: number
+  alertas: AlertaHoy[]
+  periodos_por_cerrar: PeriodoCerrado[]
+  avisos: AvisoDocente[]
 }
 
 export interface GrupoDocente {
   grupo_id: number
+  aula_id: number
   codigo: string
   nombre: string
   curso: string
@@ -589,6 +611,7 @@ export interface GrupoDocente {
   anio_lectivo: string
   total_estudiantes: number
   sesiones_semana: number
+  es_tutor: boolean
   estado: string
 }
 
@@ -634,7 +657,7 @@ export interface NotaDocente {
   observacion: string | null
 }
 
-export interface SesionPlanilla {
+export interface SesionAsistenciaDia {
   horario_detalle_id: number
   grupo_id: number
   curso: string
@@ -645,12 +668,12 @@ export interface SesionPlanilla {
   hora_fin: string
 }
 
-export interface Planilla {
+export interface AsistenciaDia {
   fecha: string
   sesion_id: number | null
   registrada: boolean
   fecha_registro: string | null
-  sesion: SesionPlanilla
+  sesion: SesionAsistenciaDia
   estudiantes: EstudianteRoster[]
 }
 
@@ -680,8 +703,409 @@ async function postDocente<T>(ruta: string, body: Record<string, unknown> = {}):
   return data.data
 }
 
+// ── Mis Secciones · Resumen ──
+
+export interface ResumenSeccion {
+  grupo: { grupo_id: number; nombre: string; curso: string; aula: string }
+  total_estudiantes: number
+  sesiones_hoy: number
+  asistencia_pendiente: number
+  ultimo_registro_asistencia: string | null
+  avisos_inasistencia: number
+  es_tutor: boolean
+  accesos_rapidos: string[]
+}
+
+// ── Asistencia · Resumen del mes ──
+
+export interface FilaResumenMes {
+  grupo_id: number
+  curso: string
+  aula: string
+  estudiante_id: number
+  codigo: string
+  nombre_completo: string
+  presente: number
+  tardanza: number
+  ausente: number
+  justificado: number
+  total_registros: number
+  porcentaje_asistencia: number | null
+}
+
+export interface ResumenAsistenciaMes {
+  mes: number
+  anio: number
+  sesiones_registradas: number
+  estudiantes: FilaResumenMes[]
+}
+
+// ── Asistencia · Avisos a Dirección ──
+
+export interface AvisoInasistencia {
+  aviso_id: number
+  estudiante_id: number
+  nombre_completo: string
+  aula: string
+  dias_consecutivos: number
+  fecha_ultima_asistencia: string | null
+  estado: string
+  derivado_a: string | null
+  fecha_derivacion: string | null
+}
+
+// ── Evaluación · selector de periodo ──
+
+export interface PeriodoDocente {
+  periodo_id: number
+  nombre: string
+  fecha_inicio: string | null
+  fecha_fin: string | null
+  vencido: boolean
+}
+
+// ── Planificación · Qué enseño (solo lectura, catálogo CNEB) ──
+
+export interface CurriculoCapacidad {
+  capacidad_id: number
+  nombre: string
+  estandares: Array<{ estandar_id: number; ciclo: string | null; codigo: string | null; nombre: string }>
+  desempenos: Array<{
+    desempeno_id: number
+    nombre: string
+    grado_id: number | null
+    edad_desde: string | null
+    edad_hasta: string | null
+  }>
+}
+
+export interface CurriculoCompetencia {
+  competencia_id: number
+  nombre: string
+  es_transversal: boolean
+  capacidades: CurriculoCapacidad[]
+}
+
+export interface CurriculoArea {
+  area_curricular_id: number
+  nombre: string
+  codigo: string | null
+  orden: number
+  competencias: CurriculoCompetencia[]
+}
+
+export interface CurriculoGrado {
+  grado_id: number
+  nombre: string
+  ciclo: string | null
+  orden: number
+  areas: CurriculoArea[]
+}
+
+export interface CurriculoCiclo {
+  ciclo: string | null
+  grados: CurriculoGrado[]
+}
+
+export interface CurriculoNivel {
+  nivel_id: number
+  nombre: string
+  ciclos: CurriculoCiclo[]
+}
+
+export interface CurriculoDocente {
+  grupo_id: number | null
+  grado_id: number | null
+  grado: string | null
+  ciclo: string | null
+  niveles: CurriculoNivel[]
+  competencias_transversales: CurriculoCompetencia[]
+}
+
+// ── Planificación · Plan del año ──
+
+export interface ProgramacionAnualItem {
+  programacion_id: number
+  competencia_id: number
+  competencia: string
+  es_transversal: boolean
+  periodo_previsto: number | null
+  periodo: string | null
+  orden: number
+  estado: string
+}
+
+export interface ProgramacionAnualInput {
+  competencia_id: number
+  periodo_previsto?: number | null
+  orden?: number
+}
+
+// ── Planificación · Unidades ──
+
+export interface UnidadCompetencia {
+  competencia_id: number
+  competencia: string
+  es_transversal: boolean
+  capacidad_id: number | null
+  capacidad: string | null
+}
+
+export interface UnidadDidacticaItem {
+  unidad_id: number
+  numero: number | null
+  titulo: string
+  periodo_id: number | null
+  periodo: string | null
+  situacion_significativa: string | null
+  producto: string | null
+  materiales: string | null
+  fecha_inicio: string | null
+  fecha_fin: string | null
+  estado: string
+  sesiones_count: number
+  competencias: UnidadCompetencia[]
+}
+
+export interface UnidadInput {
+  id?: number
+  grupo_id: number
+  numero?: number | null
+  titulo: string
+  periodo_id?: number | null
+  situacion_significativa?: string | null
+  producto?: string | null
+  materiales?: string | null
+  fecha_inicio?: string | null
+  fecha_fin?: string | null
+  estado?: string | null
+  competencias: Array<{ competencia_id: number; capacidad_id?: number | null }>
+}
+
+// ── Planificación · Clases ──
+
+export interface SesionClaseItem {
+  sesion_id: number
+  unidad_id: number | null
+  unidad: string | null
+  periodo_id: number | null
+  periodo: string | null
+  bimestre: number | null
+  titulo: string | null
+  descripcion: string | null
+  proposito: string | null
+  secuencia_didactica: string | null
+  estrategias: string | null
+  evaluacion: string | null
+  fecha_sesion: string | null
+  orden: number
+  estado: string
+}
+
+export interface SesionClaseInput {
+  id?: number
+  grupo_id: number
+  unidad_didactica_id?: number | null
+  periodo_id?: number | null
+  bimestre?: number | null
+  titulo?: string | null
+  descripcion?: string | null
+  proposito?: string | null
+  secuencia_didactica?: string | null
+  estrategias?: string | null
+  evaluacion?: string | null
+  fecha_sesion?: string | null
+  orden?: number
+  estado?: string | null
+}
+
+// ── Evaluación · cadena evaluativa ──
+
+export interface CriterioEvaluacion {
+  criterio_evaluacion_id: number
+  nombre: string
+  descripcion?: string | null
+  capacidad_id: number | null
+}
+
+export interface CriteriosCompetencia {
+  competencia: { competencia_id: number; nombre: string }
+  criterios: CriterioEvaluacion[]
+}
+
+export interface ValoracionEvidencia {
+  estudiante_id: number
+  nota: number | null
+  valoracion: string | null
+  observacion: string | null
+}
+
+export interface EvidenciaEvaluacion {
+  elemento_evaluacion_id: number
+  nombre: string
+  evidencia: string | null
+  tipo_evaluacion: string | null
+  fecha: string | null
+  estado: string | null
+  criterio_evaluacion_id: number | null
+  criterio: string | null
+  capacidad_id: number | null
+  capacidad: string | null
+  competencia_id: number | null
+  valoraciones: ValoracionEvidencia[]
+}
+
+export interface CompetenciaCriterios {
+  competencia_id: number
+  nombre: string
+  es_transversal: boolean
+  programada: boolean
+  criterios: CriterioEvaluacion[]
+}
+
+export interface RegistroEvaluacion {
+  grupo_id: number
+  periodo_id: number
+  periodo: string
+  estudiantes: EstudianteRoster[]
+  competencias: CompetenciaCriterios[]
+  evidencias: EvidenciaEvaluacion[]
+}
+
+export interface CeldaNotaCompetencia {
+  competencia_id: number
+  nombre: string
+  es_transversal: boolean
+  nivel_logro: string | null
+  conclusion_descriptiva: string | null
+  observaciones_generales: string | null
+  registrado: boolean
+}
+
+export interface FilaNotaCompetencia {
+  estudiante_id: number
+  codigo: string
+  nombre_completo: string
+  competencias: CeldaNotaCompetencia[]
+}
+
+export interface NotasCompetencia {
+  grupo_id: number
+  periodo_id: number
+  periodo: string
+  competencias: Array<{ competencia_id: number; nombre: string; es_transversal: boolean }>
+  estudiantes: FilaNotaCompetencia[]
+  pendientes: number
+}
+
+export interface ItemNivelGuardar {
+  estudiante_id: number
+  competencia_id: number
+  nivel_logro: string
+  conclusion_descriptiva?: string | null
+  observaciones_generales?: string | null
+}
+
+export interface ResultadoNivel {
+  registrados: number
+  pendientes: number
+}
+
+// ── Evaluación · Informe del periodo ──
+
+export interface CeldaInforme {
+  competencia_id: number
+  nombre: string
+  es_transversal: boolean
+  nivel_logro: string | null
+  conclusion_descriptiva: string | null
+}
+
+export interface FilaInforme {
+  estudiante_id: number
+  nombre_completo: string
+  pendiente: boolean
+  competencias: CeldaInforme[]
+}
+
+export interface InformePeriodo {
+  grupo_id: number
+  periodo_id: number
+  periodo: string
+  competencias: Array<{ competencia_id: number; nombre: string; es_transversal: boolean }>
+  estudiantes: FilaInforme[]
+  situaciones: Array<{ estudiante_id: number; situacion: string | null; observacion: string | null }>
+  pendientes: number
+  listo_para_cerrar: boolean
+}
+
+// ── Convivencia ──
+
+export interface IncidenteConvivencia {
+  incidente_id: number
+  estudiante_id: number
+  nombre_completo: string
+  aula_id: number
+  aula: string
+  fecha: string
+  categoria: string
+  tipo: string
+  descripcion: string
+  lugar: string | null
+  decision_docente: string | null
+  estado: string
+  derivado_a: string | null
+  fecha_derivacion: string | null
+  motivo_derivacion: string | null
+  requiere_derivacion: boolean
+}
+
+// ── Tutoría (solo cargo Tutor) ──
+
+export interface PlanTutorial {
+  pta_id: number
+  aula_id: number
+  diagnostico: string | null
+  objetivos: string | null
+  actividades: string | null
+  cronograma: string | null
+  estado: string | null
+  fecha: string | null
+}
+
+export interface PtaRespuesta {
+  aula_id: number
+  aula: string
+  pta: PlanTutorial | null
+}
+
+export interface RegistroTutoria {
+  registro_id: number
+  fecha: string
+  tipo: string
+  estudiante_id: number | null
+  nombre_completo: string | null
+  tema: string
+  descripcion: string | null
+}
+
+export interface Citacion {
+  citacion_id: number
+  estudiante_id: number
+  nombre_completo: string
+  fecha: string
+  hora: string | null
+  lugar: string | null
+  motivo: string
+  estado: string
+  observaciones: string | null
+}
+
 export const docenteApi = {
+  // ── Hoy ──
   inicio: () => postDocente<InicioDocente>('/docente/inicio'),
+
+  // ── Mis Secciones ──
   grupos: () => postDocente<GrupoDocente[]>('/docente/grupos'),
   horario: () => postDocente<DetalleHorario[]>('/docente/horario'),
   roster: (grupoId: number) =>
@@ -689,12 +1113,18 @@ export const docenteApi = {
       grupo_id: grupoId,
     }),
   notas: (grupoId: number) => postDocente<NotaDocente[]>('/docente/notas', { grupo_id: grupoId }),
-  planilla: (horarioDetalleId: number, fecha: string) =>
-    postDocente<Planilla>('/docente/asistencia-planilla', {
+  resumen: (grupoId: number) => postDocente<ResumenSeccion>('/docente/resumen', { grupo_id: grupoId }),
+
+  // ── Evaluación · selector de periodo ──
+  periodos: () => postDocente<PeriodoDocente[]>('/docente/periodos'),
+
+  // ── Asistencia ──
+  asistenciaDia: (horarioDetalleId: number, fecha: string) =>
+    postDocente<AsistenciaDia>('/docente/asistencia-dia', {
       horario_detalle_id: horarioDetalleId,
       fecha,
     }),
-  guardarPlanilla: (horarioDetalleId: number, fecha: string, items: ItemAsistencia[]) =>
+  guardarAsistencia: (horarioDetalleId: number, fecha: string, items: ItemAsistencia[]) =>
     postDocente<{ sesion_id: number; registrados: number }>('/docente/asistencia-guardar', {
       horario_detalle_id: horarioDetalleId,
       fecha,
@@ -702,6 +1132,176 @@ export const docenteApi = {
     }),
   historial: (page = 1, perPage = 15) =>
     postDocente<Paginated<HistorialAsistencia>>('/docente/asistencia-historial', { page, perPage }),
+  asistenciaResumen: (mes: number, anio: number, grupoId?: number) =>
+    postDocente<ResumenAsistenciaMes>('/docente/asistencia-resumen', {
+      mes,
+      anio,
+      ...(grupoId ? { grupo_id: grupoId } : {}),
+    }),
+  asistenciaAvisos: () => postDocente<AvisoInasistencia[]>('/docente/asistencia-avisos'),
+  asistenciaAvisoDerivar: (avisoId: number, motivo?: string) =>
+    postDocente<{ aviso_id: number; estado: string; derivado_a: string | null }>(
+      '/docente/asistencia-aviso-derivar',
+      { aviso_id: avisoId, motivo },
+    ),
+
+  // ── Planificación ──
+  curriculo: (grupoId: number) =>
+    postDocente<CurriculoDocente>('/docente/curriculo', { grupo_id: grupoId }),
+  programacionAnual: (grupoId: number) =>
+    postDocente<ProgramacionAnualItem[]>('/docente/programacion-anual', { grupo_id: grupoId }),
+  programacionAnualGuardar: (grupoId: number, items: ProgramacionAnualInput[]) =>
+    postDocente<{ grupo_id: number; guardadas: number; retiradas: number }>(
+      '/docente/programacion-anual-guardar',
+      { grupo_id: grupoId, items },
+    ),
+  unidades: (grupoId: number) =>
+    postDocente<UnidadDidacticaItem[]>('/docente/unidades', { grupo_id: grupoId }),
+  unidadGuardar: (input: UnidadInput) =>
+    postDocente<{ unidad_id: number; grupo_id: number; competencias: number }>(
+      '/docente/unidad-guardar',
+      { ...input },
+    ),
+  sesiones: (grupoId: number, unidadId?: number) =>
+    postDocente<SesionClaseItem[]>('/docente/sesiones', {
+      grupo_id: grupoId,
+      ...(unidadId ? { unidad_id: unidadId } : {}),
+    }),
+  sesionGuardar: (input: SesionClaseInput) =>
+    postDocente<{ sesion_id: number; grupo_id: number; unidad_id: number | null; estado: string }>(
+      '/docente/sesion-guardar',
+      { ...input },
+    ),
+
+  // ── Evaluación ──
+  criterios: (competenciaId: number) =>
+    postDocente<CriteriosCompetencia>('/docente/criterios', { competencia_id: competenciaId }),
+  criterioGuardar: (input: {
+    id?: number
+    competencia_id: number
+    capacidad_id?: number | null
+    nombre: string
+    descripcion?: string | null
+    activo?: boolean
+  }) =>
+    postDocente<{ criterio_evaluacion_id: number }>('/docente/criterio-guardar', { ...input }),
+  evaluacionRegistro: (grupoId: number, periodoId: number) =>
+    postDocente<RegistroEvaluacion>('/docente/evaluacion-registro', {
+      grupo_id: grupoId,
+      periodo_id: periodoId,
+    }),
+  evaluacionEvidenciaGuardar: (input: {
+    id?: number
+    grupo_id: number
+    periodo_id: number
+    competencia_id: number
+    criterio_evaluacion_id?: number | null
+    capacidad_id?: number | null
+    unidad_didactica_id?: number | null
+    nombre: string
+    evidencia?: string | null
+    tipo_evaluacion?: string | null
+    fecha?: string | null
+    estado?: string | null
+  }) =>
+    postDocente<{ elemento_evaluacion_id: number }>('/docente/evaluacion-evidencia-guardar', {
+      ...input,
+    }),
+  evaluacionValoracionGuardar: (
+    elementoEvalucionId: number,
+    items: Array<{
+      estudiante_id: number
+      nota?: number | null
+      valoracion?: string | null
+      observacion?: string | null
+    }>,
+  ) =>
+    postDocente<{ elemento_evaluacion_id: number; registrados: number }>(
+      '/docente/evaluacion-valoracion-guardar',
+      { elemento_evaluacion_id: elementoEvalucionId, items },
+    ),
+  evaluacionNotas: (grupoId: number, periodoId: number) =>
+    postDocente<NotasCompetencia>('/docente/evaluacion-notas', {
+      grupo_id: grupoId,
+      periodo_id: periodoId,
+    }),
+  evaluacionNivelGuardar: (grupoId: number, periodoId: number, items: ItemNivelGuardar[]) =>
+    postDocente<ResultadoNivel>('/docente/evaluacion-nivel-guardar', {
+      grupo_id: grupoId,
+      periodo_id: periodoId,
+      items,
+    }),
+  informePeriodo: (grupoId: number, periodoId: number) =>
+    postDocente<InformePeriodo>('/docente/informe-periodo', {
+      grupo_id: grupoId,
+      periodo_id: periodoId,
+    }),
+
+  // ── Convivencia ──
+  convivenciaListar: (filtro: { aula_id?: number; estado?: string; categoria?: string } = {}) =>
+    postDocente<IncidenteConvivencia[]>('/docente/convivencia-listar', { ...filtro }),
+  convivenciaGuardar: (input: {
+    id?: number
+    aula_id: number
+    estudiante_id: number
+    fecha: string
+    categoria: string
+    tipo: string
+    descripcion: string
+    lugar?: string | null
+    decision_docente?: string | null
+    estado?: string | null
+  }) =>
+    postDocente<{ incidente_id: number; estado: string }>('/docente/convivencia-guardar', {
+      ...input,
+    }),
+  convivenciaDerivar: (incidenteId: number, derivadoA: string, motivo: string) =>
+    postDocente<{ incidente_id: number; estado: string; derivado_a: string }>(
+      '/docente/convivencia-derivar',
+      { incidente_id: incidenteId, derivado_a: derivadoA, motivo_derivacion: motivo },
+    ),
+
+  // ── Tutoría (403 si no es tutor del aula) ──
+  tutoriaPta: (aulaId: number) => postDocente<PtaRespuesta>('/docente/tutoria-pta', { aula_id: aulaId }),
+  tutoriaPtaGuardar: (input: {
+    aula_id: number
+    diagnostico?: string | null
+    objetivos?: string | null
+    actividades?: string | null
+    cronograma?: string | null
+    estado?: string | null
+    fecha?: string | null
+  }) => postDocente<PlanTutorial>('/docente/tutoria-pta-guardar', { ...input }),
+  tutoriaRegistros: (aulaId: number) =>
+    postDocente<RegistroTutoria[]>('/docente/tutoria-registros', { aula_id: aulaId }),
+  tutoriaRegistroGuardar: (input: {
+    id?: number
+    aula_id: number
+    fecha: string
+    tipo: string
+    estudiante_id?: number | null
+    tema: string
+    descripcion?: string | null
+  }) => postDocente<{ registro_id: number }>('/docente/tutoria-registro-guardar', { ...input }),
+  citaciones: (aulaId: number) => postDocente<Citacion[]>('/docente/citaciones', { aula_id: aulaId }),
+  citacionGuardar: (input: {
+    id?: number
+    aula_id: number
+    estudiante_id: number
+    fecha: string
+    hora?: string | null
+    lugar?: string | null
+    motivo: string
+    estado?: string | null
+    observaciones?: string | null
+  }) =>
+    postDocente<{ citacion_id: number; estado: string }>('/docente/citacion-guardar', { ...input }),
+  citacionEstado: (citacionId: number, estado: string, observaciones?: string | null) =>
+    postDocente<{ citacion_id: number; estado: string }>('/docente/citacion-estado', {
+      citacion_id: citacionId,
+      estado,
+      observaciones,
+    }),
 }
 
 /** Fecha local en formato ISO (YYYY-MM-DD) para el campo de fecha. */

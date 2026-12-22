@@ -287,7 +287,7 @@ export function PreinscripcionFumPage() {
       </div>
       <div className="mt-6 flex justify-between border-t border-gray-100 pt-4"><Button variant="secondary" onClick={() => setEtapa((actual) => Math.max(0, actual - 1))} disabled={etapa === 0}>Atrás</Button><div className="flex gap-2">{id && <Button variant="secondary" onClick={() => setConfirmarRechazo(true)} disabled={guardando}>Rechazar</Button>}{etapa < pasos.length - 1 ? <Button onClick={avanzar}>Siguiente</Button> : id ? <Button onClick={() => void guardarYGenerarCuenta()} loading={guardando}>Aceptar</Button> : <Button onClick={() => void enviarNuevo()} loading={guardando}>Enviar solicitud</Button>}</div></div>
       <ConfirmDialog open={confirmarRechazo} title="Rechazar solicitud" message="La solicitud quedará como rechazada." confirmLabel="Rechazar" loading={guardando} error={error} onConfirm={() => void rechazar()} onCancel={() => setConfirmarRechazo(false)} />
-      {credenciales && <CredencialesModal credenciales={credenciales.credenciales} nota={credenciales.comprobante ? 'Comprobante emitido.' : null} onClose={() => { setCredenciales(null); navigate('/preinscripcion') }} />}
+      {credenciales && <CredencialesModal credenciales={credenciales.credenciales} comprobante={credenciales.comprobante} onClose={() => { setCredenciales(null); navigate('/preinscripcion') }} />}
     </div>
   )
 }

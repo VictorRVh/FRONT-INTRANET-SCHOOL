@@ -2,6 +2,10 @@
 
 > Memoria operativa. Aplica a toda implementación de CRAMERFRONT. Complementa la constitución; no la sustituye.
 
+> Para procesos EBR, consultar también la [investigación aportada](./investigacion-ebr-peru.md).
+> Es una referencia transcrita, no normativa verificada: prevalecen las fuentes
+> oficiales vigentes y el EMAE del proyecto.
+
 ## 1. Breadcrumbs obligatorios [IMPORTANTE]
 
 Toda vista interna debe tener breadcrumbs y un único contexto de navegación comprensible.
