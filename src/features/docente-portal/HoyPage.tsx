@@ -7,6 +7,7 @@ import { DataTable } from '@/components/ui/DataTable'
 import type { DataTableColumn } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
 import { formatDate } from '@/lib/format'
 import { docenteApi, horaCorta } from '@/features/shared/api'
@@ -15,10 +16,16 @@ import { usePestanaDocente } from './pestana'
 
 const PESTANAS = ['sesiones', 'pendientes', 'alertas'] as const
 
+const TABS = [
+  { id: 'sesiones', label: 'Sesiones de hoy' },
+  { id: 'pendientes', label: 'Pendientes' },
+  { id: 'alertas', label: 'Alertas' },
+]
+
 /** Hoy: primacía de lo que ocurre hoy, con las 3 pestañas del spec. */
 export function HoyPage() {
   const navigate = useNavigate()
-  const [pestana] = usePestanaDocente(PESTANAS, 'sesiones')
+  const [pestana, cambiarPestana] = usePestanaDocente(PESTANAS, 'sesiones')
   const inicio = useQuery({ queryKey: ['docente', 'inicio'], queryFn: docenteApi.inicio })
 
   const datos = inicio.data
@@ -57,6 +64,7 @@ export function HoyPage() {
             : 'Sesiones y pendientes del día'
         }
       />
+      <TabNavigation items={TABS} activeId={pestana} label="Hoy" onSelect={cambiarPestana} />
 
       <QueryState queries={[inicio]}>
         {pestana === 'sesiones' && (

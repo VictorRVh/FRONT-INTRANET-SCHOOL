@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { menusForRole } from '@/features/navigation/hiddenRoutes'
 import { TOKEN_KEY } from '@/lib/http'
 import type { Menu, Usuario } from '@/lib/types'
 
@@ -34,7 +35,10 @@ export const useAuthStore = create<AuthState>((set) => ({
         .join(' ')
         .trim()
 
-    set({ usuario: { ...usuario, apellidos }, menus: usuario.menus ?? [] })
+    set({
+      usuario: { ...usuario, apellidos },
+      menus: menusForRole(usuario.menus ?? [], usuario.rol?.slug),
+    })
   },
   clearSession: () => {
     localStorage.removeItem(TOKEN_KEY)

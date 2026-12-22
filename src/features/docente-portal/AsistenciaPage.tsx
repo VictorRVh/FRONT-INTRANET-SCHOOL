@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { QueryState } from '@/features/shared/QueryState'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi, fechaHoy, horaCorta } from '@/features/shared/api'
 import type {
@@ -22,6 +23,14 @@ import type {
   ResumenAsistenciaMes,
 } from '@/features/shared/api'
 import { MESES, usePestanaDocente } from './pestana'
+import { SubmenuSeccion } from './SubmenuSeccion'
+
+const TABS = [
+  { id: 'lista', label: 'Tomar lista' },
+  { id: 'resumen', label: 'Resumen del mes' },
+  { id: 'avisos', label: 'Avisos a Dirección' },
+]
+
 
 type EstadoAsistencia = 'presente' | 'tardanza' | 'ausente' | 'justificado'
 
@@ -37,7 +46,7 @@ const ESTADOS: Array<{ id: EstadoAsistencia; label: string }> = [
 /** Asistencia de tus clases: tomar lista, resumen del mes y avisos a Dirección. */
 export function AsistenciaPage() {
   const [params, setParams] = useSearchParams()
-  const [pestana] = usePestanaDocente(PESTANAS, 'lista')
+  const [pestana, cambiarPestana] = usePestanaDocente(PESTANAS, 'lista')
   const grupoId = Number(params.get('grupo')) || 0
   const detalleSolicitado = Number(params.get('detalle')) || 0
   const fecha = params.get('fecha') || fechaHoy()
@@ -116,6 +125,7 @@ export function AsistenciaPage() {
 
   return (
     <div>
+      <SubmenuSeccion grupoId={grupoId} activeId="asistencia" />
       <PageHeader
         title="Asistencia de tus clases"
         description={
@@ -126,6 +136,12 @@ export function AsistenciaPage() {
               : 'Estudiantes con 60 días o más sin asistir'
         }
         action={controles}
+      />
+      <TabNavigation
+        items={TABS}
+        activeId={pestana}
+        label="Asistencia"
+        onSelect={cambiarPestana}
       />
 
       <QueryState queries={[grupos, horario]}>

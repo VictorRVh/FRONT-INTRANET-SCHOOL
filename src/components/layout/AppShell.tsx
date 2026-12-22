@@ -1,8 +1,6 @@
 import { Suspense, useState } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { PageLoader } from '@/components/ui/PageLoader'
-import { docenteApi } from '@/features/shared/api'
 import { useAdminNavigation } from '@/features/administracion/useAdminNavigation'
 import { useAulaNavigation } from '@/features/aula/useAulaNavigation'
 import { useModuleNavigation } from '@/features/navigation/useModuleNavigation'
@@ -34,71 +32,8 @@ export function AppShell() {
   ]
   const anioActiveTab = params.get('anioTab') ?? 'anios'
 
-  // Portal docente: las pestañas de cada sección viven en el Navbar, como los
-  // demás submenús (precedente: /anio-lectivo). La página lee `docenteTab`.
-  const docenteTab = params.get('docenteTab')
-  const enPortalDocente = pathname.startsWith('/docente')
-  const enAulaVirtual = pathname === '/docente/aula-virtual' || pathname === '/estudiante/aula-virtual'
-  const gruposDocente = useQuery({
-    queryKey: ['docente', 'grupos'],
-    queryFn: docenteApi.grupos,
-    enabled: enPortalDocente && !enAulaVirtual,
-  })
-  const docenteGrupo = Number(params.get('grupo')) || 0
-  // RN-12: Tutoría solo si el docente tiene cargo Tutor en el aula del grupo.
-  const esTutorDelGrupo = (gruposDocente.data ?? []).some(
-    (grupo) => grupo.grupo_id === docenteGrupo && grupo.es_tutor,
-  )
-  const docenteTabs =
-    enAulaVirtual
-      ? [
-          { id: 'tareas', label: 'Tareas' },
-          { id: 'materiales', label: 'Materiales' },
-          { id: 'unidades', label: 'Unidades' },
-          { id: 'reuniones', label: 'Reuniones' },
-        ]
-      : pathname === '/docente/hoy'
-      ? [
-          { id: 'sesiones', label: 'Sesiones de hoy' },
-          { id: 'pendientes', label: 'Pendientes' },
-          { id: 'alertas', label: 'Alertas' },
-        ]
-      : pathname === '/docente/grupos' && docenteGrupo > 0
-        ? [
-            { id: 'estudiantes', label: 'Estudiantes' },
-            { id: 'resumen', label: 'Resumen' },
-            ...(esTutorDelGrupo ? [{ id: 'tutoria', label: 'Tutoría' }] : []),
-          ]
-      : pathname === '/docente/asistencia'
-        ? [
-            { id: 'lista', label: 'Tomar lista' },
-            { id: 'resumen', label: 'Resumen del mes' },
-            { id: 'avisos', label: 'Avisos a Dirección' },
-          ]
-      : pathname === '/docente/planificacion'
-        ? [
-            { id: 'que-seneno', label: 'Qué enseño' },
-            { id: 'plan-anio', label: 'Plan del año' },
-            { id: 'unidades', label: 'Unidades' },
-            { id: 'clases', label: 'Clases' },
-          ]
-      : pathname === '/docente/evaluacion'
-        ? [
-            { id: 'internas', label: 'Notas internas' },
-            { id: 'competencias', label: 'Notas por competencia' },
-            { id: 'informe', label: 'Informe del periodo' },
-          ]
-      : pathname === '/docente/convivencia'
-        ? [
-            { id: 'leves', label: 'Faltas leves' },
-            { id: 'reportar', label: 'Reportar caso' },
-          ]
-        : []
-
   const headerTabs =
-    docenteTabs.length > 0
-      ? docenteTabs
-      : pathname === '/administracion'
+    pathname === '/administracion'
       ? tabs.map((tab) => ({
           id: (tab.ruta ?? '').replace(/^\//, ''),
           label: tab.nombre,
@@ -111,9 +46,7 @@ export function AppShell() {
             ? anioTabs
         : []
   const headerActiveTab =
-    docenteTabs.length > 0
-      ? (docenteTab ?? docenteTabs[0].id)
-      : pathname === '/administracion'
+    pathname === '/administracion'
       ? (active?.ruta ?? '').replace(/^\//, '')
       : moduleRoot && !isTreasuryModule(moduleRoot)
         ? moduleNavigation.active ? tabId(moduleNavigation.active) : ''
@@ -123,15 +56,7 @@ export function AppShell() {
             ? anioActiveTab
         : ''
   const selectHeaderTab =
-    docenteTabs.length > 0
-      ? (id: string) => {
-          setParams((prev) => {
-            const next = new URLSearchParams(prev)
-            next.set('docenteTab', id)
-            return next
-          })
-        }
-      : pathname === '/administracion'
+    pathname === '/administracion'
       ? selectTab
       : pathname === '/aula'
         ? aulaNavigation.selectTab

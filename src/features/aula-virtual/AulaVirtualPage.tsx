@@ -128,9 +128,7 @@ export function AulaVirtualPage() {
           </>
         }
       />
-      <div className="lg:hidden">
-        <TabNavigation items={TABS} activeId={tab} label="Aula virtual" onSelect={(id) => cambiar('docenteTab', id)} />
-      </div>
+      <TabNavigation items={TABS} activeId={tab} label="Aula virtual" onSelect={(id) => cambiar('docenteTab', id)} />
       {mensaje && <p role="status" className="mb-4 text-sm text-gray-700">{mensaje}</p>}
       {errorArchivo && <p role="alert" className="mb-4 text-sm text-gray-900">{errorArchivo}</p>}
       {visibilidad.error && <p role="alert" className="mb-4 text-sm text-gray-900">{apiErrorMessage(visibilidad.error)}</p>}

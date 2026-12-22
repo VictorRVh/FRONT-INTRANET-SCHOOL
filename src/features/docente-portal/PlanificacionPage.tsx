@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PencilSimple, Plus, X } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
+import { TabNavigation } from '@/components/ui/TabNavigation'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
@@ -22,60 +23,66 @@ import type {
   UnidadDidacticaItem,
 } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
+import { SubmenuSeccion } from './SubmenuSeccion'
 
 const PESTANAS = ['que-seneno', 'plan-anio', 'unidades', 'clases'] as const
 
+const TABS = [
+  { id: 'que-seneno', label: 'Qué enseño' },
+  { id: 'plan-anio', label: 'Plan del año' },
+  { id: 'unidades', label: 'Unidades' },
+  { id: 'clases', label: 'Clases' },
+]
+
 /** Planificación: qué enseño, plan del año, unidades y clases. */
 export function PlanificacionPage() {
-  const [params, setParams] = useSearchParams()
-  const [pestana] = usePestanaDocente(PESTANAS, 'que-seneno')
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const [pestana, cambiarPestana] = usePestanaDocente(PESTANAS, 'que-seneno')
   const grupoId = Number(params.get('grupo')) || 0
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
+  const grupo = (grupos.data ?? []).find((item) => item.grupo_id === grupoId)
 
-  const selector = (
-    <Select
-      label="Sección"
-      labelHidden
-      containerClassName="w-64"
-      value={grupoId || ''}
-      onChange={(evento) => {
-        const siguiente = new URLSearchParams(params)
-        siguiente.set('grupo', evento.target.value)
-        setParams(siguiente)
-      }}
-      options={[
-        { value: '', label: 'Seleccione sección' },
-        ...(grupos.data ?? []).map((grupo) => ({
-          value: String(grupo.grupo_id),
-          label: `${grupo.curso} · ${grupo.aula}`,
-        })),
-      ]}
-    />
-  )
+  if (grupoId === 0) {
+    return (
+      <EmptyState
+        title="Abre una sección para planificar"
+        description="La planificación se trabaja dentro de una sección. Entra desde Mis Secciones."
+        action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
+      />
+    )
+  }
 
   return (
     <div>
+      <SubmenuSeccion grupoId={grupoId} activeId="planificacion" />
       <PageHeader
         title="Planificación"
-        description="Lo que enseñas este año, en orden"
-        action={selector}
+        description={grupo ? `${grupo.curso} · ${grupo.aula}` : 'Lo que enseñas este año, en orden'}
+      />
+      <TabNavigation
+        items={TABS}
+        activeId={pestana}
+        label="Planificación"
+        onSelect={cambiarPestana}
       />
 
       <QueryState queries={[grupos]}>
-        {grupoId === 0 ? (
+        {!grupo ? (
           <EmptyState
-            title="Elige una sección para planificar"
-            description="Selecciona arriba la sección cuyo plan quieres ver o editar."
+            title="Sección no disponible"
+            description="Esta sección no está asignada a tu cuenta. Vuelve a Mis Secciones y elige otra."
+            action={<Button onClick={() => navigate('/docente/grupos')}>Ir a Mis Secciones</Button>}
           />
         ) : pestana === 'que-seneno' ? (
-          <QueEnsena grupoId={grupoId} />
+          <QueEnsena key={grupoId} grupoId={grupoId} />
         ) : pestana === 'plan-anio' ? (
-          <PlanDelAnio grupoId={grupoId} />
+          <PlanDelAnio key={grupoId} grupoId={grupoId} />
         ) : pestana === 'unidades' ? (
-          <Unidades grupoId={grupoId} />
+          <Unidades key={grupoId} grupoId={grupoId} />
         ) : (
-          <Clases grupoId={grupoId} />
+          <Clases key={grupoId} grupoId={grupoId} />
         )}
       </QueryState>
     </div>

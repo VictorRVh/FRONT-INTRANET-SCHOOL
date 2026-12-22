@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumbs'
-import { institucionApi } from '@/features/shared/api'
+import { docenteApi, institucionApi } from '@/features/shared/api'
 import { findMenuByRuta, useAuthStore } from '@/stores/auth'
 import type { Menu } from '@/lib/types'
 import { rootFromPath, tabId } from './modulos'
@@ -25,6 +25,42 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     queryFn: institucionApi.grados,
     enabled: gradoId !== null,
   })
+
+  const grupoDocenteId = pathname.startsWith('/docente') ? Number(params.get('grupo')) || 0 : 0
+
+  const gruposDocenteQuery = useQuery({
+    queryKey: ['docente', 'grupos'],
+    queryFn: docenteApi.grupos,
+    enabled: grupoDocenteId > 0,
+  })
+
+  if (pathname.startsWith('/docente')) {
+    const items: BreadcrumbItem[] = [{ label: 'Inicio', to: '/' }]
+    const seccion = gruposDocenteQuery.data?.find((grupo) => grupo.grupo_id === grupoDocenteId)
+    const nombreSeccion = seccion ? `${seccion.curso} · ${seccion.aula}` : ''
+
+    if (pathname === '/docente/grupos' && seccion) {
+      items.push({ label: 'Mis Secciones', to: '/docente/grupos' })
+      items.push({ label: nombreSeccion, to: `/docente/grupos?grupo=${grupoDocenteId}` })
+      const tab = params.get('docenteTab')
+      if (tab === 'tutoria') items.push({ label: 'Tutoría' })
+      else if (tab === 'estudiantes') items.push({ label: 'Estudiantes' })
+      return items
+    }
+
+    const current = findMenuByRuta(menus, pathname)
+
+    // Los módulos del portal se abren desde una sección: conservan ese contexto.
+    if (seccion) {
+      items.push({ label: 'Mis Secciones', to: '/docente/grupos' })
+      items.push({ label: nombreSeccion, to: `/docente/grupos?grupo=${grupoDocenteId}` })
+      if (current) items.push({ label: current.nombre })
+      return items
+    }
+
+    if (current) items.push({ label: current.nombre })
+    return items
+  }
 
   if (pathname === '/' || pathname === '/dashboard') return []
 

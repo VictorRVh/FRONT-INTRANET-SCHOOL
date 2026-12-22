@@ -16,15 +16,12 @@ import { Select } from '@/components/ui/Select'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import { docenteApi } from '@/features/shared/api'
-import type {
-  Citacion,
-  EstudianteRoster,
-  GrupoDocente,
-  RegistroTutoria,
-} from '@/features/shared/api'
+import type { Citacion, GrupoDocente, RegistroTutoria } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
+import { SubmenuSeccion } from './SubmenuSeccion'
+import { AsistenciaEstudiantes } from './AsistenciaEstudiantes'
 
-const PESTANAS = ['estudiantes', 'resumen', 'tutoria'] as const
+const PESTANAS = ['estudiantes', 'tutoria'] as const
 
 /** Mis Secciones: listado propio y detalle por sección. */
 export function GruposPage() {
@@ -130,19 +127,9 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
   // RN-12: la pestaña Tutoría solo existe con cargo Tutor en el aula.
   const esTutor = (grupos.data ?? []).some((item) => item.grupo_id === grupoId && item.es_tutor)
 
-  const columnasEstudiantes: DataTableColumn<EstudianteRoster>[] = [
-    { key: 'codigo', label: 'Código', render: (fila) => fila.codigo ?? '—' },
-    { key: 'dni', label: 'DNI', render: (fila) => fila.dni ?? '—' },
-    {
-      key: 'nombre',
-      label: 'Estudiante',
-      render: (fila) => <span className="font-medium text-gray-900">{fila.nombre_completo}</span>,
-    },
-    { key: 'estado', label: 'Estado', render: (fila) => <Badge>{fila.estado_estudiante}</Badge> },
-  ]
-
   return (
     <div>
+      <SubmenuSeccion grupoId={grupoId} activeId={pestana} />
       <PageHeader
         title={titulo}
         description="Sección asignada a tu cuenta"
@@ -156,20 +143,9 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
 
       {pestana === 'estudiantes' && (
         <QueryState queries={[roster]}>
-          <div className="contents">
-            <DataTable
-              columns={columnasEstudiantes}
-              rows={roster.data?.estudiantes ?? []}
-              rowKey={(fila) => String(fila.estudiante_id)}
-              loading={roster.isLoading}
-              emptyTitle="Sin estudiantes"
-              emptyDescription="Esta sección aún no tiene matrículas activas."
-            />
-          </div>
+          <AsistenciaEstudiantes grupoId={grupoId} estudiantes={roster.data?.estudiantes ?? []} />
         </QueryState>
       )}
-
-      {pestana === 'resumen' && <ResumenSeccion grupoId={grupoId} />}
 
       {pestana === 'tutoria' &&
         (esTutor ? (
@@ -180,72 +156,6 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
             description="La tutoría es una asignación por aula. Pide a Coordinación que te asigne el cargo Tutor."
           />
         ))}
-    </div>
-  )
-}
-
-/** Resumen: contadores de la sección y accesos rápidos a los módulos. */
-function ResumenSeccion({ grupoId }: { grupoId: number }) {
-  const navigate = useNavigate()
-  const resumen = useQuery({
-    queryKey: ['docente', 'resumen', grupoId],
-    queryFn: () => docenteApi.resumen(grupoId),
-  })
-
-  const accesos = [
-    { id: 'asistencia', label: 'Asistencia', detalle: 'Tomar lista y avisos' },
-    { id: 'planificacion', label: 'Planificación', detalle: 'Plan del año, unidades y clases' },
-    { id: 'evaluacion', label: 'Evaluación', detalle: 'Notas e informe del periodo' },
-    { id: 'convivencia', label: 'Convivencia', detalle: 'Faltas leves y reportes' },
-  ]
-
-  return (
-    <QueryState queries={[resumen]}>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metrica label="Estudiantes" valor={resumen.data?.total_estudiantes ?? 0} />
-        <Metrica label="Clases hoy" valor={resumen.data?.sesiones_hoy ?? 0} />
-        <Metrica
-          label="Asistencia pendiente"
-          valor={resumen.data?.asistencia_pendiente ?? 0}
-          alerta={(resumen.data?.asistencia_pendiente ?? 0) > 0}
-        />
-        <Metrica
-          label="Avisos de inasistencia"
-          valor={resumen.data?.avisos_inasistencia ?? 0}
-          alerta={(resumen.data?.avisos_inasistencia ?? 0) > 0}
-        />
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {accesos.map((acceso) => (
-          <button
-            key={acceso.id}
-            type="button"
-            onClick={() => navigate(`/docente/${acceso.id}?grupo=${grupoId}`)}
-            className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-left transition-colors hover:border-gray-900"
-          >
-            <span className="block text-sm font-semibold text-gray-900">{acceso.label}</span>
-            <span className="mt-0.5 block text-xs text-gray-600">{acceso.detalle}</span>
-          </button>
-        ))}
-      </div>
-
-      <p className="mt-4 text-xs text-gray-600">
-        Último registro de asistencia:{' '}
-        <span className="tabular-nums">{resumen.data?.ultimo_registro_asistencia ?? '—'}</span>
-      </p>
-    </QueryState>
-  )
-}
-
-function Metrica({ label, valor, alerta }: { label: string; valor: number; alerta?: boolean }) {
-  return (
-    <div className="rounded-lg border border-gray-100 bg-white px-4 py-3">
-      <span className="flex items-center gap-2 text-xs text-gray-600">
-        {label}
-        {alerta && <Badge tone="solid">Requiere acción</Badge>}
-      </span>
-      <span className="mt-1 block text-2xl font-semibold text-gray-900 tabular-nums">{valor}</span>
     </div>
   )
 }
