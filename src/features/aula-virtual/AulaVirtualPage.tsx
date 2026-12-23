@@ -14,14 +14,10 @@ import type { SesionClaseItem } from '@/features/shared/api'
 import { apiErrorMessage } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
 import { aulaVirtualApi } from './api'
+import { AULA_AREAS } from './navigation'
 import type { ActividadAula, EntregaAula, RolAula, TipoActividad } from './api'
+import { canonicalPath } from '@/features/navigation/workspaces'
 
-const TABS = [
-  { id: 'tareas', label: 'Tareas' },
-  { id: 'materiales', label: 'Materiales' },
-  { id: 'unidades', label: 'Unidades' },
-  { id: 'reuniones', label: 'Reuniones' },
-]
 const TIPOS_ARCHIVO = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.ppt,.pptx,.xls,.xlsx'
 
 function fecha(valor: string | null): string {
@@ -41,14 +37,33 @@ function etiquetaSesion(sesion: SesionClaseItem): string {
   ].filter(Boolean).join(' · ')
 }
 
+interface CambioDeshacer {
+  tipo: 'unidad' | 'actividad'
+  id: number
+  grupoId: number
+  tab: string
+  estadoAnterior: boolean
+  estadoAplicado: boolean
+  titulo: string
+}
+
+class PublicacionModificadaError extends Error {
+  constructor() {
+    super('No se puede deshacer porque el estado de publicación cambió.')
+    this.name = 'PublicacionModificadaError'
+  }
+}
+
 export function AulaVirtualPage() {
-  const { pathname } = useLocation()
+  const { pathname: currentPath } = useLocation()
+  const pathname = canonicalPath(currentPath)
   const superAdmin = useAuthStore((state) => state.usuario?.rol?.slug === 'super_admin')
   const rol: RolAula = superAdmin || pathname.startsWith('/docente/') ? 'docente' : 'estudiante'
   const [params, setParams] = useSearchParams()
   const grupoId = Number(params.get('grupo')) || 0
   const tabActual = params.get('docenteTab')
-  const tab = TABS.some((item) => item.id === tabActual) ? tabActual! : 'tareas'
+  const areaActual = AULA_AREAS.find((area) => area.id === tabActual) ?? AULA_AREAS[0]
+  const tab = areaActual.id
   const puedeVincularSesion = rol === 'docente' && !superAdmin
   const sesionQueryEnabled = puedeVincularSesion && grupoId > 0 && tab !== 'unidades'
   const [crear, setCrear] = useState(false)
@@ -57,6 +72,7 @@ export function AulaVirtualPage() {
   const [tareaRevision, setTareaRevision] = useState<ActividadAula | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [errorArchivo, setErrorArchivo] = useState('')
+  const [cambioDeshacer, setCambioDeshacer] = useState<CambioDeshacer | null>(null)
   const queryClient = useQueryClient()
   const grupos = useQuery({ queryKey: ['aula-virtual', rol, 'grupos'], queryFn: () => aulaVirtualApi.grupos(rol) })
   const sesiones = useQuery({
@@ -67,7 +83,7 @@ export function AulaVirtualPage() {
   const actividades = useQuery({
     queryKey: ['aula-virtual', rol, 'actividades', grupoId],
     queryFn: () => aulaVirtualApi.actividades(rol, grupoId),
-    enabled: grupoId > 0,
+    enabled: grupoId > 0 && tab !== 'unidades',
   })
   const unidades = useQuery({
     queryKey: ['aula-virtual', rol, 'unidades', grupoId],
@@ -77,21 +93,85 @@ export function AulaVirtualPage() {
   const sesionParam = Number(params.get('sesionClase')) || 0
   const sesionSeleccionada = (sesiones.data ?? []).find((item) => item.sesion_id === sesionParam)
   const sesionSeleccionadaId = sesionSeleccionada?.sesion_id ?? null
+  const deshacer = useMutation({
+    mutationFn: async (cambio: CambioDeshacer) => {
+      const estadoActual =
+        cambio.tipo === 'unidad'
+          ? (await aulaVirtualApi.unidades('docente', cambio.grupoId))
+              .find((unidad) => unidad.id === cambio.id)?.publicada
+          : (await aulaVirtualApi.actividades('docente', cambio.grupoId))
+              .find((actividad) => actividad.id === cambio.id)?.visible
+
+      if (estadoActual !== cambio.estadoAplicado) {
+        throw new PublicacionModificadaError()
+      }
+
+      return cambio.tipo === 'unidad'
+        ? aulaVirtualApi.publicarUnidad(cambio.id, cambio.estadoAnterior)
+        : aulaVirtualApi.visibilidad(cambio.id, cambio.estadoAnterior)
+    },
+    onSuccess: (_, cambio) => {
+      setCambioDeshacer(null)
+      setMensaje(`Se revirtió la publicación de "${cambio.titulo}".`)
+      const recurso = cambio.tipo === 'unidad' ? 'unidades' : 'actividades'
+      void queryClient.invalidateQueries({
+        queryKey: ['aula-virtual', 'docente', recurso, cambio.grupoId],
+      })
+    },
+    onError: (error, cambio) => {
+      if (error instanceof PublicacionModificadaError) {
+        setCambioDeshacer(null)
+        const recurso = cambio.tipo === 'unidad' ? 'unidades' : 'actividades'
+        void queryClient.invalidateQueries({
+          queryKey: ['aula-virtual', 'docente', recurso, cambio.grupoId],
+        })
+      }
+    },
+  })
   const publicar = useMutation({
-    mutationFn: ({ id, publicada }: { id: number; publicada: boolean }) => aulaVirtualApi.publicarUnidad(id, publicada),
-    onSuccess: () => {
-      setMensaje('Unidad actualizada.')
+    mutationFn: ({ id, publicada }: { id: number; publicada: boolean; estadoAnterior: boolean; titulo: string }) =>
+      aulaVirtualApi.publicarUnidad(id, publicada),
+    onSuccess: (_, variables) => {
+      deshacer.reset()
+      setMensaje(variables.publicada ? 'Unidad publicada.' : 'Unidad no publicada.')
+      setCambioDeshacer({
+        tipo: 'unidad',
+        id: variables.id,
+        grupoId,
+        tab: 'unidades',
+        estadoAnterior: variables.estadoAnterior,
+        estadoAplicado: variables.publicada,
+        titulo: variables.titulo,
+      })
       void queryClient.invalidateQueries({ queryKey: ['aula-virtual', rol, 'unidades', grupoId] })
     },
   })
   const visibilidad = useMutation({
-    mutationFn: ({ id, visible }: { id: number; visible: boolean }) => aulaVirtualApi.visibilidad(id, visible),
-    onSuccess: () => actualizar('Publicación actualizada.'),
+    mutationFn: ({ id, visible }: { id: number; visible: boolean; estadoAnterior: boolean; titulo: string }) =>
+      aulaVirtualApi.visibilidad(id, visible),
+    onSuccess: (_, variables) => {
+      deshacer.reset()
+      setMensaje(variables.visible ? 'Publicación visible.' : 'Publicación retirada.')
+      setCambioDeshacer({
+        tipo: 'actividad',
+        id: variables.id,
+        grupoId,
+        tab,
+        estadoAnterior: variables.estadoAnterior,
+        estadoAplicado: variables.visible,
+        titulo: variables.titulo,
+      })
+      void queryClient.invalidateQueries({ queryKey: ['aula-virtual', rol, 'actividades', grupoId] })
+    },
   })
 
   function cambiar(clave: string, valor: string) {
     setMensaje('')
     setErrorArchivo('')
+    if (clave === 'grupo') {
+      setCambioDeshacer(null)
+      deshacer.reset()
+    }
     setParams((anterior) => {
       const siguiente = new URLSearchParams(anterior)
       if (valor) siguiente.set(clave, valor)
@@ -102,6 +182,8 @@ export function AulaVirtualPage() {
   }
 
   function actualizar(mensajeExito: string) {
+    setCambioDeshacer(null)
+    deshacer.reset()
     setMensaje(mensajeExito)
     void queryClient.invalidateQueries({ queryKey: ['aula-virtual', rol, 'actividades', grupoId] })
   }
@@ -132,53 +214,80 @@ export function AulaVirtualPage() {
       ? [tab === 'unidades' ? unidades : actividades]
       : []),
   ]
+  const cambioDisponible =
+    rol === 'docente' &&
+    cambioDeshacer?.grupoId === grupoId &&
+    cambioDeshacer.tab === tab
+      ? cambioDeshacer
+      : null
 
   return (
-    <div>
-      <PageHeader
-        title="Aula virtual"
-        action={
-          <>
-            <Select
-              label="Curso y sección"
-              labelHidden
-              containerClassName="w-56"
-              value={grupoId || ''}
-              onChange={(event) => cambiar('grupo', event.target.value)}
-              options={[
-                { value: '', label: 'Selecciona curso y sección' },
-                ...(grupos.data ?? []).map((grupo) => ({
-                  value: String(grupo.id),
-                  label: `${grupo.curso} · ${grupo.seccion}`,
-                })),
-              ]}
-            />
-            {sesionQueryEnabled && (
+    <div className="min-w-0 px-4 py-6 lg:px-8">
+        <PageHeader
+          title={areaActual.label}
+          action={
+            <>
               <Select
-                label="Sesión de clase"
+                label="Curso y sección"
                 labelHidden
                 containerClassName="w-56"
-                value={sesionSeleccionadaId ?? ''}
-                disabled={sesiones.isLoading}
-                onChange={(event) => cambiar('sesionClase', event.target.value)}
+                value={grupoId || ''}
+                onChange={(event) => cambiar('grupo', event.target.value)}
                 options={[
-                  { value: '', label: 'Todo el grupo' },
-                  ...(sesiones.data ?? []).map((sesion) => ({
-                    value: String(sesion.sesion_id),
-                    label: etiquetaSesion(sesion),
+                  { value: '', label: 'Selecciona curso y sección' },
+                  ...(grupos.data ?? []).map((grupo) => ({
+                    value: String(grupo.id),
+                    label: `${grupo.curso} · ${grupo.seccion}`,
                   })),
                 ]}
               />
-            )}
-            {rol === 'docente' && grupoId > 0 && tab !== 'unidades' && (
-              <Button onClick={() => setCrear(true)}>
-                {tab === 'tareas' ? 'Nueva tarea' : tab === 'materiales' ? 'Añadir material' : 'Nueva reunión'}
-              </Button>
-            )}
-          </>
-        }
-      />
-      {mensaje && <p role="status" className="mb-4 text-sm text-gray-700">{mensaje}</p>}
+              {sesionQueryEnabled && (
+                <Select
+                  label="Sesión de clase"
+                  labelHidden
+                  containerClassName="w-56"
+                  value={sesionSeleccionadaId ?? ''}
+                  disabled={sesiones.isLoading}
+                  onChange={(event) => cambiar('sesionClase', event.target.value)}
+                  options={[
+                    { value: '', label: 'Todo el grupo' },
+                    ...(sesiones.data ?? []).map((sesion) => ({
+                      value: String(sesion.sesion_id),
+                      label: etiquetaSesion(sesion),
+                    })),
+                  ]}
+                />
+              )}
+              {rol === 'docente' && grupoId > 0 && tab !== 'unidades' && (
+                <Button onClick={() => setCrear(true)}>
+                  {tab === 'tareas' ? 'Nueva tarea' : tab === 'materiales' ? 'Añadir material' : 'Nueva reunión'}
+                </Button>
+              )}
+            </>
+          }
+        />
+      {mensaje && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <p role="status" className="text-sm text-gray-700">{mensaje}</p>
+          {cambioDisponible && (
+            <Button
+              variant="ghost"
+              disabled={deshacer.isPending || publicar.isPending || visibilidad.isPending}
+              loading={deshacer.isPending}
+              onClick={() => deshacer.mutate(cambioDisponible)}
+            >
+              Deshacer
+            </Button>
+          )}
+        </div>
+      )}
+      {deshacer.error && (
+        <p role="alert" className="mb-4 text-sm text-gray-900">
+          {deshacer.error instanceof PublicacionModificadaError
+            ? deshacer.error.message
+            : apiErrorMessage(deshacer.error)}
+        </p>
+      )}
       {errorArchivo && <p role="alert" className="mb-4 text-sm text-gray-900">{errorArchivo}</p>}
       {visibilidad.error && <p role="alert" className="mb-4 text-sm text-gray-900">{apiErrorMessage(visibilidad.error)}</p>}
       {sesionQueryEnabled && sesiones.error && (
@@ -200,7 +309,16 @@ export function AulaVirtualPage() {
                     <p className="text-xs text-gray-700">{fecha(unidad.fecha_inicio)} – {fecha(unidad.fecha_fin)}</p>
                   </div>
                   {rol === 'docente' && (
-                    <Button variant="secondary" disabled={publicar.isPending} onClick={() => publicar.mutate({ id: unidad.id, publicada: !unidad.publicada })}>
+                    <Button
+                      variant="secondary"
+                      disabled={publicar.isPending || deshacer.isPending || visibilidad.isPending}
+                      onClick={() => publicar.mutate({
+                        id: unidad.id,
+                        publicada: !unidad.publicada,
+                        estadoAnterior: unidad.publicada,
+                        titulo: `Unidad ${unidad.numero}: ${unidad.titulo}`,
+                      })}
+                    >
                       {unidad.publicada ? 'Dejar de publicar' : 'Publicar unidad'}
                     </Button>
                   )}
@@ -254,7 +372,16 @@ export function AulaVirtualPage() {
                   {rol === 'docente' && (
                     <>
                       <Button variant="ghost" onClick={() => setEditar(item)}>Editar</Button>
-                      <Button variant="ghost" disabled={visibilidad.isPending} onClick={() => visibilidad.mutate({ id: item.id, visible: !item.visible })}>
+                      <Button
+                        variant="ghost"
+                        disabled={visibilidad.isPending || deshacer.isPending || publicar.isPending}
+                        onClick={() => visibilidad.mutate({
+                          id: item.id,
+                          visible: !item.visible,
+                          estadoAnterior: item.visible,
+                          titulo: item.titulo,
+                        })}
+                      >
                         {item.visible ? 'Retirar publicación' : 'Volver a publicar'}
                       </Button>
                     </>

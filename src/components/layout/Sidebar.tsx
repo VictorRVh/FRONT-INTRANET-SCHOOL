@@ -1,11 +1,17 @@
-import { createElement, Fragment } from 'react'
-import { CheckCircle, Sidebar as SidebarIcon, X } from '@phosphor-icons/react'
-import { NavLink } from 'react-router-dom'
+import { createElement, Fragment, useState } from 'react'
+import { CaretDown, CheckCircle, Sidebar as SidebarIcon, X } from '@phosphor-icons/react'
+import { NavLink, useSearchParams } from 'react-router-dom'
 import { menuIcon } from '@/components/icons/menuIcon'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { AULA_AREAS } from '@/features/aula-virtual/navigation'
 import { isHiddenMenu } from '@/features/navigation/hiddenRoutes'
 import { hubRuta } from '@/features/navigation/modulos'
 import { childMenus, findMenuByRuta, useAuthStore, visibleRoots } from '@/stores/auth'
+import {
+  menusForWorkspace,
+  pathInWorkspace,
+} from '@/features/navigation/workspaces'
+import type { WorkspaceId } from '@/features/navigation/workspaces'
 import type { Menu } from '@/lib/types'
 
 interface SidebarProps {
@@ -14,6 +20,7 @@ interface SidebarProps {
   /** Modo retráctil: en pantallas lg el sidebar queda en iconos (64px). */
   collapsed: boolean
   onToggle: () => void
+  workspace: WorkspaceId
 }
 
 const INSTITUCION_MENU: Menu = {
@@ -90,31 +97,46 @@ function MenuGlyph({ icono }: { icono: string | null }) {
   return createElement(menuIcon(icono), { size: 16 })
 }
 
+function navItemClassName(isActive: boolean, collapsed: boolean) {
+  return `flex min-h-10 items-center gap-2 px-4 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out ${
+    collapsed ? 'lg:justify-center lg:px-0' : ''
+  } ${
+    isActive
+      ? 'bg-gray-100 font-semibold text-gray-900 shadow-[inset_2px_0_0_0_#131313]'
+      : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+  }`
+}
+
 function NavItem({
   menu,
   onClose,
   check,
   collapsed,
+  workspace,
 }: {
   menu: Menu
   onClose: () => void
   check?: boolean
   collapsed?: boolean
+  workspace: WorkspaceId
 }) {
+  if (menu.ruta === '/docente/aula-virtual' || menu.ruta === '/estudiante/aula-virtual') {
+    return (
+      <AulaVirtualNavItem
+        menu={menu}
+        onClose={onClose}
+        collapsed={collapsed}
+        workspace={workspace}
+      />
+    )
+  }
+
   return (
     <NavLink
-      to={menu.ruta ?? '/'}
+      to={pathInWorkspace(workspace, menu.ruta ?? '/')}
       onClick={onClose}
       title={collapsed ? menu.nombre : undefined}
-      className={({ isActive }) =>
-        `flex min-h-10 items-center gap-2 px-4 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out ${
-          collapsed ? 'lg:justify-center lg:px-0' : ''
-        } ${
-          isActive
-            ? 'bg-gray-100 font-semibold text-gray-900 shadow-[inset_2px_0_0_0_#131313]'
-            : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-        }`
-      }
+      className={({ isActive }) => navItemClassName(isActive, Boolean(collapsed))}
     >
       <MenuGlyph icono={menu.icono} />
       <span className={`truncate${collapsed ? ' lg:hidden' : ''}`}>{menu.nombre}</span>
@@ -129,21 +151,131 @@ function NavItem({
   )
 }
 
-export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
+function AulaVirtualNavItem({
+  menu,
+  onClose,
+  collapsed,
+  workspace,
+}: {
+  menu: Menu
+  onClose: () => void
+  collapsed?: boolean
+  workspace: WorkspaceId
+}) {
+  const [params, setParams] = useSearchParams()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const activeArea = AULA_AREAS.some((area) => area.id === params.get('docenteTab'))
+    ? params.get('docenteTab')
+    : AULA_AREAS[0].id
+
+  function seleccionarArea(id: string) {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous)
+      next.set('docenteTab', id)
+      return next
+    })
+    onClose()
+  }
+
+  return (
+    <div className="group relative">
+      <div className="flex items-center">
+        <NavLink
+          to={pathInWorkspace(workspace, menu.ruta ?? '/')}
+          onClick={onClose}
+          title={collapsed ? menu.nombre : undefined}
+          className={({ isActive }) => `${navItemClassName(isActive, Boolean(collapsed))} flex-1`}
+        >
+          <MenuGlyph icono={menu.icono} />
+          <span className={`truncate${collapsed ? ' lg:hidden' : ''}`}>{menu.nombre}</span>
+        </NavLink>
+        <button
+          type="button"
+          aria-label={mobileMenuOpen ? 'Ocultar áreas de Aula Virtual' : 'Mostrar áreas de Aula Virtual'}
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          className="flex size-10 shrink-0 items-center justify-center text-gray-700 lg:hidden"
+        >
+          <CaretDown size={16} className={mobileMenuOpen ? 'rotate-180' : undefined} />
+        </button>
+      </div>
+      {mobileMenuOpen && (
+        <div className="space-y-2 pl-4 pt-2 lg:hidden">
+          {AULA_AREAS.map((area) => (
+            <AreaNavButton
+              key={area.id}
+              area={area}
+              active={activeArea === area.id}
+              onSelect={seleccionarArea}
+            />
+          ))}
+        </div>
+      )}
+      <nav
+        aria-label="Áreas de Aula Virtual"
+        className="absolute left-full top-0 z-50 hidden w-56 rounded-lg bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)] lg:group-hover:block lg:group-focus-within:block"
+      >
+        {AULA_AREAS.map((area) => (
+          <AreaNavButton
+            key={area.id}
+            area={area}
+            active={activeArea === area.id}
+            onSelect={seleccionarArea}
+          />
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+function AreaNavButton({
+  area,
+  active,
+  onSelect,
+}: {
+  area: (typeof AULA_AREAS)[number]
+  active: boolean
+  onSelect: (id: string) => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? 'page' : undefined}
+      onClick={() => onSelect(area.id)}
+      className={`min-h-11 w-full border-l-2 px-4 py-2 text-left text-sm transition-colors ${
+        active
+          ? 'border-gray-900 bg-gray-50 font-medium text-gray-900'
+          : 'border-transparent text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+      }`}
+    >
+      {area.label}
+    </button>
+  )
+}
+
+export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: SidebarProps) {
   const allMenus = useAuthStore((state) => state.menus)
   const superAdmin = useAuthStore((state) => state.usuario?.rol?.slug === 'super_admin')
-  const menus = allMenus.filter((menu) => !isHiddenMenu(menu) && !(superAdmin && menu.ruta === '/estudiante/aula-virtual'))
+  const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
+  const workspaceMenus = menusForWorkspace(allMenus, workspace, rolSlug)
+  const menus = workspaceMenus.filter(
+    (menu) => !isHiddenMenu(menu) && !(superAdmin && menu.ruta === '/estudiante/aula-virtual'),
+  )
   const roots = visibleRoots(menus)
-  const puedeVerInstitucion = tieneAccesoInstitucion(allMenus)
+  const puedeVerInstitucion = workspace === 'intranet' && tieneAccesoInstitucion(allMenus)
   const puedeVerDatosInstitucion =
-    findMenuByRuta(allMenus, '/datos-institucion')?.permisos.ver ?? false
-  const puedeVerAnioLectivo = findMenuByRuta(allMenus, '/anio-lectivo')?.permisos.ver ?? false
-  const puedeVerAulas = findMenuByRuta(allMenus, '/aula')?.permisos.ver ?? false
-  const puedeVerSeccion = findMenuByRuta(allMenus, '/seccion')?.permisos.ver ?? false
+    workspace === 'intranet' && (findMenuByRuta(allMenus, '/datos-institucion')?.permisos.ver ?? false)
+  const puedeVerAnioLectivo =
+    workspace === 'intranet' && (findMenuByRuta(allMenus, '/anio-lectivo')?.permisos.ver ?? false)
+  const puedeVerAulas =
+    workspace === 'intranet' && (findMenuByRuta(allMenus, '/aula')?.permisos.ver ?? false)
+  const puedeVerSeccion =
+    workspace === 'intranet' && (findMenuByRuta(allMenus, '/seccion')?.permisos.ver ?? false)
   const puedeEntrarAulas = puedeVerAulas || puedeVerSeccion
-  const puedeVerMatriculas = findMenuByRuta(allMenus, '/matricula')?.permisos.ver ?? false
+  const puedeVerMatriculas =
+    workspace === 'intranet' && (findMenuByRuta(allMenus, '/matricula')?.permisos.ver ?? false)
   const puedeVerPreinscripcion =
-    findMenuByRuta(allMenus, '/preinscripcion')?.permisos.ver ?? false
+    workspace === 'intranet' && (findMenuByRuta(allMenus, '/preinscripcion')?.permisos.ver ?? false)
 
   const renderRoot = (root: Menu) => {
     const children = childMenus(menus, root.id).filter((menu) => menu.permisos.ver)
@@ -159,6 +291,7 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
             icono: root.icono ?? 'cog',
           }}
           onClose={onClose} collapsed={collapsed}
+          workspace={workspace}
           check
         />
       )
@@ -168,24 +301,24 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
       const esAcademico = root.nombre.trim().toLowerCase() === 'academico'
       return (
         <>
-          <NavItem menu={{ ...root, ruta: hubRuta(root.nombre) }} onClose={onClose} collapsed={collapsed} />
+          <NavItem menu={{ ...root, ruta: hubRuta(root.nombre) }} onClose={onClose} collapsed={collapsed} workspace={workspace} />
           {esAcademico && puedeVerAnioLectivo && (
-            <NavItem menu={ANIO_LECTIVO_MENU} onClose={onClose} collapsed={collapsed} check />
+            <NavItem menu={ANIO_LECTIVO_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
           )}
           {esAcademico && puedeEntrarAulas && (
-            <NavItem menu={AULAS_MENU} onClose={onClose} collapsed={collapsed} check />
+            <NavItem menu={AULAS_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
           )}
           {esAcademico && puedeVerPreinscripcion && (
-            <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} collapsed={collapsed} check />
+            <NavItem menu={PREINSCRIPCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
           )}
           {esAcademico && puedeVerMatriculas && (
-            <NavItem menu={MATRICULAS_MENU} onClose={onClose} collapsed={collapsed} check />
+            <NavItem menu={MATRICULAS_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
           )}
         </>
       )
     }
 
-    return root.ruta ? <NavItem menu={root} onClose={onClose} collapsed={collapsed} /> : null
+    return root.ruta ? <NavItem menu={root} onClose={onClose} collapsed={collapsed} workspace={workspace} /> : null
   }
 
   return (
@@ -213,27 +346,27 @@ export function Sidebar({ open, onClose, collapsed, onToggle }: SidebarProps) {
           <X size={20} />
         </button>
 
-        <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+        <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-4 lg:overflow-visible">
           {roots.length === 0 && !puedeVerInstitucion && (
             <EmptyState title="Sin secciones" description="No hay menús disponibles." />
           )}
 
           {roots.length === 0 && puedeVerInstitucion && (
-            <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
+            <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
           )}
 
           {roots.length === 0 && puedeVerDatosInstitucion && (
-            <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
+            <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
           )}
 
           {roots.map((root, index) => (
             <Fragment key={root.id}>
               {renderRoot(root)}
               {index === 0 && puedeVerInstitucion && (
-                <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
+                <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
               )}
               {index === 0 && puedeVerDatosInstitucion && (
-                <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} check />
+                <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
               )}
             </Fragment>
           ))}

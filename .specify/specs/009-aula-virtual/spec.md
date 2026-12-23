@@ -7,14 +7,14 @@ El aula virtual complementa las clases presenciales con tareas y materiales por 
 ## 2. Maquetación Estructural
 
 ```text
-Docente → Aula virtual → curso y sección → Todo el grupo | Sesión planificada
-                                      → Tareas | Materiales | Unidades | Reuniones
-                                      → entregas y retroalimentación
-Estudiante → Aula virtual → curso matriculado → publicaciones generales y por sesión
-                                           → entrega de texto o archivos
+Docente → navegación global → hover/foco en Aula virtual → menú del curso
+                                                       → Tareas | Materiales | Unidades | Reuniones
+                                                       → canvas del área activa
+Estudiante → navegación global → hover/foco en Aula virtual → menú del curso
+                                                          → áreas disponibles → canvas del área activa
 ```
 
-Las publicaciones generales del grupo permanecen visibles al consultar una sesión. La proximidad agrupa el curso y su selector de sesión; la región común agrupa cada recurso; la conectividad enlaza tarea, entrega y revisión sin crear otro modelo de sesiones.
+El menú del curso aparece junto a la opción global Aula virtual al pasar el cursor o enfocar esa opción; no ocupa una columna permanente. En dispositivos táctiles, un control junto a Aula virtual despliega las áreas. Cambiar de área conserva el curso y la sección. Las publicaciones generales del grupo permanecen visibles al consultar una sesión. La proximidad agrupa el curso y su selector de sesión; la región común agrupa cada recurso; la conectividad enlaza tarea, entrega y revisión sin crear otro modelo de sesiones.
 
 ## 3. Inventario de Bloques, Jerarquía y Decisiones
 
@@ -24,6 +24,7 @@ Las publicaciones generales del grupo permanecen visibles al consultar una sesi�
 - Materiales y sílabos: título, descripción y archivo o enlace.
 - Unidades: el docente publica las unidades que los estudiantes pueden consultar.
 - Reuniones: título, fecha, hora y enlace externo; no crea reuniones en terceros.
+- Navegación contextual: las cuatro áreas aparecen en un menú lateral flotante al pasar el cursor o enfocar Aula virtual; la opción activa identifica el canvas.
 - Alcance del recurso: publicación general del grupo o asociada a una sesión del mismo grupo.
 - Acción principal: crear o entregar según el contexto. Las acciones destructivas se separan.
 - Las entregas posteriores a la fecha se aceptan y se identifican como atrasadas.
@@ -37,6 +38,7 @@ Las publicaciones generales del grupo permanecen visibles al consultar una sesi�
 - **Incompleto:** tareas pendientes, entregadas y pendientes de revisión se distinguen.
 - **Sesión ajena:** el servidor rechaza asociar un recurso a una sesión de otro grupo.
 - **Cierre:** se confirma la publicación, entrega o revisión.
+- **Deshacer:** el docente puede revertir el último cambio de publicación o visibilidad de una unidad o actividad si el estado remoto sigue siendo el que dejó esa acción. Se limita a cambios de estado; no revierte creación, edición, entrega ni eliminación.
 
 El backend verifica el alcance en cada operación y descarga. Los archivos son privados. Una tarea no modifica automáticamente calificaciones oficiales; las entregas conservan versiones.
 

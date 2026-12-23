@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Spinner } from '@/components/ui/Spinner'
 import { ChangePasswordGate } from '@/features/auth/ChangePasswordGate'
 import { fetchMe } from '@/features/shared/api'
@@ -14,6 +14,7 @@ function CenteredStatus({ children }: { children: ReactNode }) {
 }
 
 export function RequireAuth() {
+  const location = useLocation()
   const token = useAuthStore((state) => state.token)
   const usuario = useAuthStore((state) => state.usuario)
   const setSession = useAuthStore((state) => state.setSession)
@@ -30,7 +31,7 @@ export function RequireAuth() {
     if (data) setSession(data)
   }, [data, setSession])
 
-  if (!token) return <Navigate to="/login" replace />
+  if (!token) return <Navigate to="/login" replace state={{ from: location }} />
 
   if (isLoading) {
     return (

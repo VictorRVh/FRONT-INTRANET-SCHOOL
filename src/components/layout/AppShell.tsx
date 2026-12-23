@@ -9,8 +9,18 @@ import { useBreadcrumbs } from '@/features/navigation/useBreadcrumbs'
 import { isTreasuryModule, rootFromPath, tabId } from '@/features/navigation/modulos'
 import { PageNavigationProvider } from '@/components/ui/PageNavigationContext'
 import { useAuthStore } from '@/stores/auth'
+import {
+  accessibleWorkspaces,
+  canonicalPath,
+  pathInWorkspace,
+} from '@/features/navigation/workspaces'
+import type { WorkspaceId } from '@/features/navigation/workspaces'
 import { Navbar } from './Navbar'
 import { Sidebar } from './Sidebar'
+
+interface AppShellProps {
+  workspace: WorkspaceId
+}
 
 const SIDEBAR_COLLAPSED_KEY = 'cramer_sidebar_collapsed'
 const SUBTABS_ASISTENCIA = [
@@ -19,16 +29,20 @@ const SUBTABS_ASISTENCIA = [
   { id: 'avisos', label: 'Avisos a Dirección' },
 ]
 
-export function AppShell() {
+export function AppShell({ workspace }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1',
   )
   const breadcrumbs = useBreadcrumbs()
-  const { pathname } = useLocation()
+  const { pathname: currentPath } = useLocation()
+  const pathname = canonicalPath(currentPath)
   const [params, setParams] = useSearchParams()
   const { tabs, active, selectTab } = useAdminNavigation()
   const menus = useAuthStore((state) => state.menus)
+  const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
+  const availableWorkspaces = accessibleWorkspaces(menus, rolSlug)
+  const otherWorkspace: WorkspaceId = workspace === 'intranet' ? 'aula-virtual' : 'intranet'
   const moduleRoot = rootFromPath(menus, pathname)
   const moduleNavigation = useModuleNavigation(moduleRoot)
   const anioTabs = [
@@ -53,14 +67,7 @@ export function AppShell() {
     (grupo) => grupo.grupo_id === docenteGrupo && grupo.es_tutor,
   )
   const docenteTabs =
-    enAulaVirtual
-      ? [
-          { id: 'tareas', label: 'Tareas' },
-          { id: 'materiales', label: 'Materiales' },
-          { id: 'unidades', label: 'Unidades' },
-          { id: 'reuniones', label: 'Reuniones' },
-        ]
-      : pathname === '/docente/hoy'
+    pathname === '/docente/hoy'
       ? [
           { id: 'sesiones', label: 'Sesiones de hoy' },
           { id: 'pendientes', label: 'Pendientes' },
@@ -99,7 +106,7 @@ export function AppShell() {
   const localTabs =
     docenteTabs.length > 0
       ? docenteTabs
-      : enPortalDocente || pathname === '/aula'
+      : enPortalDocente || enAulaVirtual || pathname === '/aula'
         ? []
       : pathname === '/administracion'
         ? tabs.map((tab) => ({
@@ -175,6 +182,9 @@ export function AppShell() {
     setSidebarCollapsed(next)
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0')
   }
+  const contentSurfaceClass = enAulaVirtual
+    ? 'mt-2 min-h-[calc(100vh-5rem)] w-full bg-white'
+    : 'mx-auto mt-2 min-h-[calc(100vh-5rem)] w-full rounded-3xl bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pb-4'
 
   const pageNavigation = {
     tabs: localTabs,
@@ -189,12 +199,21 @@ export function AppShell() {
         onMenuClick={() => setSidebarOpen(true)}
         breadcrumbs={breadcrumbs}
         sidebarCollapsed={sidebarCollapsed}
+        workspaceSwitch={
+          availableWorkspaces[otherWorkspace]
+            ? {
+                label: workspace === 'intranet' ? 'Ir a Aula virtual' : 'Ir a Intranet',
+                to: pathInWorkspace(otherWorkspace, '/'),
+              }
+            : null
+        }
       />
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         collapsed={sidebarCollapsed}
         onToggle={toggleSidebar}
+        workspace={workspace}
       />
 
       <main
@@ -202,9 +221,7 @@ export function AppShell() {
           sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-60'
         }`}
       >
-        <div
-          className="mx-auto mt-2 min-h-[calc(100vh-5rem)] w-full rounded-3xl bg-white px-4 pt-8 pb-4 shadow-[0_4px_16px_rgba(0,0,0,.06)] lg:px-12 lg:pb-4"
-        >
+        <div className={contentSurfaceClass}>
           <PageNavigationProvider value={pageNavigation}>
             <Suspense fallback={<PageLoader />}>
               <Outlet />

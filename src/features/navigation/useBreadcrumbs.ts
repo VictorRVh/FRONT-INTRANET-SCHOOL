@@ -4,10 +4,12 @@ import type { BreadcrumbItem } from '@/components/ui/Breadcrumbs'
 import { docenteApi, institucionApi } from '@/features/shared/api'
 import { findMenuByRuta, useAuthStore } from '@/stores/auth'
 import type { Menu } from '@/lib/types'
+import { canonicalPath } from './workspaces'
 import { rootFromPath, tabId } from './modulos'
 
 export function useBreadcrumbs(): BreadcrumbItem[] {
-  const { pathname, search } = useLocation()
+  const { pathname: currentPath, search } = useLocation()
+  const pathname = canonicalPath(currentPath)
   const menus = useAuthStore((state) => state.menus)
 
   const params = new URLSearchParams(search)

@@ -7,6 +7,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { useAuthStore, findMenuByRuta, firstAllowedRuta } from '@/stores/auth'
 import { PAGE_REGISTRY } from './pageRegistry'
+import { canonicalPath } from '@/features/navigation/workspaces'
 
 /** Code-splitting: estas páginas cargan su chunk bajo Suspense (fallback en AppShell). */
 const AdministracionPage = lazy(() =>
@@ -51,7 +52,8 @@ export function HomeRedirect() {
 }
 
 export function MenuRoute() {
-  const { pathname } = useLocation()
+  const { pathname: currentPath } = useLocation()
+  const pathname = canonicalPath(currentPath)
   const menus = useAuthStore((state) => state.menus)
   const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
 

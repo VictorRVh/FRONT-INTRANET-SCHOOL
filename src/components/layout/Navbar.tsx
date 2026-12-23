@@ -1,4 +1,5 @@
 import { List } from '@phosphor-icons/react'
+import { Link } from 'react-router-dom'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumbs'
 import { EliminarCambioCuentaPruebas } from './EliminarCambioCuentaPruebas'
@@ -8,12 +9,14 @@ interface NavbarProps {
   onMenuClick: () => void
   breadcrumbs: BreadcrumbItem[]
   sidebarCollapsed: boolean
+  workspaceSwitch: { label: string; to: string } | null
 }
 
 export function Navbar({
   onMenuClick,
   breadcrumbs,
   sidebarCollapsed,
+  workspaceSwitch,
 }: NavbarProps) {
   return (
     <header
@@ -34,6 +37,14 @@ export function Navbar({
           <Breadcrumbs items={breadcrumbs} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {workspaceSwitch && (
+            <Link
+              to={workspaceSwitch.to}
+              className="min-h-10 px-2 py-3 text-xs font-medium text-gray-700 transition-colors hover:text-gray-900"
+            >
+              {workspaceSwitch.label}
+            </Link>
+          )}
           {import.meta.env.DEV && <EliminarCambioCuentaPruebas />}
           <ProfileMenu />
         </div>
