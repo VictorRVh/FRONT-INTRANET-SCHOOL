@@ -49,6 +49,18 @@ export interface PeriodoMatricula {
   anio_lectivo: { id: number; nombre: string } | null
 }
 
+export interface MovimientoMatricula {
+  id: number
+  fecha_movimiento: string | null
+  motivo: string | null
+  documento_referencia: string | null
+  estado_anterior: string | null
+  estado_nuevo: string | null
+  tipo_movimiento?: { id?: number; nombre?: string } | null
+  aula_origen?: { id?: number; nombre?: string } | null
+  aula_destino?: { id?: number; nombre?: string } | null
+}
+
 export interface MatriculaResumen {
   id: number
   codigo_matricula: string | null
@@ -70,6 +82,7 @@ export interface MatriculaResumen {
   } | null
   grado: GradoMatricula | null
   seccion: { id: number; nombre: string } | null
+  historial_movimientos?: MovimientoMatricula[]
 }
 
 export interface PostulacionMatricula {
@@ -97,6 +110,11 @@ export interface PreinscripcionMatricula {
   grado: string | null
   anio_lectivo: string | null
   turno_solicitado: string | null
+  dni?: string | null
+  nombres?: string | null
+  apellidos?: string | null
+  sexo?: string | null
+  fecha_nacimiento?: string | null
 }
 
 export interface SeccionDisponibleMatricula {
@@ -137,6 +155,67 @@ export interface TesoreriaMatricula {
   pension_mensual: TesoreriaPensionMensual | null
 }
 
+export interface PeriodoHistorialAcademico {
+  periodo_id: number
+  nombre: string
+  numero: number
+  promedio: number | null
+  cursos_evaluados: number
+  cursos_con_promedio: number
+}
+
+export interface CompetenciaTransversalHistorial {
+  competencia_id: number
+  nombre: string | null
+  nivel_logro: string | null
+  conclusion_descriptiva: string | null
+}
+
+export interface PeriodoCompetenciasTransversalesHistorial {
+  periodo_id: number
+  nombre: string
+  numero: number
+  competencias: CompetenciaTransversalHistorial[]
+}
+
+export interface ResultadoAnualHistorial {
+  estado: string
+  promedio_general: number | null
+  cursos_totales: number
+  cursos_aprobados: number
+  cursos_desaprobados: number
+  cursos_pendientes: number
+  cursos_sin_datos: number
+  completo: boolean
+  mensaje: string
+}
+
+export interface PromocionHistorial {
+  estado: string
+  promueve: boolean
+  grado_actual: GradoMatricula | null
+  grado_sugerido: GradoMatricula | null
+  mensaje: string
+}
+
+export interface HistorialAcademico {
+  anio_lectivo: { id: number; nombre: string } | null
+  es_anio_anterior: boolean
+  matricula: MatriculaResumen | null
+  grado: GradoMatricula | null
+  seccion: { id: number; nombre: string } | null
+  periodos: PeriodoHistorialAcademico[]
+  competencias_transversales: PeriodoCompetenciasTransversalesHistorial[]
+  resultado_anual: ResultadoAnualHistorial
+  situacion_academica: string
+  promocion: PromocionHistorial
+  reglas: {
+    nota_minima_aprobatoria: number
+    max_cursos_recuperacion: number
+  }
+  tiene_datos: boolean
+}
+
 export interface ConsultaMatricula {
   encontrado: boolean
   tipo_proceso: TipoProcesoMatricula
@@ -166,7 +245,22 @@ export interface ConsultaMatricula {
   secciones: SeccionDisponibleMatricula[]
   requiere_notas_previas: boolean
   ya_matriculado_periodo: boolean
+  matricula_existente: MatriculaResumen | null
+  es_reingreso: boolean
+  historial_academico: HistorialAcademico | null
   tesoreria: TesoreriaMatricula
+}
+
+export interface RegistrarEstudianteMatriculaPayload {
+  dni: string
+  codigo_estudiante?: string
+  nombres: string
+  apellidos: string
+  fecha_nacimiento?: string
+  sexo?: string
+  direccion?: string
+  telefono?: string
+  email?: string
 }
 
 export interface RegistrarMatriculaPayload {
@@ -174,10 +268,27 @@ export interface RegistrarMatriculaPayload {
   periodo_id: number
   grado_id: number
   seccion_id: number
+  fecha_matricula?: string
+  fecha_inicio?: string
   observacion?: string
   numero_voucher: string
   fecha_pago: string
   notas_previas?: NotaPreviaMatricula[]
+}
+
+export interface TrasladarMatriculaPayload {
+  id: number
+  tipo: 'interno' | 'externo'
+  aula_destino_id?: number
+  motivo?: string
+  fecha?: string
+}
+
+export interface RetirarMatriculaPayload {
+  id: number
+  motivo: string
+  documento_referencia: string
+  fecha?: string
 }
 
 export interface PagoMatriculaRegistrada {
@@ -237,6 +348,36 @@ export async function registrarMatricula(
 ): Promise<MatriculaRegistrada> {
   const { data } = await http.post<Envelope<MatriculaRegistrada>>(
     '/academico/matricula/registrar',
+    payload,
+  )
+  return data.data
+}
+
+export async function trasladarMatricula(
+  payload: TrasladarMatriculaPayload,
+): Promise<MatriculaResumen> {
+  const { data } = await http.post<Envelope<MatriculaResumen>>(
+    '/academico/matricula/trasladar',
+    payload,
+  )
+  return data.data
+}
+
+export async function retirarMatricula(
+  payload: RetirarMatriculaPayload,
+): Promise<MatriculaResumen> {
+  const { data } = await http.post<Envelope<MatriculaResumen>>(
+    '/academico/matricula/retirar',
+    payload,
+  )
+  return data.data
+}
+
+export async function registrarEstudianteMatricula(
+  payload: RegistrarEstudianteMatriculaPayload,
+): Promise<EstudianteMatricula> {
+  const { data } = await http.post<Envelope<EstudianteMatricula>>(
+    '/academico/matricula/registrar-estudiante',
     payload,
   )
   return data.data

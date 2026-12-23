@@ -72,7 +72,6 @@ export function GruposPage() {
           siguiente.delete('docenteTab')
           siguiente.delete('modo')
           siguiente.delete('asistenciaTab')
-          siguiente.delete('evaluacionTab')
           setParams(siguiente)
         }}
       />
@@ -156,7 +155,6 @@ export function GruposPage() {
                           siguiente.set('grupo', String(estado.grupoId))
                           siguiente.delete('modo')
                           siguiente.delete('asistenciaTab')
-                          siguiente.delete('evaluacionTab')
                           if (tab === 'asistencia' && estado.horarioDetalleId) {
                             siguiente.set('detalle', String(estado.horarioDetalleId))
                           } else {

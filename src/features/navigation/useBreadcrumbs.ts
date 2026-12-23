@@ -54,17 +54,11 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
         resumen: 'Resumen del mes',
         avisos: 'Avisos a Dirección',
       }
-      const etiquetaNotas: Record<string, string> = {
-        registro: 'Notas internas',
-        niveles: 'Notas por competencia',
-        informe: 'Informe del periodo',
-      }
       if (tab === 'asistencia') {
         items.push({ label: 'Asistencia' })
         items.push({ label: etiquetaAsistencia[params.get('asistenciaTab') ?? 'lista'] ?? 'Tomar lista' })
       } else if (tab === 'notas') {
         items.push({ label: 'Notas' })
-        items.push({ label: etiquetaNotas[params.get('evaluacionTab') ?? 'registro'] ?? 'Notas internas' })
       } else if (tab === 'resumen') {
         items.push({ label: 'Resumen' })
       } else if (tab === 'tutoria') {
@@ -87,11 +81,6 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
           lista: 'Tomar lista',
           resumen: 'Resumen del mes',
           avisos: 'Avisos a Dirección',
-        },
-        '/docente/evaluacion': {
-          registro: 'Notas internas',
-          niveles: 'Notas por competencia',
-          informe: 'Informe del periodo',
         },
       }
       const pestañaActiva = params.get('docenteTab')
@@ -163,6 +152,44 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
       { label: 'Inicio', to: '/' },
       { label: 'Años Lectivos', to: '/anio-lectivo' },
       { label: 'Horario' },
+    ]
+  }
+
+  if (pathname === '/trayectoria-academica') {
+    const items: BreadcrumbItem[] = [{ label: 'Inicio', to: '/' }]
+    const matriculaMenu = findMenuByRuta(menus, '/matricula')
+
+    if (matriculaMenu) {
+      const cadena: Menu[] = []
+      const visitados = new Set<number>()
+      let nodo: Menu | undefined = matriculaMenu
+
+      while (nodo && !visitados.has(nodo.id)) {
+        visitados.add(nodo.id)
+        cadena.unshift(nodo)
+        const padreId: number | null = nodo.menu_padre_id
+        nodo = padreId ? menus.find((menu) => menu.id === padreId) : undefined
+      }
+
+      cadena.forEach((menu, index) => {
+        items.push({
+          label: menu.nombre,
+          to: index === cadena.length - 1 ? '/matricula' : menu.ruta ?? undefined,
+        })
+      })
+    } else {
+      items.push({ label: 'Matrículas', to: '/matricula' })
+    }
+
+    const trayectoriaMenu = findMenuByRuta(menus, '/trayectoria-academica')
+    items.push({ label: trayectoriaMenu?.nombre ?? 'Trayectoria Académica' })
+    return items
+  }
+
+  if (pathname === '/matricula' && !findMenuByRuta(menus, '/matricula')) {
+    return [
+      { label: 'Inicio', to: '/' },
+      { label: 'Matrículas' },
     ]
   }
 

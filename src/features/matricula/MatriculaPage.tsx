@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowsLeftRight, Clock, MagnifyingGlass } from '@phosphor-icons/react'
+import { ArrowsLeftRight, Clock, MagnifyingGlass, Path } from '@phosphor-icons/react'
+import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { ActionButton } from '@/components/ui/ActionButton'
@@ -18,6 +19,7 @@ type Modal =
 
 export function MatriculaPage() {
   const permisos = useMenuPermissions('/matricula')
+  const navigate = useNavigate()
   const ver = permisos?.ver ?? false
   const [dni, setDni] = useState('')
   const [buscaError, setBuscaError] = useState('')
@@ -27,11 +29,13 @@ export function MatriculaPage() {
   function consultar() {
     const valor = dni.trim()
     if (!valor) {
-      setBuscaError('Ingresa el DNI del estudiante.')
+      setBuscaError('Ingresa el DNI o código del estudiante.')
       return
     }
-    if (!/^\d{6,12}$/.test(valor)) {
-      setBuscaError('El DNI debe contener entre 6 y 12 dígitos.')
+    const esDni = /^\d{6,12}$/.test(valor)
+    const esCodigo = /^[A-Za-z0-9][A-Za-z0-9-]{3,29}$/.test(valor)
+    if (!esDni && !esCodigo) {
+      setBuscaError('Ingresa un DNI de 6 a 12 dígitos o un código de estudiante válido.')
       return
     }
     setBuscaError('')
@@ -46,26 +50,32 @@ export function MatriculaPage() {
         config={matriculaConfig}
         headerExtra={
           <>
-            <div className="w-44">
+            <div className="w-56">
               <Input
-                label="DNI del estudiante"
+                label="DNI o código del estudiante"
                 labelHidden
                 value={dni}
                 onChange={(event) => {
-                  setDni(event.target.value.replace(/\D/g, '').slice(0, 12))
+                  setDni(event.target.value.replace(/[^A-Za-z0-9-]/g, '').slice(0, 30))
                   setBuscaError('')
                 }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') consultar()
                 }}
-                placeholder="DNI del estudiante"
-                inputMode="numeric"
-                maxLength={12}
+                placeholder="DNI o código del estudiante"
+                maxLength={30}
               />
             </div>
             <Button variant="secondary" onClick={consultar}>
               <MagnifyingGlass size={16} weight="bold" />
-              Consultar y matricular
+              Consultar estudiante
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => navigate('/trayectoria-academica')}
+            >
+              <Path size={16} weight="bold" />
+              Trayectoria académica
             </Button>
             {buscaError && (
               <span className="max-w-56 truncate text-xs text-gray-700" title={buscaError}>
@@ -90,6 +100,24 @@ export function MatriculaPage() {
             >
               <Clock size={16} />
             </ActionButton>
+            <ActionButton
+              label="Trayectoria"
+              onClick={() => {
+                const estudiante = fila.estudiante as { dni?: string | null } | undefined
+                const dniFila = estudiante?.dni?.trim()
+                if (dniFila) {
+                  navigate(
+                    `/trayectoria-academica?identificador=${encodeURIComponent(dniFila)}`,
+                  )
+                } else {
+                  navigate(
+                    `/trayectoria-academica?estudiante_id=${String(fila.estudiante_id ?? '')}`,
+                  )
+                }
+              }}
+            >
+              <Path size={16} />
+            </ActionButton>
           </>
         )}
       />
@@ -99,6 +127,7 @@ export function MatriculaPage() {
           key={consultaDni}
           dni={consultaDni}
           puedeCrear={permisos?.crear ?? false}
+          puedeEditar={permisos?.editar ?? false}
           onClose={() => setConsultaDni(null)}
         />
       )}

@@ -7,11 +7,21 @@ import { Select } from '@/components/ui/Select'
 import type { SelectOption } from '@/components/ui/Select'
 import { FormError } from '@/features/shared/FormError'
 import { fetchAll } from '@/features/shared/api'
-import { http } from '@/lib/http'
+import { trasladarMatricula } from './api'
 
 interface TrasladoModalProps {
   matricula: Record<string, unknown>
   onClose: () => void
+}
+
+interface AulaDestinoTraslado {
+  id: number
+  nombre: string
+  grado_id?: number | null
+  seccion_id?: number | null
+  anio_lectivo_id?: number | null
+  activo?: boolean
+  grado?: { id?: number; nombre?: string } | null
 }
 
 function hoy(): string {
@@ -22,6 +32,18 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
   const queryClient = useQueryClient()
   const matriculaId = Number(matricula.id)
   const aulaActualId = Number(matricula.aula_id)
+  const aulaActual = matricula.aula as
+    | {
+        grado_id?: number | null
+        anio_lectivo_id?: number | null
+        grado?: { id?: number; nombre?: string } | null
+      }
+    | undefined
+  const periodo = matricula.periodo as { anio_lectivo_id?: number | null } | undefined
+  const gradoActualId =
+    Number(aulaActual?.grado_id ?? aulaActual?.grado?.id ?? matricula.grado_id ?? 0) || null
+  const anioLectivoId =
+    Number(aulaActual?.anio_lectivo_id ?? periodo?.anio_lectivo_id ?? 0) || null
 
   const [tipo, setTipo] = useState<'interno' | 'externo'>('interno')
   const [aulaDestino, setAulaDestino] = useState('')
@@ -29,16 +51,39 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
   const [fecha, setFecha] = useState(hoy())
   const [localError, setLocalError] = useState('')
 
+  const filtrosAula: Array<{ field: string; value: string | number | boolean }> = []
+  if (gradoActualId !== null) {
+    filtrosAula.push({ field: 'grado_id', value: gradoActualId })
+  }
+  if (anioLectivoId !== null) {
+    filtrosAula.push({ field: 'anio_lectivo_id', value: anioLectivoId })
+  }
+
   const aulasQuery = useQuery({
-    queryKey: ['aula', 'traslado'],
+    queryKey: ['aula', 'traslado', gradoActualId ?? 'all', anioLectivoId ?? 'all'],
     queryFn: () =>
-      fetchAll<{ id: number; nombre: string; grado?: { nombre?: string } }>('aula', {
+      fetchAll<AulaDestinoTraslado>('aula', {
         sort: 'nombre',
+        fields: filtrosAula,
       }),
+    enabled: tipo === 'interno',
+    staleTime: 60_000,
   })
 
   const aulaOpciones: SelectOption[] = (aulasQuery.data?.data ?? [])
     .filter((aula) => aula.id !== aulaActualId)
+    .filter((aula) => aula.activo !== false)
+    .filter(
+      (aula) =>
+        gradoActualId === null ||
+        (aula.grado_id ?? aula.grado?.id ?? null) === gradoActualId,
+    )
+    .filter(
+      (aula) =>
+        anioLectivoId === null ||
+        aula.anio_lectivo_id == null ||
+        aula.anio_lectivo_id === anioLectivoId,
+    )
     .map((aula) => ({
       value: String(aula.id),
       label: aula.grado?.nombre ? `${aula.nombre} - ${aula.grado.nombre}` : aula.nombre,
@@ -46,20 +91,19 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const payload: Record<string, unknown> = {
+      const payload = {
         id: matriculaId,
         tipo,
         fecha,
+        ...(tipo === 'interno'
+          ? {
+              aula_destino_id: Number(aulaDestino),
+              ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
+            }
+          : { motivo: motivo.trim() }),
       }
 
-      if (tipo === 'interno') {
-        payload.aula_destino_id = Number(aulaDestino)
-        if (motivo.trim()) payload.motivo = motivo.trim()
-      } else {
-        payload.motivo = motivo.trim()
-      }
-
-      await http.post('/academico/matricula/trasladar', payload)
+      await trasladarMatricula(payload)
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['matricula'] })
@@ -120,14 +164,30 @@ export function TrasladoModal({ matricula, onClose }: TrasladoModalProps) {
         />
 
         {tipo === 'interno' && (
-          <Select
-            label="Aula de destino"
-            options={[{ value: '', label: 'Selecciona.' }, ...aulaOpciones]}
-            value={aulaDestino}
-            disabled={aulasQuery.isLoading}
-            onChange={(event) => setAulaDestino(event.target.value)}
-            required
-          />
+          <>
+            <Select
+              label="Aula de destino"
+              options={[
+                {
+                  value: '',
+                  label: aulasQuery.isLoading
+                    ? 'Cargando aulas...'
+                    : aulaOpciones.length > 0
+                      ? 'Selecciona.'
+                      : 'Sin aulas disponibles en su grado',
+                },
+                ...aulaOpciones,
+              ]}
+              value={aulaDestino}
+              disabled={aulasQuery.isLoading || aulaOpciones.length === 0}
+              onChange={(event) => setAulaDestino(event.target.value)}
+              required
+            />
+            <p className="text-xs text-gray-600">
+              Solo se muestran las aulas del mismo grado
+              {aulaActual?.grado?.nombre ? ` (${aulaActual.grado.nombre})` : ''}.
+            </p>
+          </>
         )}
 
         <Input

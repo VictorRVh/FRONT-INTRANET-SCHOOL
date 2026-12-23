@@ -926,19 +926,7 @@ export interface SesionClaseInput {
   estado?: string | null
 }
 
-// ── Evaluación · cadena evaluativa ──
-
-export interface CriterioEvaluacion {
-  criterio_evaluacion_id: number
-  nombre: string
-  descripcion?: string | null
-  capacidad_id: number | null
-}
-
-export interface CriteriosCompetencia {
-  competencia: { competencia_id: number; nombre: string }
-  criterios: CriterioEvaluacion[]
-}
+// ── Evaluación · estructura y calificaciones ──
 
 export interface ValoracionEvidencia {
   estudiante_id: number
@@ -949,25 +937,36 @@ export interface ValoracionEvidencia {
 
 export interface EvidenciaEvaluacion {
   elemento_evaluacion_id: number
-  nombre: string
-  evidencia: string | null
-  tipo_evaluacion: string | null
-  fecha: string | null
-  estado: string | null
-  criterio_evaluacion_id: number | null
-  criterio: string | null
-  capacidad_id: number | null
-  capacidad: string | null
-  competencia_id: number | null
+  nombre: string | null
   valoraciones: ValoracionEvidencia[]
 }
 
-export interface CompetenciaCriterios {
+export interface AjusteInstrumentoEvaluacion {
+  instrumento_id: number
+  nombre: string
+}
+
+export interface AjusteDesempenoEvaluacion {
+  desempeno_id: number
+  nombre: string
+  instrumentos: AjusteInstrumentoEvaluacion[]
+}
+
+export interface AjusteCapacidadEvaluacion {
+  capacidad_id: number
+  nombre: string
+  desempenos: AjusteDesempenoEvaluacion[]
+}
+
+export interface AjusteProgramacionCompetencia {
+  programacion_competencia_id: number
   competencia_id: number
   nombre: string
-  es_transversal: boolean
-  programada: boolean
-  criterios: CriterioEvaluacion[]
+  capacidades: AjusteCapacidadEvaluacion[]
+}
+
+export interface EvaluacionAjustes {
+  programaciones: AjusteProgramacionCompetencia[]
 }
 
 export interface RegistroEvaluacion {
@@ -975,75 +974,7 @@ export interface RegistroEvaluacion {
   periodo_id: number
   periodo: string
   estudiantes: EstudianteRoster[]
-  competencias: CompetenciaCriterios[]
   evidencias: EvidenciaEvaluacion[]
-}
-
-export interface CeldaNotaCompetencia {
-  competencia_id: number
-  nombre: string
-  es_transversal: boolean
-  nivel_logro: string | null
-  conclusion_descriptiva: string | null
-  observaciones_generales: string | null
-  registrado: boolean
-}
-
-export interface FilaNotaCompetencia {
-  estudiante_id: number
-  codigo: string
-  nombre_completo: string
-  competencias: CeldaNotaCompetencia[]
-}
-
-export interface NotasCompetencia {
-  grupo_id: number
-  periodo_id: number
-  periodo: string
-  competencias: Array<{ competencia_id: number; nombre: string; es_transversal: boolean }>
-  estudiantes: FilaNotaCompetencia[]
-  pendientes: number
-}
-
-export interface ItemNivelGuardar {
-  estudiante_id: number
-  competencia_id: number
-  nivel_logro: string
-  conclusion_descriptiva?: string | null
-  observaciones_generales?: string | null
-}
-
-export interface ResultadoNivel {
-  registrados: number
-  pendientes: number
-}
-
-// ── Evaluación · Informe del periodo ──
-
-export interface CeldaInforme {
-  competencia_id: number
-  nombre: string
-  es_transversal: boolean
-  nivel_logro: string | null
-  conclusion_descriptiva: string | null
-}
-
-export interface FilaInforme {
-  estudiante_id: number
-  nombre_completo: string
-  pendiente: boolean
-  competencias: CeldaInforme[]
-}
-
-export interface InformePeriodo {
-  grupo_id: number
-  periodo_id: number
-  periodo: string
-  competencias: Array<{ competencia_id: number; nombre: string; es_transversal: boolean }>
-  estudiantes: FilaInforme[]
-  situaciones: Array<{ estudiante_id: number; situacion: string | null; observacion: string | null }>
-  pendientes: number
-  listo_para_cerrar: boolean
 }
 
 // ── Convivencia ──
@@ -1181,38 +1112,10 @@ export const docenteApi = {
     ),
 
   // ── Evaluación ──
-  criterios: (competenciaId: number) =>
-    postDocente<CriteriosCompetencia>('/docente/criterios', { competencia_id: competenciaId }),
-  criterioGuardar: (input: {
-    id?: number
-    competencia_id: number
-    capacidad_id?: number | null
-    nombre: string
-    descripcion?: string | null
-    activo?: boolean
-  }) =>
-    postDocente<{ criterio_evaluacion_id: number }>('/docente/criterio-guardar', { ...input }),
   evaluacionRegistro: (grupoId: number, periodoId: number) =>
     postDocente<RegistroEvaluacion>('/docente/evaluacion-registro', {
       grupo_id: grupoId,
       periodo_id: periodoId,
-    }),
-  evaluacionEvidenciaGuardar: (input: {
-    id?: number
-    grupo_id: number
-    periodo_id: number
-    competencia_id: number
-    criterio_evaluacion_id?: number | null
-    capacidad_id?: number | null
-    unidad_didactica_id?: number | null
-    nombre: string
-    evidencia?: string | null
-    tipo_evaluacion?: string | null
-    fecha?: string | null
-    estado?: string | null
-  }) =>
-    postDocente<{ elemento_evaluacion_id: number }>('/docente/evaluacion-evidencia-guardar', {
-      ...input,
     }),
   evaluacionValoracionGuardar: (
     elementoEvalucionId: number,
@@ -1227,22 +1130,71 @@ export const docenteApi = {
       '/docente/evaluacion-valoracion-guardar',
       { elemento_evaluacion_id: elementoEvalucionId, items },
     ),
-  evaluacionNotas: (grupoId: number, periodoId: number) =>
-    postDocente<NotasCompetencia>('/docente/evaluacion-notas', {
+  evaluacionAjustes: (grupoId: number, periodoId: number) =>
+    postDocente<EvaluacionAjustes>('/docente/evaluacion-ajustes', {
       grupo_id: grupoId,
       periodo_id: periodoId,
     }),
-  evaluacionNivelGuardar: (grupoId: number, periodoId: number, items: ItemNivelGuardar[]) =>
-    postDocente<ResultadoNivel>('/docente/evaluacion-nivel-guardar', {
-      grupo_id: grupoId,
-      periodo_id: periodoId,
-      items,
-    }),
-  informePeriodo: (grupoId: number, periodoId: number) =>
-    postDocente<InformePeriodo>('/docente/informe-periodo', {
-      grupo_id: grupoId,
-      periodo_id: periodoId,
-    }),
+  programacionCompetenciasGuardar: (input: {
+    grupo_id: number
+    periodo_id: number
+    competencia_ids: number[]
+  }) =>
+    postDocente<{ grupo_id: number; periodo_id: number; programadas: number }>(
+      '/docente/programacion-competencias-guardar',
+      { ...input },
+    ),
+  evaluacionCapacidadGuardar: (input: {
+    id?: number
+    grupo_id: number
+    periodo_id: number
+    competencia_id: number
+    nombre: string
+  }) =>
+    postDocente<{ capacidad_id: number; nombre: string }>(
+      '/docente/evaluacion-capacidad-guardar',
+      { ...input },
+    ),
+  evaluacionCapacidadEliminar: (input: {
+    id: number
+    grupo_id: number
+    periodo_id: number
+  }) => postDocente<null>('/docente/evaluacion-capacidad-eliminar', { ...input }),
+  evaluacionDesempenoGuardar: (input: {
+    id?: number
+    grupo_id: number
+    periodo_id: number
+    capacidad_id: number
+    nombre: string
+    grado_id?: number | null
+    edad_desde?: number | null
+    edad_hasta?: number | null
+  }) =>
+    postDocente<{ desempeno_id: number; nombre: string }>(
+      '/docente/evaluacion-desempeno-guardar',
+      { ...input },
+    ),
+  evaluacionDesempenoEliminar: (input: {
+    id: number
+    grupo_id: number
+    periodo_id: number
+  }) => postDocente<null>('/docente/evaluacion-desempeno-eliminar', { ...input }),
+  evaluacionInstrumentoGuardar: (input: {
+    id?: number
+    grupo_id: number
+    periodo_id: number
+    desempeno_id: number
+    nombre: string
+  }) =>
+    postDocente<{ instrumento_id: number; nombre: string }>(
+      '/docente/evaluacion-instrumento-guardar',
+      { ...input },
+    ),
+  evaluacionInstrumentoEliminar: (input: {
+    id: number
+    grupo_id: number
+    periodo_id: number
+  }) => postDocente<null>('/docente/evaluacion-instrumento-eliminar', { ...input }),
 
   // ── Convivencia ──
   convivenciaListar: (filtro: { aula_id?: number; estado?: string; categoria?: string } = {}) =>

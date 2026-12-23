@@ -18,11 +18,6 @@ const SUBTABS_ASISTENCIA = [
   { id: 'resumen', label: 'Resumen del mes' },
   { id: 'avisos', label: 'Avisos a Dirección' },
 ]
-const SUBTABS_NOTAS = [
-  { id: 'registro', label: 'Notas internas' },
-  { id: 'niveles', label: 'Notas por competencia' },
-  { id: 'informe', label: 'Informe del periodo' },
-]
 
 export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -93,11 +88,7 @@ export function AppShell() {
             { id: 'clases', label: 'Clases' },
           ]
       : pathname === '/docente/evaluacion'
-        ? [
-            { id: 'registro', label: 'Notas internas' },
-            { id: 'niveles', label: 'Notas por competencia' },
-            { id: 'informe', label: 'Informe del periodo' },
-          ]
+        ? []
       : pathname === '/docente/convivencia'
         ? [
             { id: 'leves', label: 'Faltas leves' },
@@ -172,20 +163,6 @@ export function AppShell() {
             setParams((prev) => {
               const next = new URLSearchParams(prev)
               next.set('asistenciaTab', id)
-              return next
-            })
-          },
-        },
-        {
-          parentId: 'notas',
-          tabs: SUBTABS_NOTAS,
-          activeId: SUBTABS_NOTAS.some((tab) => tab.id === params.get('evaluacionTab'))
-            ? params.get('evaluacionTab')!
-            : 'registro',
-          onSelect: (id: string) => {
-            setParams((prev) => {
-              const next = new URLSearchParams(prev)
-              next.set('evaluacionTab', id)
               return next
             })
           },
