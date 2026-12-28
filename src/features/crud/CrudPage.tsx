@@ -83,7 +83,8 @@ export function CrudPage({
     },
   })
 
-  const rows = config.rowFilter ? list.rows.filter(config.rowFilter) : list.rows
+  const filteredRows = config.rowFilter ? list.rows.filter(config.rowFilter) : list.rows
+  const rows = config.transformRows ? config.transformRows(filteredRows) : filteredRows
 
   const columns: DataTableColumn<Record<string, unknown>>[] = config.columns.map((column) => ({
     key: column.key,
@@ -94,9 +95,21 @@ export function CrudPage({
   const firstColumn = config.columns[0]
   if (firstColumn) {
     const original = columns[0].render
-    columns[0].render = (row) => (
-      <span className="font-medium text-gray-900">{original?.(row)}</span>
+    columns[0].render = (row, index) => (
+      <span className="font-medium text-gray-900">{original?.(row, index)}</span>
     )
+  }
+
+  if (config.showRowNumber) {
+    const inicio = (list.query.page - 1) * list.query.perPage
+    columns.unshift({
+      key: '__row_number',
+      label: 'N.º',
+      numeric: true,
+      render: (_row, index) => (
+        <span className="tabular-nums text-gray-600">{inicio + index + 1}</span>
+      ),
+    })
   }
 
   function labelOf(row: Record<string, unknown>): string {

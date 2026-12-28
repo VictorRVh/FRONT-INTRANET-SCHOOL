@@ -1,13 +1,15 @@
-import { List } from '@phosphor-icons/react'
+import { ArrowLeft, List } from '@phosphor-icons/react'
 import { Link } from 'react-router-dom'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumbs'
+import type { PageBackValue } from '@/components/ui/PageBackContext'
 import { EliminarCambioCuentaPruebas } from './EliminarCambioCuentaPruebas'
 import { ProfileMenu } from './ProfileMenu'
 
 interface NavbarProps {
   onMenuClick: () => void
   breadcrumbs: BreadcrumbItem[]
+  back: PageBackValue | null
   sidebarCollapsed: boolean
   workspaceSwitch: { label: string; to: string } | null
 }
@@ -15,6 +17,7 @@ interface NavbarProps {
 export function Navbar({
   onMenuClick,
   breadcrumbs,
+  back,
   sidebarCollapsed,
   workspaceSwitch,
 }: NavbarProps) {
@@ -33,7 +36,18 @@ export function Navbar({
         >
           <List size={20} />
         </button>
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5">
+          {back && (
+            <button
+              type="button"
+              onClick={back.onClick}
+              title={back.label}
+              aria-label={back.label}
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900"
+            >
+              <ArrowLeft size={16} weight="bold" />
+            </button>
+          )}
           <Breadcrumbs items={breadcrumbs} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">

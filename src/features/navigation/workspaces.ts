@@ -5,16 +5,15 @@ export type WorkspaceId = 'intranet' | 'aula-virtual'
 
 export const DOCENTE_INTRANET_ROUTES = [
   '/docente/hoy',
-  '/docente/planificacion',
+  '/docente/grupos',
+  '/docente/evaluacion',
+  '/docente/asistencia',
+  '/docente/tutor/enfoques-transversales',
+  '/docente/informes',
+  '/docente/convivencia',
 ] as const
 
-export const DOCENTE_AULA_ROUTES = [
-  '/docente/grupos',
-  '/docente/asistencia',
-  '/docente/evaluacion',
-  '/docente/convivencia',
-  '/docente/aula-virtual',
-] as const
+export const DOCENTE_AULA_ROUTES = ['/docente/aula-virtual'] as const
 
 export const AULA_WORKSPACE_ROUTES = [
   ...DOCENTE_AULA_ROUTES,
@@ -22,13 +21,14 @@ export const AULA_WORKSPACE_ROUTES = [
 ] as const
 
 const DOCENTE_ROUTE_LABELS: Record<string, string> = {
-  '/docente/hoy': 'Hoy',
-  '/docente/grupos': 'Mis Secciones',
-  '/docente/planificacion': 'Planificación',
+  '/docente/hoy': 'Inicio',
+  '/docente/grupos': 'Mis asignaciones',
+  '/docente/evaluacion': 'Registro de notas',
   '/docente/asistencia': 'Asistencia',
-  '/docente/evaluacion': 'Evaluación',
-  '/docente/convivencia': 'Convivencia',
-  '/docente/aula-virtual': 'Aula virtual',
+  '/docente/convivencia': 'Convivencia escolar',
+  '/docente/informes': 'Informes académicos',
+  '/docente/tutor/enfoques-transversales': 'Evaluación de Enfoques Transversales',
+  '/docente/aula-virtual': 'Aula Virtual',
 }
 
 export function canonicalPath(pathname: string): string {

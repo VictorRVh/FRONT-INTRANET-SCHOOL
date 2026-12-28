@@ -2,7 +2,7 @@ import { http } from '@/lib/http'
 import type { Envelope } from '@/lib/types'
 
 export type RolAula = 'docente' | 'estudiante'
-export type TipoActividad = 'tarea' | 'material' | 'silabo' | 'reunion'
+export type TipoActividad = 'tarea' | 'material' | 'silabo' | 'reunion' | 'foro' | 'examen'
 
 export interface GrupoAula {
   id: number
@@ -25,6 +25,12 @@ export interface ActividadAula {
   fecha_entrega: string | null
   reunion_enlace: string | null
   reunion_inicio: string | null
+  examen_id?: number | null
+  examen_inicio?: string | null
+  examen_fin?: string | null
+  duracion_minutos?: number | null
+  numero_intentos?: number | null
+  estado_examen?: string | null
   entrega: {
     estado: string
     fecha: string | null
@@ -33,18 +39,6 @@ export interface ActividadAula {
     respuesta: string | null
     archivos: Array<{ id: number; nombre: string }>
   } | null
-}
-
-export interface UnidadAula {
-  id: number
-  numero: number
-  titulo: string
-  situacion_significativa: string | null
-  producto: string | null
-  materiales: string | null
-  fecha_inicio: string | null
-  fecha_fin: string | null
-  publicada: boolean
 }
 
 export interface EntregaAula {
@@ -68,16 +62,12 @@ export const aulaVirtualApi = {
   grupos: (rol: RolAula) => post<GrupoAula[]>(rol, 'grupos'),
   actividades: (rol: RolAula, grupoId: number) =>
     post<ActividadAula[]>(rol, 'actividades', { grupo_id: grupoId }),
-  unidades: (rol: RolAula, grupoId: number) =>
-    post<UnidadAula[]>(rol, 'unidades', { grupo_id: grupoId }),
   crear: (datos: FormData) => post<{ id: number }>('docente', 'crear', datos),
   actualizar: (datos: Record<string, string | number | null>) => post<null>('docente', 'actualizar', datos),
   visibilidad: (id: number, visible: boolean) => post<null>('docente', 'visibilidad', { id, visible }),
   entregas: (tareaId: number) => post<EntregaAula[]>('docente', 'entregas', { tarea_id: tareaId }),
   revisar: (entregaId: number, version: number, retroalimentacion: string) =>
     post<null>('docente', 'revisar', { entrega_id: entregaId, version, retroalimentacion }),
-  publicarUnidad: (unidadId: number, publicada: boolean) =>
-    post<null>('docente', 'unidad-publicar', { unidad_id: unidadId, publicada }),
   entregar: (datos: FormData) => post<{ estado: string }>('estudiante', 'entregar', datos),
   descargar: async (rol: RolAula, tipo: 'material' | 'entrega', id: number, nombre: string) => {
     const response = await http.post<Blob>(`/${rol}/aula-virtual/${tipo}-descargar`, { id }, { responseType: 'blob' })

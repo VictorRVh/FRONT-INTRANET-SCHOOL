@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/Button'
@@ -7,9 +8,29 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
+import {
+  claseColorNota,
+  NOTA_MAXIMA,
+  NOTA_MINIMA,
+  parseNota,
+  sanearEntradaNota,
+} from '@/lib/notas'
 import { docenteApi } from '@/features/shared/api'
-import type { EvidenciaEvaluacion, GrupoDocente } from '@/features/shared/api'
+import type { GrupoDocente } from '@/features/shared/api'
 import { ConfiguracionEvaluacionModal } from './ConfiguracionEvaluacionModal'
+import { SelectorCompetencias } from './SelectorCompetencias'
+import {
+  columnasNotas,
+  construirArbolNotas,
+  contarColumnas,
+  etiquetaNodo,
+  nodosSinElementoParaPreparar,
+  notaCalculadaNodo,
+  padresAfectados,
+  promedioFinalBimestre,
+  profundidadArbol,
+} from './notasJerarquia'
+import type { NodoNota } from './notasJerarquia'
 
 /** Notas: evaluar estudiantes y configurar la estructura de evaluación. */
 export function EvaluacionPage({
@@ -20,8 +41,18 @@ export function EvaluacionPage({
   const periodoId = Number(params.get('periodo')) || 0
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
+  const gruposTutor = useQuery({
+    queryKey: ['docente', 'grupos-tutor'],
+    queryFn: docenteApi.gruposTutor,
+  })
   const periodos = useQuery({ queryKey: ['docente', 'periodos'], queryFn: docenteApi.periodos })
-  const grupo = (grupos.data ?? []).find((item) => item.grupo_id === grupoId)
+  const gruposPropios = grupos.data ?? []
+  const idsPropios = new Set(gruposPropios.map((item) => item.grupo_id))
+  const gruposDisponibles = [
+    ...gruposPropios,
+    ...(gruposTutor.data ?? []).filter((item) => !idsPropios.has(item.grupo_id)),
+  ]
+  const grupo = gruposDisponibles.find((item) => item.grupo_id === grupoId)
 
   const periodoActivo =
     periodoId > 0 ? periodoId : (periodos.data?.find((item) => !item.vencido)?.periodo_id ?? 0)
@@ -47,9 +78,16 @@ export function EvaluacionPage({
       }}
       options={[
         { value: '', label: 'Elige curso y sección' },
-        ...(grupos.data ?? []).map((item) => ({
+        ...gruposDisponibles.map((item) => ({
           value: String(item.grupo_id),
-          label: [item.area_curricular, item.curso, item.aula].filter(Boolean).join(' · '),
+          label: [
+            item.es_tutor ? 'Tutoría' : null,
+            item.area_curricular,
+            item.curso,
+            item.aula,
+          ]
+            .filter(Boolean)
+            .join(' · '),
         })),
       ]}
     />
@@ -57,13 +95,13 @@ export function EvaluacionPage({
 
   const selectorPeriodo = (
     <Select
-      label="Periodo"
+      label="Bimestre"
       labelHidden
       containerClassName="w-56"
       value={periodoActivo || ''}
       onChange={(evento) => cambiarPeriodo(evento.target.value)}
       options={[
-        { value: '', label: 'Seleccione periodo' },
+        { value: '', label: 'Seleccione bimestre' },
         ...(periodos.data ?? []).map((periodo) => ({
           value: String(periodo.periodo_id),
           label: periodo.vencido ? `${periodo.nombre} · cerrado` : periodo.nombre,
@@ -74,9 +112,7 @@ export function EvaluacionPage({
 
   return (
     <div>
-      {embedded ? (
-        <div className="mb-4 flex flex-wrap items-end gap-2">{selectorPeriodo}</div>
-      ) : (
+      {!embedded && (
         <PageHeader
           title="Notas"
           description={
@@ -96,7 +132,7 @@ export function EvaluacionPage({
       <QueryState queries={[grupos, periodos]}>
         {!grupo ? (
           <EmptyState
-            title={(grupos.data ?? []).length === 0 ? 'Sin cursos asignados' : 'Elige curso y sección'}
+            title={gruposDisponibles.length === 0 ? 'Sin cursos asignados' : 'Elige curso y sección'}
           />
         ) : periodoActivo === 0 ? (
           <EmptyState title="Sin periodo activo" />
@@ -105,6 +141,8 @@ export function EvaluacionPage({
             key={`${grupo.grupo_id}-${periodoActivo}`}
             grupo={grupo}
             periodoId={periodoActivo}
+            embedded={embedded}
+            selectorPeriodo={selectorPeriodo}
           />
         )}
       </QueryState>
@@ -119,9 +157,13 @@ function claveCelda(elementoId: number, estudianteId: number): string {
 function EvaluarEstudiantes({
   grupo,
   periodoId,
+  embedded,
+  selectorPeriodo,
 }: {
   grupo: GrupoDocente
   periodoId: number
+  embedded: boolean
+  selectorPeriodo: ReactNode
 }) {
   const queryClient = useQueryClient()
   const [borrador, setBorrador] = useState<Record<string, string>>({})
@@ -133,14 +175,123 @@ function EvaluarEstudiantes({
     queryFn: () => docenteApi.evaluacionRegistro(grupo.grupo_id, periodoId),
   })
 
-  const evaluaciones = registro.data?.evidencias ?? []
+  const ajustes = useQuery({
+    queryKey: ['docente', 'evaluacion-ajustes', grupo.grupo_id, periodoId],
+    queryFn: () => docenteApi.evaluacionAjustes(grupo.grupo_id, periodoId),
+  })
+
+  const evidencias = registro.data?.evidencias ?? []
   const estudiantes = registro.data?.estudiantes ?? []
+  const programaciones = ajustes.data?.programaciones ?? []
+  const competenciasSeleccionadas = programaciones.filter(
+    (programacion) => programacion.seleccionada,
+  )
+  const esTransversalCompetencia = new Map(
+    programaciones.map((programacion) => [
+      programacion.competencia_id,
+      Boolean(programacion.es_transversal),
+    ]),
+  )
+  const arbol = [...construirArbolNotas(evidencias, programaciones)].sort(
+    (a, b) =>
+      Number(esTransversalCompetencia.get(a.competenciaId ?? -1) ?? false) -
+      Number(esTransversalCompetencia.get(b.competenciaId ?? -1) ?? false),
+  )
+  const columnas = columnasNotas(arbol)
+  const profundidad = profundidadArbol(arbol)
+  const evidenciasPorElemento = new Map(
+    evidencias.map((evidencia) => [evidencia.elemento_evaluacion_id, evidencia]),
+  )
+
+  const pendientesPreparar = nodosSinElementoParaPreparar(arbol)
+  const clavePendientesPreparar = pendientesPreparar
+    .map((nodo) => nodo.clave)
+    .join('|')
+  const intentosPreparar = useRef(new Set<string>())
+
+  useEffect(() => {
+    if (!clavePendientesPreparar) return
+    const pendientes = pendientesPreparar.filter(
+      (nodo) => !intentosPreparar.current.has(nodo.clave),
+    )
+    if (pendientes.length === 0) return
+
+    for (const nodo of pendientes) intentosPreparar.current.add(nodo.clave)
+    let activo = true
+
+    async function prepararElementos() {
+      try {
+        for (const nodo of pendientes) {
+          if (!activo) return
+          if (
+            nodo.tipo === 'capacidad' &&
+            nodo.capacidadId !== null &&
+            nodo.competenciaId !== null
+          ) {
+            await docenteApi.evaluacionCapacidadGuardar({
+              id: nodo.capacidadId,
+              grupo_id: grupo.grupo_id,
+              periodo_id: periodoId,
+              competencia_id: nodo.competenciaId,
+              nombre: nodo.nombre,
+              abreviatura: nodo.abreviatura,
+              peso: nodo.peso,
+            })
+          } else if (
+            nodo.tipo === 'desempeno' &&
+            nodo.desempenoId !== null &&
+            nodo.capacidadId !== null
+          ) {
+            await docenteApi.evaluacionDesempenoGuardar({
+              id: nodo.desempenoId,
+              grupo_id: grupo.grupo_id,
+              periodo_id: periodoId,
+              capacidad_id: nodo.capacidadId,
+              nombre: nodo.nombre,
+              abreviatura: nodo.abreviatura,
+              peso: nodo.peso,
+            })
+          } else if (
+            nodo.tipo === 'instrumento' &&
+            nodo.instrumentoId !== null &&
+            nodo.desempenoId !== null
+          ) {
+            await docenteApi.evaluacionInstrumentoGuardar({
+              id: nodo.instrumentoId,
+              grupo_id: grupo.grupo_id,
+              periodo_id: periodoId,
+              desempeno_id: nodo.desempenoId,
+              nombre: nodo.nombre,
+              abreviatura: nodo.abreviatura,
+              peso: nodo.peso,
+            })
+          }
+        }
+        if (activo) {
+          await queryClient.invalidateQueries({ queryKey: ['docente', 'evaluacion-registro'] })
+        }
+      } catch (error) {
+        if (activo) {
+          setMensaje(
+            apiErrorMessage(error, 'No se pudo preparar la estructura de evaluación.'),
+          )
+        }
+      }
+    }
+
+    void prepararElementos()
+    return () => {
+      activo = false
+    }
+    // Solo debe ejecutarse cuando cambia la lista de nodos pendientes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clavePendientesPreparar])
 
   const guardadas = new Map<string, number | null>()
-  for (const evaluacion of registro.data?.evidencias ?? []) {
-    for (const valoracion of evaluacion.valoraciones) {
+  for (const evidencia of evidencias) {
+    for (const valoracion of evidencia.valoraciones) {
       guardadas.set(
-        claveCelda(evaluacion.elemento_evaluacion_id, valoracion.estudiante_id),
+        claveCelda(evidencia.elemento_evaluacion_id, valoracion.estudiante_id),
         valoracion.nota,
       )
     }
@@ -157,10 +308,7 @@ function EvaluarEstudiantes({
   }
 
   function notaCelda(elementoId: number, estudianteId: number): number | null {
-    const texto = textoCelda(elementoId, estudianteId).trim()
-    if (texto === '') return null
-    const valor = Number(texto)
-    return Number.isFinite(valor) ? valor : null
+    return parseNota(textoCelda(elementoId, estudianteId))
   }
 
   function esSucia(elementoId: number, estudianteId: number): boolean {
@@ -182,21 +330,50 @@ function EvaluarEstudiantes({
       const elementoIds = [
         ...new Set(clavesSucias.map((clave) => Number(clave.split('-')[0]))),
       ]
-      for (const elementoId of elementoIds) {
-        const evaluacion = evaluaciones.find(
-          (item) => item.elemento_evaluacion_id === elementoId,
-        )
-        const items = estudiantes.map((estudiante) => ({
+      const padres = padresAfectados(arbol, new Set(elementoIds))
+      let guardados = 0
+
+      function itemsParaElemento(
+        elementoId: number,
+        notaDeEstudiante: (estudianteId: number) => number | null,
+      ) {
+        const evaluacion = evidenciasPorElemento.get(elementoId)
+        return estudiantes.map((estudiante) => ({
           estudiante_id: estudiante.estudiante_id,
-          nota: notaCelda(elementoId, estudiante.estudiante_id),
+          nota: notaDeEstudiante(estudiante.estudiante_id),
           valoracion:
             evaluacion?.valoraciones.find(
               (valoracion) => valoracion.estudiante_id === estudiante.estudiante_id,
             )?.valoracion ?? null,
         }))
-        await docenteApi.evaluacionValoracionGuardar(elementoId, items)
       }
-      return elementoIds.length
+
+      for (const elementoId of elementoIds) {
+        const items = itemsParaElemento(elementoId, (estudianteId) =>
+          notaCelda(elementoId, estudianteId),
+        )
+        await docenteApi.evaluacionValoracionGuardar(elementoId, items)
+        guardados += 1
+      }
+
+      for (const padre of padres) {
+        const elementoId = padre.elementoId
+        if (elementoId === null) continue
+        const items = itemsParaElemento(elementoId, (estudianteId) =>
+          notaCalculadaNodo(padre, (hijoId) => notaCelda(hijoId, estudianteId)),
+        )
+        const cambio = estudiantes.some((estudiante) => {
+          const guardada = guardadas.get(claveCelda(elementoId, estudiante.estudiante_id))
+          const calculada =
+            items.find((item) => item.estudiante_id === estudiante.estudiante_id)?.nota ?? null
+          return calculada !== (guardada ?? null)
+        })
+        if (!cambio) continue
+        await docenteApi.evaluacionValoracionGuardar(elementoId, items)
+        guardados += 1
+      }
+
+      return guardados
     },
     onSuccess: (cantidad) => {
       setBorrador({})
@@ -215,8 +392,8 @@ function EvaluarEstudiantes({
       const texto = borrador[clave].trim()
       if (texto === '') continue
       const valor = Number(texto)
-      if (!Number.isFinite(valor) || valor < 0 || valor > 20) {
-        setMensaje('Las notas deben estar entre 0 y 20.')
+      if (!Number.isFinite(valor) || valor < NOTA_MINIMA || valor > NOTA_MAXIMA) {
+        setMensaje(`Las notas deben estar entre ${NOTA_MINIMA} y ${NOTA_MAXIMA}.`)
         return
       }
     }
@@ -231,63 +408,114 @@ function EvaluarEstudiantes({
         </p>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={() => setConfigAbierta(true)}>
-          Configuración de evaluación
-        </Button>
-        <Button
-          size="sm"
-          loading={guardar.isPending}
-          disabled={clavesSucias.length === 0}
-          onClick={guardarCambios}
-        >
-          Guardar cambios
-        </Button>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {embedded ? <div className="shrink-0">{selectorPeriodo}</div> : null}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setConfigAbierta(true)}>
+            Configuración de evaluación
+          </Button>
+          <Button
+            size="sm"
+            loading={guardar.isPending}
+            disabled={clavesSucias.length === 0}
+            onClick={guardarCambios}
+          >
+            Guardar cambios
+          </Button>
+        </div>
       </div>
 
-      <QueryState queries={[registro]}>
-        {evaluaciones.length === 0 ? (
-          <EmptyState title="Sin evaluaciones configuradas" />
+      <QueryState queries={[registro, ajustes]}>
+        {ajustes.data && competenciasSeleccionadas.length === 0 ? (
+          <div className="grid gap-3">
+            <div className="grid gap-1">
+              <h2 className="text-sm font-semibold text-gray-900">
+                Elige las competencias de este bimestre
+              </h2>
+              <p className="max-w-prose text-xs text-gray-700">
+                Aún no has configurado las competencias de este bimestre. Selecciona las que
+                evaluarás; podrás agregarlas o quitarlas después sin perder las calificaciones
+                registradas.
+              </p>
+            </div>
+            <SelectorCompetencias
+              grupoId={grupo.grupo_id}
+              periodoId={periodoId}
+              programaciones={programaciones}
+            />
+          </div>
+        ) : arbol.length === 0 ? (
+          <EmptyState
+            title="Sin criterios configurados"
+            description="Agrega capacidades, desempeños o instrumentos en Configuración de evaluación para este bimestre."
+          />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-gray-100 bg-white">
-            <table className="w-full min-w-[560px] text-left text-[12px] leading-4">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th scope="col" className="px-4 py-2 font-semibold text-gray-600">
-                    Estudiante
-                  </th>
-                  {evaluaciones.map((evaluacion) => (
-                    <th
-                      key={evaluacion.elemento_evaluacion_id}
-                      scope="col"
-                      className="px-3 py-2 font-semibold text-gray-600"
-                    >
-                      {evaluacion.nombre ?? '-'}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {estudiantes.map((estudiante) => (
-                  <tr key={estudiante.estudiante_id}>
-                    <td className="px-4 py-2 font-medium text-gray-900">
-                      {estudiante.nombre_completo}
-                    </td>
-                    {evaluaciones.map((evaluacion) => (
-                      <td key={evaluacion.elemento_evaluacion_id} className="px-3 py-1">
-                        <CeldaNota
-                          elementoId={evaluacion.elemento_evaluacion_id}
-                          estudianteId={estudiante.estudiante_id}
-                          estudiante={estudiante.nombre_completo}
-                          evaluacion={evaluacion}
-                          textoCelda={textoCelda}
-                          esSucia={esSucia}
-                          cambiarCelda={cambiarCelda}
-                        />
+          <div className="w-full overflow-x-auto rounded-md border border-gray-200 bg-white">
+            <table className="w-full border-collapse text-left text-[11px] leading-tight">
+              <CabeceraJerarquica
+                nodos={arbol}
+                profundidad={profundidad}
+                esTransversal={(competenciaId) =>
+                  Boolean(esTransversalCompetencia.get(competenciaId ?? -1) ?? false)
+                }
+              />
+              <tbody className="divide-y divide-gray-200">
+                {estudiantes.map((estudiante, indice) => {
+                  const promedioFinal = promedioFinalBimestre(arbol, (elementoId) =>
+                    notaCelda(elementoId, estudiante.estudiante_id),
+                  )
+                  return (
+                    <tr key={estudiante.estudiante_id} className="hover:bg-gray-50">
+                      <td className="w-6 px-0.5 py-0.5 text-center tabular-nums text-gray-700">
+                        {indice + 1}
                       </td>
-                    ))}
-                  </tr>
-                ))}
+                      <td className="whitespace-nowrap px-1.5 py-0.5 font-medium text-gray-900">
+                        {estudiante.nombre_completo}
+                      </td>
+                      {columnas.map((columna) => {
+                        const promedioColumna =
+                          columna.hijos.length > 0
+                            ? notaCalculadaNodo(columna, (elementoId) =>
+                                notaCelda(elementoId, estudiante.estudiante_id),
+                              )
+                            : null
+                        return (
+                          <td
+                            key={columna.clave}
+                            className="border-l border-gray-200 px-0.5 py-0.5 text-center align-middle"
+                          >
+                            {columna.hijos.length > 0 ? (
+                              <span
+                                className={`mx-auto block w-8 text-right text-[11px] font-medium tabular-nums ${claseColorNota(promedioColumna)}`}
+                              >
+                                {formatearPromedio(promedioColumna)}
+                              </span>
+                            ) : columna.elementoId !== null ? (
+                              <CeldaNota
+                                elementoId={columna.elementoId}
+                                estudianteId={estudiante.estudiante_id}
+                                estudiante={estudiante.nombre_completo}
+                                nombre={etiquetaNodo(columna)}
+                                textoCelda={textoCelda}
+                                esSucia={esSucia}
+                                cambiarCelda={cambiarCelda}
+                              />
+                            ) : (
+                              <span className="block text-center text-gray-400">—</span>
+                            )}
+                          </td>
+                        )
+                      })}
+                      <td className="border-l border-gray-200 bg-gray-50 px-1 py-0.5 text-center align-middle">
+                        <span
+                          className={`mx-auto block w-8 text-right text-[11px] font-semibold tabular-nums ${claseColorNota(promedioFinal)}`}
+                        >
+                          {formatearPromedio(promedioFinal)}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -308,11 +536,152 @@ function EvaluarEstudiantes({
   )
 }
 
+function formatearPromedio(valor: number | null): string {
+  if (valor === null) return '—'
+  return Number.isInteger(valor) ? String(valor) : valor.toFixed(2).replace(/0$/, '')
+}
+
+function CabeceraJerarquica({
+  nodos,
+  profundidad,
+  esTransversal,
+}: {
+  nodos: NodoNota[]
+  profundidad: number
+  esTransversal: (competenciaId: number | null) => boolean
+}) {
+  const filas: Array<
+    Array<{
+      clave: string
+      etiqueta: string
+      colSpan: number
+      rowSpan: number
+      grupo: boolean
+      transversal: boolean
+    }>
+  > = Array.from({ length: profundidad + 1 }, () => [])
+
+  function agregarNodo(nodo: NodoNota, nivel: number) {
+    const transversal = esTransversal(nodo.competenciaId)
+
+    if (nodo.hijos.length === 0) {
+      filas[nivel].push({
+        clave: nodo.clave,
+        etiqueta: etiquetaNodo(nodo),
+        colSpan: 1,
+        rowSpan: profundidad - nivel + 1,
+        grupo: false,
+        transversal,
+      })
+      return
+    }
+
+    filas[nivel].push({
+      clave: nodo.clave,
+      etiqueta: etiquetaNodo(nodo),
+      colSpan: contarColumnas(nodo),
+      rowSpan: 1,
+      grupo: true,
+      transversal,
+    })
+
+    const mostrarPromedio = nodo.hijos.length > 1
+    const celdaPromedio = {
+      clave: `${nodo.clave}-promedio`,
+      etiqueta: 'Pro',
+      colSpan: 1,
+      rowSpan: profundidad - nivel,
+      grupo: false,
+      transversal,
+    }
+
+    for (const hijo of nodo.hijos) agregarNodo(hijo, nivel + 1)
+
+    if (mostrarPromedio) {
+      filas[nivel + 1].push(celdaPromedio)
+    }
+  }
+
+  for (const nodo of nodos) agregarNodo(nodo, 0)
+
+  const grupos = [
+    {
+      clave: 'curriculares',
+      etiqueta: 'Competencias curriculares',
+      nodos: nodos.filter((nodo) => !esTransversal(nodo.competenciaId)),
+      tono: 'bg-gray-50',
+    },
+    {
+      clave: 'transversales',
+      etiqueta: 'Competencias transversales',
+      nodos: nodos.filter((nodo) => esTransversal(nodo.competenciaId)),
+      tono: 'bg-gray-100',
+    },
+  ].filter((grupo) => grupo.nodos.length > 0)
+
+  const totalFilas = profundidad + 2
+
+  return (
+    <thead>
+      <tr>
+        <th
+          scope="col"
+          rowSpan={totalFilas}
+          className="w-6 border-b border-gray-200 px-0.5 py-0.5 text-center align-middle text-[11px] font-semibold text-gray-700"
+        >
+          N°
+        </th>
+        <th
+          scope="col"
+          rowSpan={totalFilas}
+          className="whitespace-nowrap border-b border-gray-200 px-1.5 py-0.5 text-left align-middle text-[11px] font-semibold text-gray-700"
+        >
+          Nombre completo
+        </th>
+        {grupos.map((grupo) => (
+          <th
+            key={grupo.clave}
+            scope="colgroup"
+            colSpan={grupo.nodos.reduce((total, nodo) => total + contarColumnas(nodo), 0)}
+            className={`border-b border-l border-gray-200 px-1 py-0.5 text-center align-middle text-[11px] font-semibold text-gray-700 ${grupo.tono}`}
+          >
+            {grupo.etiqueta}
+          </th>
+        ))}
+        <th
+          scope="col"
+          rowSpan={totalFilas}
+          className="border-b border-l border-gray-200 bg-gray-50 px-1 py-0.5 text-center align-middle text-[11px] font-semibold text-gray-700"
+        >
+          Pro final
+        </th>
+      </tr>
+      {filas.map((celdas, indiceFila) => (
+        <tr key={indiceFila} className="bg-gray-50">
+          {celdas.map(({ clave, etiqueta, colSpan, rowSpan, grupo, transversal }) => (
+            <th
+              key={clave}
+              scope={grupo ? 'colgroup' : 'col'}
+              colSpan={colSpan}
+              rowSpan={rowSpan}
+              className={`max-w-28 border-b border-l border-gray-200 px-1 py-0.5 text-center align-middle text-[11px] leading-tight font-semibold break-words text-gray-700 ${
+                transversal ? 'bg-gray-100' : 'bg-gray-50'
+              }`}
+            >
+              {etiqueta}
+            </th>
+          ))}
+        </tr>
+      ))}
+    </thead>
+  )
+}
+
 function CeldaNota({
   elementoId,
   estudianteId,
   estudiante,
-  evaluacion,
+  nombre,
   textoCelda,
   esSucia,
   cambiarCelda,
@@ -320,24 +689,27 @@ function CeldaNota({
   elementoId: number
   estudianteId: number
   estudiante: string
-  evaluacion: EvidenciaEvaluacion
+  nombre: string
   textoCelda: (elementoId: number, estudianteId: number) => string
   esSucia: (elementoId: number, estudianteId: number) => boolean
   cambiarCelda: (elementoId: number, estudianteId: number, valor: string) => void
 }) {
   const sucia = esSucia(elementoId, estudianteId)
+  const texto = textoCelda(elementoId, estudianteId)
+  const valor = parseNota(texto)
   return (
     <input
-      type="number"
-      min={0}
-      max={20}
-      step={0.1}
+      type="text"
       inputMode="decimal"
-      aria-label={`Nota de ${estudiante} en ${evaluacion.nombre ?? 'evaluación'}`}
-      value={textoCelda(elementoId, estudianteId)}
-      onChange={(evento) => cambiarCelda(elementoId, estudianteId, evento.target.value)}
-      className={`h-8 w-16 rounded-lg border bg-white px-2 text-right text-sm tabular-nums text-gray-900 focus:outline-2 focus:outline-offset-1 focus:outline-gray-500 ${
-        sucia ? 'border-gray-900 bg-gray-50' : 'border-gray-500'
+      aria-label={`Nota de ${estudiante} en ${nombre}`}
+      title={`Ingresa una nota entre ${NOTA_MINIMA} y ${NOTA_MAXIMA}`}
+      value={texto}
+      onChange={(evento) => {
+        const saneado = sanearEntradaNota(evento.target.value)
+        if (saneado !== null) cambiarCelda(elementoId, estudianteId, saneado)
+      }}
+      className={`h-5 w-7 appearance-none rounded-sm border bg-white px-0.5 text-right text-[11px] tabular-nums focus:outline-1 focus:outline-gray-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${claseColorNota(valor)} ${
+        sucia ? 'border-gray-900 bg-gray-100' : 'border-gray-400'
       }`}
     />
   )

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { UsersThree } from '@phosphor-icons/react'
 import { useSearchParams } from 'react-router-dom'
 import { ActionButton } from '@/components/ui/ActionButton'
+import { usePageBack } from '@/components/ui/PageBackContext'
 import { Select } from '@/components/ui/Select'
 import { aulaConfig } from '@/features/aula/config'
 import { CrudPage } from '@/features/crud/CrudPage'
@@ -45,6 +46,11 @@ export function AulasPage() {
   const aulaNavigation = useAulaNavigation(puedeVerAulas && aulaId === null)
   const niveles = aulaNavigation.niveles
   const nivelFilter = aulaNavigation.activeId
+  usePageBack(
+    aulaId
+      ? { label: 'Volver a aulas', onClick: () => setParams({ nivel: nivelFilter }) }
+      : null,
+  )
 
   const aniosData = aniosQuery.data?.data
   // Último año lectivo creado (la lista viene ordenada por id desc).
@@ -117,7 +123,7 @@ export function AulasPage() {
             ...grupoConfig.selectSources,
             cursos: {
               resource: 'curso',
-              labelField: ['grado.nombre', 'nombre'],
+              labelField: ['area_academica.grado.nombre', 'area_academica.nombre', 'nombre'],
               sort: 'nombre',
               fields: aulaDetalle?.grado_id
                 ? [{ field: 'grado_id', value: aulaDetalle.grado_id }]
@@ -125,15 +131,6 @@ export function AulasPage() {
             },
           },
         }}
-        headerExtra={
-          <button
-            type="button"
-            onClick={() => setParams({ nivel: nivelFilter })}
-            className="text-sm text-gray-600 transition-colors hover:text-gray-900"
-          >
-            ← Volver a aulas
-          </button>
-        }
       />
     )
   }

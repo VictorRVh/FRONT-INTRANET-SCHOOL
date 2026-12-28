@@ -37,7 +37,7 @@ export function DisponibilidadStep({
   const queryClient = useQueryClient()
   const [modo, setModo] = useState<Modo>('docente')
   const [docenteId, setDocenteId] = useState<number | null>(null)
-  const [cursoId, setCursoId] = useState<number | null>(null)
+  const [areaAcademicaId, setAreaAcademicaId] = useState<number | null>(null)
 
   const docentesQuery = useApiList<Docente>('usuario', {
     sort: 'apellido_paterno',
@@ -47,14 +47,15 @@ export function DisponibilidadStep({
     ],
   })
   const cargasQuery = useApiList<CargaAcademica>('carga-academica', {
-    sort: 'curso_id',
+    sort: 'area_academica_id',
     fields: [{ field: 'grado_id', value: gradoId }],
   })
 
   const docentes = docentesQuery.data?.data ?? []
   const cargas = cargasQuery.data?.data ?? []
   const docenteActual = docentes.find((item) => item.id === docenteId) ?? docentes[0]
-  const cursoActual = cargas.find((item) => item.curso_id === cursoId) ?? cargas[0]
+  const areaActual =
+    cargas.find((item) => item.area_academica_id === areaAcademicaId) ?? cargas[0]
 
   const disponibilidadDocenteQuery = useApiList<Disponibilidad>(
     'disponibilidad-docente',
@@ -64,8 +65,8 @@ export function DisponibilidadStep({
 
   const disponibilidadCursoQuery = useApiList<Disponibilidad>(
     'disponibilidad-asignatura',
-    { fields: [{ field: 'curso_id', value: cursoActual!.curso_id }] },
-    { enabled: modo === 'asignatura' && Boolean(cursoActual) },
+    { fields: [{ field: 'area_academica_id', value: areaActual!.area_academica_id }] },
+    { enabled: modo === 'asignatura' && Boolean(areaActual) },
   )
 
   const guardarDias = useMutation({
@@ -106,15 +107,16 @@ export function DisponibilidadStep({
       : {
           etiqueta: 'Asignatura',
           opciones: cargas.map((carga) => ({
-            value: String(carga.curso_id),
-            label: carga.curso?.nombre ?? `Curso ${carga.curso_id}`,
+            value: String(carga.area_academica_id),
+            label:
+              carga.area_academica?.nombre ?? `Área académica ${carga.area_academica_id}`,
           })),
-          actualId: cursoActual?.curso_id ?? null,
-          seleccionar: setCursoId,
+          actualId: areaActual?.area_academica_id ?? null,
+          seleccionar: setAreaAcademicaId,
           vacio: 'El grado no tiene asignaturas registradas.',
           query: disponibilidadCursoQuery,
           guardar: (slots: SlotDisponibilidad[]) =>
-            horarioApi.guardarDisponibilidadAsignatura(cursoActual!.curso_id, slots),
+            horarioApi.guardarDisponibilidadAsignatura(areaActual!.area_academica_id, slots),
           invalidar: ['disponibilidad-asignatura'],
         }
 

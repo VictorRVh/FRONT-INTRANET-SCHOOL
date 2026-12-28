@@ -1,9 +1,11 @@
 import { createElement, Fragment, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { CaretDown, CheckCircle, Sidebar as SidebarIcon, X } from '@phosphor-icons/react'
 import { NavLink, useSearchParams } from 'react-router-dom'
 import { menuIcon } from '@/components/icons/menuIcon'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { AULA_AREAS } from '@/features/aula-virtual/navigation'
+import { docenteApi } from '@/features/shared/api'
 import { isHiddenMenu } from '@/features/navigation/hiddenRoutes'
 import { hubRuta } from '@/features/navigation/modulos'
 import { childMenus, findMenuByRuta, useAuthStore, visibleRoots } from '@/stores/auth'
@@ -81,6 +83,25 @@ const MATRICULAS_MENU: Menu = {
   ruta: '/matricula',
   orden: 0,
   permisos: { ver: true, crear: false, editar: false, eliminar: false },
+}
+
+const INFORMES_DOCENTE_MENU: Menu = {
+  id: -7,
+  menu_padre_id: null,
+  nombre: 'Informes académicos',
+  icono: 'trending-up',
+  ruta: '/docente/informes',
+  orden: 0,
+  permisos: { ver: true, crear: false, editar: false, eliminar: false },
+}
+
+/** Orden de los apartados de Intranet del docente. */
+const ORDEN_DOCENTE_INTRANET: Record<string, number> = {
+  '/docente/hoy': 0,
+  '/docente/grupos': 1,
+  '/docente/evaluacion': 2,
+  '/docente/asistencia': 3,
+  '/docente/convivencia': 4,
 }
 
 function isAdminRoot(menu: Menu) {
@@ -277,6 +298,25 @@ export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: Sideb
   const puedeVerPreinscripcion =
     workspace === 'intranet' && (findMenuByRuta(allMenus, '/preinscripcion')?.permisos.ver ?? false)
 
+  // El apartado Tutoría aparece automáticamente si el docente tiene cargo Tutor en un aula.
+  const esDocente = rolSlug === 'docente'
+  const tutorAulasQuery = useQuery({
+    queryKey: ['docente', 'tutor-aulas'],
+    queryFn: docenteApi.tutorEnfoquesAulas,
+    enabled: esDocente,
+    staleTime: 60_000,
+  })
+  const mostrarTutor =
+    esDocente && workspace === 'intranet' && (tutorAulasQuery.data?.length ?? 0) > 0
+  const puedeVerAulaVirtual =
+    esDocente &&
+    workspace === 'aula-virtual' &&
+    (findMenuByRuta(allMenus, '/docente/aula-virtual')?.permisos.ver ?? false)
+  const rootsDocenteIntranet = [...roots].sort(
+    (a, b) =>
+      (ORDEN_DOCENTE_INTRANET[a.ruta ?? ''] ?? 99) - (ORDEN_DOCENTE_INTRANET[b.ruta ?? ''] ?? 99),
+  )
+
   const renderRoot = (root: Menu) => {
     const children = childMenus(menus, root.id).filter((menu) => menu.permisos.ver)
 
@@ -347,29 +387,109 @@ export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: Sideb
         </button>
 
         <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-4 lg:overflow-visible">
-          {roots.length === 0 && !puedeVerInstitucion && (
-            <EmptyState title="Sin secciones" description="No hay menús disponibles." />
-          )}
+          {esDocente && workspace === 'aula-virtual' ? (
+            puedeVerAulaVirtual ? (
+              <NavLink
+                to={pathInWorkspace(workspace, '/docente/aula-virtual')}
+                onClick={onClose}
+                title={collapsed ? 'Mis cursos' : undefined}
+                className={({ isActive }) => navItemClassName(isActive, collapsed)}
+              >
+                <MenuGlyph icono="device-laptop" />
+                <span className={`truncate${collapsed ? ' lg:hidden' : ''}`}>Mis cursos</span>
+                {collapsed && (
+                  <span className="hidden text-[10px] font-semibold lg:inline">MC</span>
+                )}
+              </NavLink>
+            ) : (
+              <EmptyState title="Sin secciones" description="No hay menús disponibles." />
+            )
+          ) : esDocente && workspace === 'intranet' ? (
+            <>
+              {roots.length === 0 && !mostrarTutor && (
+                <EmptyState title="Sin secciones" description="No hay menús disponibles." />
+              )}
 
-          {roots.length === 0 && puedeVerInstitucion && (
-            <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
-          )}
+              {rootsDocenteIntranet
+                .filter((root) => root.ruta !== '/docente/convivencia')
+                .map((root) => (
+                  <Fragment key={root.id}>{renderRoot(root)}</Fragment>
+                ))}
 
-          {roots.length === 0 && puedeVerDatosInstitucion && (
-            <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
-          )}
+              {mostrarTutor && (
+                <div className="space-y-1">
+                  <div
+                    className={`flex min-h-10 items-center gap-2 px-4 text-sm font-semibold text-gray-900 ${
+                      collapsed ? 'lg:justify-center lg:px-0' : ''
+                    }`}
+                  >
+                    <MenuGlyph icono="user" />
+                    <span className={collapsed ? 'lg:hidden' : ''}>Tutoría</span>
+                  </div>
+                  <NavLink
+                    to={pathInWorkspace(workspace, '/docente/tutor/enfoques-transversales')}
+                    onClick={onClose}
+                    title={collapsed ? 'Evaluación de Enfoques Transversales' : undefined}
+                    className={({ isActive }) =>
+                      `flex min-h-9 items-center gap-2 rounded-md pr-4 text-xs leading-tight transition-colors ${
+                        collapsed ? 'lg:justify-center lg:px-2' : 'pl-9'
+                      } ${
+                        isActive
+                          ? 'bg-gray-100 font-semibold text-gray-900 shadow-[inset_2px_0_0_0_#131313]'
+                          : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                      }`
+                    }
+                  >
+                    <span className={collapsed ? 'lg:hidden' : ''}>
+                      Evaluación de Enfoques Transversales
+                    </span>
+                    {collapsed && (
+                      <span className="hidden text-[10px] font-semibold lg:inline">ET</span>
+                    )}
+                  </NavLink>
+                </div>
+              )}
 
-          {roots.map((root, index) => (
-            <Fragment key={root.id}>
-              {renderRoot(root)}
-              {index === 0 && puedeVerInstitucion && (
+              <NavItem
+                menu={INFORMES_DOCENTE_MENU}
+                onClose={onClose}
+                collapsed={collapsed}
+                workspace={workspace}
+              />
+
+              {rootsDocenteIntranet
+                .filter((root) => root.ruta === '/docente/convivencia')
+                .map((root) => (
+                  <Fragment key={root.id}>{renderRoot(root)}</Fragment>
+                ))}
+            </>
+          ) : (
+            <>
+              {roots.length === 0 && !puedeVerInstitucion && (
+                <EmptyState title="Sin secciones" description="No hay menús disponibles." />
+              )}
+
+              {roots.length === 0 && puedeVerInstitucion && (
                 <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
               )}
-              {index === 0 && puedeVerDatosInstitucion && (
+
+              {roots.length === 0 && puedeVerDatosInstitucion && (
                 <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
               )}
-            </Fragment>
-          ))}
+
+              {roots.map((root, index) => (
+                <Fragment key={root.id}>
+                  {renderRoot(root)}
+                  {index === 0 && puedeVerInstitucion && (
+                    <NavItem menu={INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
+                  )}
+                  {index === 0 && puedeVerDatosInstitucion && (
+                    <NavItem menu={DATOS_INSTITUCION_MENU} onClose={onClose} collapsed={collapsed} workspace={workspace} check />
+                  )}
+                </Fragment>
+              ))}
+            </>
+          )}
         </nav>
 
         <div

@@ -3,9 +3,16 @@ import type { InputHTMLAttributes } from 'react'
 
 interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string
+  labelClassName?: string
 }
 
-export function Checkbox({ label, id, className = '', ...props }: CheckboxProps) {
+export function Checkbox({
+  label,
+  labelClassName = 'text-sm',
+  id,
+  className = '',
+  ...props
+}: CheckboxProps) {
   const autoId = useId()
   const checkboxId = id ?? autoId
 
@@ -17,7 +24,7 @@ export function Checkbox({ label, id, className = '', ...props }: CheckboxProps)
         className={`size-4 shrink-0 rounded border-gray-500 accent-gray-900 ${className}`}
         {...props}
       />
-      <label htmlFor={checkboxId} className="select-none text-sm text-gray-700">
+      <label htmlFor={checkboxId} className={`select-none text-gray-700 ${labelClassName}`}>
         {label}
       </label>
     </div>

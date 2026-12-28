@@ -20,13 +20,12 @@ import type {
   CurriculoDocente,
   ProgramacionAnualItem,
   SesionClaseItem,
-  UnidadDidacticaItem,
 } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
 
-const PESTANAS = ['que-seneno', 'plan-anio', 'unidades', 'clases'] as const
+const PESTANAS = ['que-seneno', 'plan-anio', 'clases'] as const
 
-/** Planificación: qué enseño, plan del año, unidades y clases. */
+/** Planificación: qué enseño, plan del año y clases. */
 export function PlanificacionPage() {
   const [params, setParams] = useSearchParams()
   const [pestana] = usePestanaDocente(PESTANAS, 'que-seneno')
@@ -89,8 +88,6 @@ export function PlanificacionPage() {
               <QueEnsena key={grupoId} grupoId={grupoId} />
             ) : pestana === 'plan-anio' ? (
               <PlanDelAnio key={grupoId} grupoId={grupoId} />
-            ) : pestana === 'unidades' ? (
-              <Unidades key={grupoId} grupoId={grupoId} />
             ) : (
               <Clases key={grupoId} grupoId={grupoId} />
             )}
@@ -102,7 +99,7 @@ export function PlanificacionPage() {
 }
 
 /** Qué enseño: árbol de solo lectura Nivel → Grado → Área → Competencia. */
-function QueEnsena({ grupoId }: { grupoId: number }) {
+export function QueEnsena({ grupoId }: { grupoId: number }) {
   const curriculo = useQuery({
     queryKey: ['docente', 'curriculo', grupoId],
     queryFn: () => docenteApi.curriculo(grupoId),
@@ -235,7 +232,7 @@ function BloqueArea({ titulo, competencias }: { titulo: string; competencias: Cu
 }
 
 /** Plan del año: competencias previstas para el año escolar. */
-function PlanDelAnio({ grupoId }: { grupoId: number }) {
+export function PlanDelAnio({ grupoId }: { grupoId: number }) {
   const queryClient = useQueryClient()
   const [mensaje, setMensaje] = useState('')
   const [competenciaId, setCompetenciaId] = useState('')
@@ -372,329 +369,8 @@ function PlanDelAnio({ grupoId }: { grupoId: number }) {
   )
 }
 
-/** Unidades didácticas: situaciones significativas y productos. */
-function Unidades({ grupoId }: { grupoId: number }) {
-  const queryClient = useQueryClient()
-  const [mensaje, setMensaje] = useState('')
-  const [editor, setEditor] = useState<UnidadForm | null>(null)
-
-  const unidades = useQuery({
-    queryKey: ['docente', 'unidades', grupoId],
-    queryFn: () => docenteApi.unidades(grupoId),
-  })
-  const planAnual = useQuery({
-    queryKey: ['docente', 'programacion-anual', grupoId],
-    queryFn: () => docenteApi.programacionAnual(grupoId),
-  })
-
-  const guardar = useMutation({
-    mutationFn: () => {
-      const { competencias, ...resto } = editor as UnidadForm
-      return docenteApi.unidadGuardar({
-        ...resto,
-        grupo_id: grupoId,
-        competencias: competencias.map((competencia_id) => ({ competencia_id })),
-      })
-    },
-    onSuccess: () => {
-      setEditor(null)
-      setMensaje('Unidad guardada correctamente.')
-      void queryClient.invalidateQueries({ queryKey: ['docente', 'unidades'] })
-    },
-    onError: (error) => setMensaje(apiErrorMessage(error, 'No se pudo guardar la unidad.')),
-  })
-
-  const columnas: DataTableColumn<UnidadDidacticaItem>[] = [
-    { key: 'numero', label: '#', numeric: true, render: (fila) => fila.numero ?? '—' },
-    {
-      key: 'titulo',
-      label: 'Unidad',
-      render: (fila) => <span className="font-medium text-gray-900">{fila.titulo}</span>,
-    },
-    { key: 'periodo', label: 'Periodo', render: (fila) => fila.periodo ?? '—' },
-    { key: 'sesiones', label: 'Clases', numeric: true, render: (fila) => String(fila.sesiones_count) },
-    { key: 'producto', label: 'Producto', render: (fila) => fila.producto ?? '—' },
-    { key: 'estado', label: 'Estado', render: (fila) => <Badge>{fila.estado}</Badge> },
-  ]
-
-  return (
-    <div>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        {mensaje ? (
-          <span className="text-sm text-gray-700">{mensaje}</span>
-        ) : (
-          <span className="text-xs text-gray-600">
-            Una unidad reúne la situación significativa, el producto y la secuencia de clases.
-          </span>
-        )}
-        <Button
-          size="sm"
-          onClick={() =>
-            setEditor({
-              titulo: '',
-              numero: null,
-              periodo_id: null,
-              situacion_significativa: '',
-              producto: '',
-              materiales: '',
-              fecha_inicio: '',
-              fecha_fin: '',
-              estado: 'borrador',
-              competencias: [],
-            })
-          }
-        >
-          <Plus size={16} />
-          Nueva unidad
-        </Button>
-      </div>
-
-      <QueryState queries={[unidades, planAnual]}>
-        <DataTable
-          columns={columnas}
-          rows={unidades.data ?? []}
-          rowKey={(fila) => String(fila.unidad_id)}
-          loading={unidades.isLoading}
-          emptyTitle="Sin unidades didácticas"
-          emptyDescription="Todavía no has creado unidades para esta sección."
-          rowActions={(fila) => (
-            <ActionButton
-              label="Editar unidad"
-              onClick={() =>
-                setEditor({
-                  id: fila.unidad_id,
-                  titulo: fila.titulo,
-                  numero: fila.numero,
-                  periodo_id: fila.periodo_id,
-                  situacion_significativa: fila.situacion_significativa ?? '',
-                  producto: fila.producto ?? '',
-                  materiales: fila.materiales ?? '',
-                  fecha_inicio: fila.fecha_inicio ?? '',
-                  fecha_fin: fila.fecha_fin ?? '',
-                  estado: fila.estado,
-                  competencias: fila.competencias.map((item) => item.competencia_id),
-                })
-              }
-            >
-              <PencilSimple size={16} />
-            </ActionButton>
-          )}
-        />
-      </QueryState>
-
-      <Modal
-        open={editor !== null}
-        title={editor?.id ? 'Editar unidad' : 'Nueva unidad'}
-        onClose={() => setEditor(null)}
-        size="lg"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setEditor(null)}>
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              loading={guardar.isPending}
-              disabled={!editor?.titulo.trim()}
-              onClick={() => guardar.mutate()}
-            >
-              Guardar
-            </Button>
-          </>
-        }
-      >
-        {editor && (
-          <FormularioUnidad
-            valor={editor}
-            grupoId={grupoId}
-            competenciasAnuales={planAnual.data ?? []}
-            unidadOriginal={unidades.data?.find((unidad) => unidad.unidad_id === editor.id)}
-            onChange={setEditor}
-            error={guardar.error ? apiErrorMessage(guardar.error, '') : undefined}
-          />
-        )}
-      </Modal>
-    </div>
-  )
-}
-
-interface UnidadForm {
-  id?: number
-  titulo: string
-  numero: number | null
-  periodo_id: number | null
-  situacion_significativa: string
-  producto: string
-  materiales: string
-  fecha_inicio: string
-  fecha_fin: string
-  estado: string
-  competencias: number[]
-}
-
-function FormularioUnidad({
-  valor,
-  grupoId,
-  competenciasAnuales,
-  unidadOriginal,
-  onChange,
-  error,
-}: {
-  valor: UnidadForm
-  grupoId: number
-  competenciasAnuales: ProgramacionAnualItem[]
-  unidadOriginal?: UnidadDidacticaItem
-  onChange: (valor: UnidadForm) => void
-  error?: string
-}) {
-  const periodos = useQuery({ queryKey: ['docente', 'periodos'], queryFn: docenteApi.periodos })
-  const curriculo = useQuery({
-    queryKey: ['docente', 'curriculo', grupoId],
-    queryFn: () => docenteApi.curriculo(grupoId),
-  })
-
-  const programadas = new Set(competenciasAnuales.map((item) => item.competencia_id))
-  const catalogo = competenciasCurriculares(curriculo.data)
-  const disponibles = catalogo.filter(
-    (competencia) =>
-      programadas.has(competencia.competencia_id) ||
-      valor.competencias.includes(competencia.competencia_id),
-  )
-  const disponiblesIds = new Set(disponibles.map((item) => item.competencia_id))
-  const competenciasAnteriores = (unidadOriginal?.competencias ?? [])
-    .filter((item) => valor.competencias.includes(item.competencia_id))
-    .filter((item) => !disponiblesIds.has(item.competencia_id))
-    .map((item) => ({
-      competencia_id: item.competencia_id,
-      nombre: item.competencia,
-      es_transversal: item.es_transversal,
-      capacidades: [],
-    }))
-  const opcionesCompetencia = [...disponibles, ...competenciasAnteriores]
-
-  function alternar(id: number) {
-    onChange({
-      ...valor,
-      competencias: valor.competencias.includes(id)
-        ? valor.competencias.filter((item) => item !== id)
-        : [...valor.competencias, id],
-    })
-  }
-
-  return (
-    <div className="grid gap-3">
-      <Input
-        label="Título de la unidad"
-        value={valor.titulo}
-        onChange={(evento) => onChange({ ...valor, titulo: evento.target.value })}
-      />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Input
-          label="Número"
-          type="number"
-          value={valor.numero ?? ''}
-          onChange={(evento) =>
-            onChange({ ...valor, numero: evento.target.value ? Number(evento.target.value) : null })
-          }
-        />
-        <Select
-          label="Periodo"
-          value={valor.periodo_id ?? ''}
-          onChange={(evento) =>
-            onChange({
-              ...valor,
-              periodo_id: evento.target.value ? Number(evento.target.value) : null,
-            })
-          }
-          options={[
-            { value: '', label: 'Sin definir' },
-            ...(periodos.data ?? []).map((periodo) => ({
-              value: String(periodo.periodo_id),
-              label: periodo.nombre,
-            })),
-          ]}
-        />
-        <Select
-          label="Estado"
-          value={valor.estado}
-          onChange={(evento) => onChange({ ...valor, estado: evento.target.value })}
-          options={[
-            { value: 'borrador', label: 'Borrador' },
-            { value: 'activa', label: 'En curso' },
-            { value: 'finalizada', label: 'Finalizada' },
-          ]}
-        />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Situación significativa</label>
-        <textarea
-          rows={3}
-          className="w-full rounded-lg border border-gray-500 px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-gray-500"
-          value={valor.situacion_significativa}
-          onChange={(evento) => onChange({ ...valor, situacion_significativa: evento.target.value })}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
-          label="Producto"
-          value={valor.producto}
-          onChange={(evento) => onChange({ ...valor, producto: evento.target.value })}
-        />
-        <Input
-          label="Materiales"
-          value={valor.materiales}
-          onChange={(evento) => onChange({ ...valor, materiales: evento.target.value })}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
-          label="Inicio"
-          type="date"
-          value={valor.fecha_inicio}
-          onChange={(evento) => onChange({ ...valor, fecha_inicio: evento.target.value })}
-        />
-        <Input
-          label="Fin"
-          type="date"
-          value={valor.fecha_fin}
-          onChange={(evento) => onChange({ ...valor, fecha_fin: evento.target.value })}
-        />
-      </div>
-
-      <fieldset>
-        <legend className="mb-1 text-sm font-medium text-gray-700">Competencias de la unidad</legend>
-        <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-2">
-          {opcionesCompetencia.map((competencia) => (
-            <label
-              key={competencia.competencia_id}
-              className="flex items-center gap-2 text-sm text-gray-700"
-            >
-              <input
-                type="checkbox"
-                checked={valor.competencias.includes(competencia.competencia_id)}
-                onChange={() => alternar(competencia.competencia_id)}
-              />
-              {competencia.nombre}
-              {!programadas.has(competencia.competencia_id) && (
-                <span className="text-xs text-gray-600">No está en el plan del año</span>
-              )}
-            </label>
-          ))}
-          {opcionesCompetencia.length === 0 && (
-            <p className="text-sm text-gray-600">
-              Agrega primero competencias en Plan del año.
-            </p>
-          )}
-        </div>
-      </fieldset>
-
-      {error && <p className="text-sm text-gray-700">{error}</p>}
-    </div>
-  )
-}
-
 /** Clases: propósito, secuencia didáctica y estrategias. */
-function Clases({ grupoId }: { grupoId: number }) {
+export function Clases({ grupoId }: { grupoId: number }) {
   const queryClient = useQueryClient()
   const [mensaje, setMensaje] = useState('')
   const [editor, setEditor] = useState<SesionForm | null>(null)
@@ -702,10 +378,6 @@ function Clases({ grupoId }: { grupoId: number }) {
   const sesiones = useQuery({
     queryKey: ['docente', 'sesiones', grupoId],
     queryFn: () => docenteApi.sesiones(grupoId),
-  })
-  const unidades = useQuery({
-    queryKey: ['docente', 'unidades', grupoId],
-    queryFn: () => docenteApi.unidades(grupoId),
   })
   const periodos = useQuery({ queryKey: ['docente', 'periodos'], queryFn: docenteApi.periodos })
 
@@ -726,7 +398,6 @@ function Clases({ grupoId }: { grupoId: number }) {
 
   const columnas: DataTableColumn<SesionClaseItem>[] = [
     { key: 'fecha', label: 'Fecha', render: (fila) => fila.fecha_sesion ?? '—' },
-    { key: 'unidad', label: 'Unidad', render: (fila) => fila.unidad ?? 'Sin unidad' },
     {
       key: 'titulo',
       label: 'Clase',
@@ -757,7 +428,6 @@ function Clases({ grupoId }: { grupoId: number }) {
               estrategias: '',
               evaluacion: '',
               fecha_sesion: '',
-              unidad_didactica_id: null,
               periodo_id: null,
               bimestre: null,
               orden: null,
@@ -770,7 +440,7 @@ function Clases({ grupoId }: { grupoId: number }) {
         </Button>
       </div>
 
-      <QueryState queries={[sesiones, unidades]}>
+      <QueryState queries={[sesiones]}>
         <DataTable
           columns={columnas}
           rows={sesiones.data ?? []}
@@ -790,7 +460,6 @@ function Clases({ grupoId }: { grupoId: number }) {
                   estrategias: fila.estrategias ?? '',
                   evaluacion: fila.evaluacion ?? '',
                   fecha_sesion: fila.fecha_sesion ?? '',
-                  unidad_didactica_id: fila.unidad_id,
                   periodo_id: fila.periodo_id,
                   bimestre: fila.bimestre,
                   orden: fila.orden,
@@ -827,24 +496,7 @@ function Clases({ grupoId }: { grupoId: number }) {
               value={editor.titulo}
               onChange={(evento) => setEditor({ ...editor, titulo: evento.target.value })}
             />
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Select
-                label="Unidad"
-                value={editor.unidad_didactica_id ?? ''}
-                onChange={(evento) =>
-                  setEditor({
-                    ...editor,
-                    unidad_didactica_id: evento.target.value ? Number(evento.target.value) : null,
-                  })
-                }
-                options={[
-                  { value: '', label: 'Sin unidad' },
-                  ...(unidades.data ?? []).map((unidad) => ({
-                    value: String(unidad.unidad_id),
-                    label: unidad.titulo,
-                  })),
-                ]}
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
               <Select
                 label="Periodo"
                 value={editor.periodo_id ?? ''}
@@ -910,7 +562,6 @@ interface SesionForm {
   estrategias: string
   evaluacion: string
   fecha_sesion: string
-  unidad_didactica_id: number | null
   periodo_id: number | null
   bimestre: number | null
   orden: number | null

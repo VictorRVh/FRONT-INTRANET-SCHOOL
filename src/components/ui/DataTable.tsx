@@ -5,7 +5,7 @@ import { Spinner } from './Spinner'
 export interface DataTableColumn<T> {
   key: string
   label: string
-  render?: (row: T) => ReactNode
+  render?: (row: T, index: number) => ReactNode
   /** Cifras comparables: alineación derecha y números tabulares. */
   numeric?: boolean
 }
@@ -88,7 +88,7 @@ export function DataTable<T>({
               </td>
             </tr>
           ) : (
-            rows.map((row) => (
+            rows.map((row, rowIndex) => (
               <tr key={rowKey(row)} className="border-t border-gray-100 transition-colors hover:bg-gray-50">
                 {columns.map((column) => (
                   <td
@@ -98,7 +98,7 @@ export function DataTable<T>({
                       column.numeric ? 'text-right tabular-nums' : ''
                     }`}
                   >
-                    {column.render ? column.render(row) : String(row[column.key as keyof T] ?? '')}
+                    {column.render ? column.render(row, rowIndex) : String(row[column.key as keyof T] ?? '')}
                   </td>
                 ))}
                 {rowActions && (

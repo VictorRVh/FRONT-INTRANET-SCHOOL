@@ -14,11 +14,11 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
 
   return (
     <nav aria-label="Ruta de navegación" className="min-w-0 overflow-hidden">
-      <ol className="flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap text-sm">
+      <ol className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1
           return (
-            <li key={`${item.label}-${index}`} className="flex min-w-0 shrink items-center gap-2">
+            <li key={`${item.label}-${index}`} className="flex min-w-0 shrink items-center gap-1.5">
               {index > 0 && (
                 <span aria-hidden className="shrink-0 text-gray-300">
                   /

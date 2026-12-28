@@ -35,7 +35,11 @@ export const grupoConfig: CrudConfig = {
   ],
   selectSources: {
     aulas: { resource: 'aula', labelField: 'nombre' },
-    cursos: { resource: 'curso', labelField: ['grado.nombre', 'nombre'], sort: 'nombre' },
+    cursos: {
+      resource: 'curso',
+      labelField: ['area_academica.grado.nombre', 'area_academica.nombre', 'nombre'],
+      sort: 'nombre',
+    },
     docentes: {
       resource: 'usuario',
       labelField: ['nombres', 'apellido_paterno', 'apellido_materno'],

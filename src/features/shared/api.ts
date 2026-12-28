@@ -19,6 +19,7 @@ export const RESOURCE_PATHS: Record<string, string> = {
   apoderado: 'academico/apoderado',
   'archivo-entrega': 'academico/archivo-entrega',
   'area-curricular': 'academico/area-curricular',
+  'area-academica': 'academico/area-academica',
   'asistencia-detalle': 'academico/asistencia-detalle',
   'asistencia-sesion': 'academico/asistencia-sesion',
   aula: 'academico/aula',
@@ -624,6 +625,59 @@ export interface GrupoRoster {
   total_estudiantes: number
 }
 
+// ── Evaluación de Enfoques Transversales (cargo Tutor) ──
+
+export type ValoracionEnfoque = 'AD' | 'A' | 'B' | 'C'
+
+export interface PeriodoTutor {
+  periodo_id: number
+  nombre: string
+  numero: number | null
+  fecha_inicio: string | null
+  fecha_fin: string | null
+  vencido: boolean
+}
+
+export interface AulaTutor {
+  aula_id: number
+  nombre: string
+  grado: string | null
+  seccion: string | null
+  nivel: string | null
+  anio_lectivo_id: number | null
+  anio_lectivo: string | null
+  total_estudiantes: number
+  periodos: PeriodoTutor[]
+}
+
+export interface EnfoqueTransversal {
+  enfoque_id: number
+  codigo: string | null
+  nombre: string
+  descripcion: string | null
+  orden: number
+}
+
+export interface EvaluacionEnfoqueItem {
+  estudiante_id: number
+  enfoque_id: number
+  valoracion: ValoracionEnfoque | null
+  observacion?: string | null
+  tutor_id?: number | null
+  actualizado_en?: string | null
+}
+
+export interface MatrizEnfoquesTransversales {
+  aula: Omit<AulaTutor, 'periodos' | 'total_estudiantes'>
+  periodo: PeriodoTutor
+  periodos: PeriodoTutor[]
+  tutor: { usuario_id: number; nombre: string }
+  escala: ValoracionEnfoque[]
+  enfoques: EnfoqueTransversal[]
+  estudiantes: EstudianteRoster[]
+  evaluaciones: EvaluacionEnfoqueItem[]
+}
+
 export interface EstudianteRoster {
   estudiante_id: number
   codigo: string
@@ -848,53 +902,10 @@ export interface ProgramacionAnualInput {
   orden?: number
 }
 
-// ── Planificación · Unidades ──
-
-export interface UnidadCompetencia {
-  competencia_id: number
-  competencia: string
-  es_transversal: boolean
-  capacidad_id: number | null
-  capacidad: string | null
-}
-
-export interface UnidadDidacticaItem {
-  unidad_id: number
-  numero: number | null
-  titulo: string
-  periodo_id: number | null
-  periodo: string | null
-  situacion_significativa: string | null
-  producto: string | null
-  materiales: string | null
-  fecha_inicio: string | null
-  fecha_fin: string | null
-  estado: string
-  sesiones_count: number
-  competencias: UnidadCompetencia[]
-}
-
-export interface UnidadInput {
-  id?: number
-  grupo_id: number
-  numero?: number | null
-  titulo: string
-  periodo_id?: number | null
-  situacion_significativa?: string | null
-  producto?: string | null
-  materiales?: string | null
-  fecha_inicio?: string | null
-  fecha_fin?: string | null
-  estado?: string | null
-  competencias: Array<{ competencia_id: number; capacidad_id?: number | null }>
-}
-
 // ── Planificación · Clases ──
 
 export interface SesionClaseItem {
   sesion_id: number
-  unidad_id: number | null
-  unidad: string | null
   periodo_id: number | null
   periodo: string | null
   bimestre: number | null
@@ -912,7 +923,6 @@ export interface SesionClaseItem {
 export interface SesionClaseInput {
   id?: number
   grupo_id: number
-  unidad_didactica_id?: number | null
   periodo_id?: number | null
   bimestre?: number | null
   titulo?: string | null
@@ -935,26 +945,48 @@ export interface ValoracionEvidencia {
   observacion: string | null
 }
 
+export type NivelCalificacionElemento =
+  | 'competencia'
+  | 'capacidad'
+  | 'desempeno'
+  | 'instrumento'
+
 export interface EvidenciaEvaluacion {
   elemento_evaluacion_id: number
+  programacion_competencia_id: number | null
   nombre: string | null
+  abreviatura: string | null
+  peso: number
+  capacidad_id: number | null
+  capacidad: string | null
+  desempeno_id: number | null
+  desempeno: string | null
+  instrumento_id: number | null
+  instrumento: string | null
+  nivel_calificacion: NivelCalificacionElemento
   valoraciones: ValoracionEvidencia[]
 }
 
 export interface AjusteInstrumentoEvaluacion {
   instrumento_id: number
   nombre: string
+  abreviatura: string | null
+  peso: number
 }
 
 export interface AjusteDesempenoEvaluacion {
   desempeno_id: number
   nombre: string
+  abreviatura: string | null
+  peso: number
   instrumentos: AjusteInstrumentoEvaluacion[]
 }
 
 export interface AjusteCapacidadEvaluacion {
   capacidad_id: number
   nombre: string
+  abreviatura: string | null
+  peso: number
   desempenos: AjusteDesempenoEvaluacion[]
 }
 
@@ -962,6 +994,8 @@ export interface AjusteProgramacionCompetencia {
   programacion_competencia_id: number
   competencia_id: number
   nombre: string
+  es_transversal?: boolean
+  seleccionada: boolean
   capacidades: AjusteCapacidadEvaluacion[]
 }
 
@@ -1045,6 +1079,30 @@ export const docenteApi = {
 
   // ── Mis Secciones ──
   grupos: () => postDocente<GrupoDocente[]>('/docente/grupos'),
+  gruposTutor: () => postDocente<GrupoDocente[]>('/docente/grupos-tutor'),
+
+  // ── Evaluación de Enfoques Transversales (solo cargo Tutor) ──
+  tutorEnfoquesAulas: () =>
+    postDocente<AulaTutor[]>('/docente/tutor/enfoques-transversales/aulas'),
+  tutorEnfoquesMatriz: (aulaId: number, periodoId: number) =>
+    postDocente<MatrizEnfoquesTransversales>('/docente/tutor/enfoques-transversales/matriz', {
+      aula_id: aulaId,
+      periodo_id: periodoId,
+    }),
+  tutorEnfoquesGuardar: (
+    aulaId: number,
+    periodoId: number,
+    items: Array<{
+      estudiante_id: number
+      enfoque_id: number
+      valoracion: ValoracionEnfoque | null
+    }>,
+  ) =>
+    postDocente<{ guardadas: number }>('/docente/tutor/enfoques-transversales/guardar', {
+      aula_id: aulaId,
+      periodo_id: periodoId,
+      items,
+    }),
   horario: () => postDocente<DetalleHorario[]>('/docente/horario'),
   roster: (grupoId: number) =>
     postDocente<{ grupo: GrupoRoster; estudiantes: EstudianteRoster[] }>('/docente/roster', {
@@ -1093,20 +1151,10 @@ export const docenteApi = {
       '/docente/programacion-anual-guardar',
       { grupo_id: grupoId, items },
     ),
-  unidades: (grupoId: number) =>
-    postDocente<UnidadDidacticaItem[]>('/docente/unidades', { grupo_id: grupoId }),
-  unidadGuardar: (input: UnidadInput) =>
-    postDocente<{ unidad_id: number; grupo_id: number; competencias: number }>(
-      '/docente/unidad-guardar',
-      { ...input },
-    ),
-  sesiones: (grupoId: number, unidadId?: number) =>
-    postDocente<SesionClaseItem[]>('/docente/sesiones', {
-      grupo_id: grupoId,
-      ...(unidadId ? { unidad_id: unidadId } : {}),
-    }),
+  sesiones: (grupoId: number) =>
+    postDocente<SesionClaseItem[]>('/docente/sesiones', { grupo_id: grupoId }),
   sesionGuardar: (input: SesionClaseInput) =>
-    postDocente<{ sesion_id: number; grupo_id: number; unidad_id: number | null; estado: string }>(
+    postDocente<{ sesion_id: number; grupo_id: number; estado: string }>(
       '/docente/sesion-guardar',
       { ...input },
     ),
@@ -1144,14 +1192,26 @@ export const docenteApi = {
       '/docente/programacion-competencias-guardar',
       { ...input },
     ),
+  evaluacionCopiarConfiguracion: (input: {
+    grupo_id: number
+    periodo_id: number
+    periodo_origen_id: number
+    sobrescribir?: boolean
+  }) =>
+    postDocente<{ periodo_id: number; periodo_origen_id: number; competencias: number }>(
+      '/docente/evaluacion-copiar-configuracion',
+      { ...input },
+    ),
   evaluacionCapacidadGuardar: (input: {
     id?: number
     grupo_id: number
     periodo_id: number
     competencia_id: number
     nombre: string
+    abreviatura?: string | null
+    peso?: number | null
   }) =>
-    postDocente<{ capacidad_id: number; nombre: string }>(
+    postDocente<{ capacidad_id: number; nombre: string; abreviatura: string | null; peso: number }>(
       '/docente/evaluacion-capacidad-guardar',
       { ...input },
     ),
@@ -1166,11 +1226,13 @@ export const docenteApi = {
     periodo_id: number
     capacidad_id: number
     nombre: string
+    abreviatura?: string | null
+    peso?: number | null
     grado_id?: number | null
     edad_desde?: number | null
     edad_hasta?: number | null
   }) =>
-    postDocente<{ desempeno_id: number; nombre: string }>(
+    postDocente<{ desempeno_id: number; nombre: string; abreviatura: string | null; peso: number }>(
       '/docente/evaluacion-desempeno-guardar',
       { ...input },
     ),
@@ -1185,8 +1247,10 @@ export const docenteApi = {
     periodo_id: number
     desempeno_id: number
     nombre: string
+    abreviatura?: string | null
+    peso?: number | null
   }) =>
-    postDocente<{ instrumento_id: number; nombre: string }>(
+    postDocente<{ instrumento_id: number; nombre: string; abreviatura: string | null; peso: number }>(
       '/docente/evaluacion-instrumento-guardar',
       { ...input },
     ),
@@ -1526,12 +1590,26 @@ export interface Aula {
   seccion?: Seccion
 }
 
-export interface CargaAcademica {
+export interface AreaAcademica {
   id: number
   grado_id: number
-  curso_id: number
+  area_curricular_id: number | null
+  nombre: string
+  codigo: string | null
+  activo: boolean
+  grado?: Grado & { nivel?: Nivel }
+  cursos?: Curso[]
+  cursos_nombres?: string[]
+  cursos_texto?: string
+  horas_semanales?: number | null
+  competencias_nombres?: string[]
+}
+
+export interface CargaAcademica {
+  id: number
+  area_academica_id: number
   horas_semanales: number
-  curso?: Curso
+  area_academica?: AreaAcademica
 }
 
 /** Docente del horario: proyeccion minima del usuario del sistema. */
@@ -1570,7 +1648,7 @@ export interface BloqueHorario {
 export interface Disponibilidad {
   id: number
   docente_id?: number
-  curso_id?: number
+  area_academica_id?: number
   dia_semana_id: number
   bloque_horario_id: number
   disponible: boolean
@@ -1584,6 +1662,7 @@ export interface SlotDisponibilidad {
 
 export interface VerificacionCurso {
   carga_id: number
+  area_academica_id: number
   curso_id: number
   curso: string
   horas_semanales: number
@@ -1665,7 +1744,7 @@ export const horarioApi = {
     }),
   cargas: (gradoId: number) =>
     fetchAll<CargaAcademica>('carga-academica', {
-      sort: 'curso_id',
+      sort: 'area_academica_id',
       fields: [{ field: 'grado_id', value: gradoId }],
     }),
   grupos: (aulaId: number) =>
@@ -1684,9 +1763,9 @@ export const horarioApi = {
     fetchAll<Disponibilidad>('disponibilidad-docente', {
       fields: [{ field: 'docente_id', value: docenteId }],
     }),
-  disponibilidadAsignatura: (cursoId: number) =>
+  disponibilidadAsignatura: (areaAcademicaId: number) =>
     fetchAll<Disponibilidad>('disponibilidad-asignatura', {
-      fields: [{ field: 'curso_id', value: cursoId }],
+      fields: [{ field: 'area_academica_id', value: areaAcademicaId }],
     }),
 
   verificar: async (anioLectivoId: number, aulaId: number): Promise<Verificacion> => {
@@ -1731,11 +1810,16 @@ export const horarioApi = {
     return data.data
   },
 
-  guardarDisponibilidadAsignatura: async (cursoId: number, slots: SlotDisponibilidad[]) => {
-    const { data } = await http.post<Envelope<{ curso_id: number; no_disponibles: number }>>(
-      '/academico/horario/disponibilidad-asignatura',
-      { curso_id: cursoId, slots },
-    )
+  guardarDisponibilidadAsignatura: async (
+    areaAcademicaId: number,
+    slots: SlotDisponibilidad[],
+  ) => {
+    const { data } = await http.post<
+      Envelope<{ area_academica_id: number; no_disponibles: number }>
+    >('/academico/horario/disponibilidad-asignatura', {
+      area_academica_id: areaAcademicaId,
+      slots,
+    })
     return data.data
   },
 

@@ -489,7 +489,6 @@ export function MatriculaModal({ dni, puedeCrear, puedeEditar, onClose }: Matric
       void queryClient.invalidateQueries({ queryKey: ['comprobante-pago'] })
     },
   })
-
   const registrarEstudianteMutation = useMutation({
     mutationFn: registrarEstudianteMatricula,
     onSuccess: async () => {

@@ -21,7 +21,14 @@ interface CrudFormModalProps {
   onClose: () => void
 }
 
-type FormValue = string | boolean | string[]
+interface RepeatableItemValue {
+  /** Texto principal de la fila (ej. nombre del curso). */
+  valor: string
+  /** Valores adicionales por nombre (ej. horas_semanales). */
+  extras: Record<string, string>
+}
+
+type FormValue = string | boolean | string[] | RepeatableItemValue[]
 type FormValues = Record<string, FormValue>
 
 /** Claves por defecto del selector ubigeo (nombres, igual que en preinscripción). */
@@ -40,7 +47,24 @@ function initialValue(field: FieldConfig, record: Record<string, unknown> | null
   }
   if (field.type === 'repeatable') {
     const raw = record?.[field.name]
-    return Array.isArray(raw) ? raw.map((item) => String(item)) : []
+    if (!Array.isArray(raw)) return []
+    const nf = field.numberField
+    return raw.map((item): RepeatableItemValue => {
+      const extras: Record<string, string> = {}
+      if (item !== null && typeof item === 'object') {
+        const obj = item as Record<string, unknown>
+        if (nf) {
+          const numero = obj[nf.name]
+          extras[nf.name] =
+            numero !== undefined && numero !== null && numero !== ''
+              ? String(numero)
+              : String(nf.defaultValue ?? 0)
+        }
+        return { valor: String(obj.nombre ?? obj.valor ?? ''), extras }
+      }
+      if (nf) extras[nf.name] = String(nf.defaultValue ?? 0)
+      return { valor: String(item ?? ''), extras }
+    })
   }
   if (field.type === 'checkbox') {
     if (record && record[field.name] !== undefined && record[field.name] !== null) {
@@ -49,9 +73,27 @@ function initialValue(field: FieldConfig, record: Record<string, unknown> | null
     return Boolean(field.defaultValue)
   }
   const raw = record?.[field.name]
-  if (raw !== undefined && raw !== null && raw !== '') return String(raw)
-  if (field.defaultValue !== undefined && field.defaultValue !== null) return String(field.defaultValue)
+  if (raw !== undefined && raw !== null && raw !== '') {
+    // Los selects de estado usan los valores "1" (activo) y "0" (inactivo).
+    if (field.type === 'select' && typeof raw === 'boolean') return raw ? '1' : '0'
+    return String(raw)
+  }
+  if (field.defaultValue !== undefined && field.defaultValue !== null) {
+    if (field.type === 'select' && typeof field.defaultValue === 'boolean') {
+      return field.defaultValue ? '1' : '0'
+    }
+    return String(field.defaultValue)
+  }
   return ''
+}
+
+function esCampoVisible(field: FieldConfig, values: FormValues): boolean {
+  if (!field.visibleWhen) return true
+  const actual = values[field.visibleWhen.field]
+  const esperado = field.visibleWhen.equals
+  return typeof esperado === 'boolean'
+    ? Boolean(actual) === esperado
+    : String(actual ?? '') === String(esperado)
 }
 
 function buildPayload(config: CrudConfig, values: FormValues): Record<string, unknown> {
@@ -59,6 +101,7 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
   const fixed = config.fixedFields ?? {}
   for (const field of config.fields) {
     if (field.hideInForm || field.virtual || field.name in fixed) continue
+    if (!esCampoVisible(field, values)) continue
     const value = values[field.name]
     if (field.type === 'ubigeo') {
       const valores = Array.isArray(value) ? (value as string[]) : []
@@ -72,8 +115,20 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
       continue
     }
     if (field.type === 'repeatable') {
-      const items = Array.isArray(value) ? (value as string[]) : []
-      const limpios = items.map((item) => item.trim()).filter(Boolean)
+      const items = Array.isArray(value) ? (value as RepeatableItemValue[]) : []
+      if (field.numberField) {
+        const nf = field.numberField
+        payload[field.name] = items
+          .map((item) => {
+            const nombre = String(item?.valor ?? '').trim()
+            const numeroTexto = String(item?.extras?.[nf.name] ?? '').trim()
+            const numero = numeroTexto === '' ? (nf.defaultValue ?? 0) : Number(numeroTexto)
+            return { nombre, [nf.name]: Number.isFinite(numero) ? numero : 0 }
+          })
+          .filter((item) => item.nombre !== '')
+        continue
+      }
+      const limpios = items.map((item) => String(item?.valor ?? '').trim()).filter(Boolean)
       payload[field.name] = limpios.length > 0 ? limpios : null
       continue
     }
@@ -126,14 +181,20 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
   })
 
   const errors = fieldErrors(mutation.error)
+  const payloadPreview = buildPayload(config, values)
+  const validationError = config.validate ? config.validate(payloadPreview) : null
 
   const visibles = config.fields.filter(
-    (field) => !field.hideInForm && !(field.name in (config.fixedFields ?? {})),
+    (field) =>
+      !field.hideInForm &&
+      !(field.name in (config.fixedFields ?? {})) &&
+      esCampoVisible(field, values),
   )
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     mutation.reset()
+    if (validationError) return
     const payload = buildPayload(config, values)
     mutation.mutate(config.beforeSubmit ? config.beforeSubmit(payload) : payload)
   }
@@ -162,7 +223,12 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
             Cancelar
           </Button>
-          <Button type="submit" form="crud-form" loading={mutation.isPending}>
+          <Button
+            type="submit"
+            form="crud-form"
+            loading={mutation.isPending}
+            disabled={Boolean(validationError)}
+          >
             Guardar
           </Button>
         </>
@@ -192,9 +258,10 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
             return (
               <Fragment key={field.name}>
                 {encabezado}
-                <div>
+                <div className={field.fullWidth ? 'col-span-full' : undefined}>
                   <Checkbox
                     label={field.label}
+                    labelClassName={field.fullWidth ? 'text-xs font-medium' : undefined}
                     checked={Boolean(values[field.name])}
                     onChange={(event) =>
                       setValues((prev) => ({ ...prev, [field.name]: event.target.checked }))
@@ -223,9 +290,9 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
           }
 
           if (field.type === 'repeatable') {
-            const items = Array.isArray(values[field.name])
-              ? (values[field.name] as string[])
-              : []
+            const items = (Array.isArray(values[field.name]) ? values[field.name] : []) as RepeatableItemValue[]
+            const nf = field.numberField
+            const resumen = field.summary ? field.summary(payloadPreview) : null
             return (
               <div key={field.name} className="col-span-full">
                 <div className="flex flex-col gap-2">
@@ -235,41 +302,91 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
                       Sin elementos. Usa «{field.addLabel ?? 'Agregar'}» para añadir.
                     </p>
                   ) : (
-                    items.map((item, index) => (
-                      <div key={`${field.name}-${index}`} className="flex items-end gap-2">
-                        <div className="flex-1">
-                          <Input
-                            label={`${field.label} ${index + 1}`}
-                            labelHidden
-                            value={item}
-                            placeholder={field.placeholder}
-                            maxLength={field.maxLength}
-                            onChange={(event) => {
-                              const next = [...items]
-                              next[index] = event.target.value
+                    <>
+                      {nf && (
+                        <div className="flex items-center gap-2" aria-hidden="true">
+                          <span className="flex-1 text-xs text-gray-600">Curso</span>
+                          <span className="w-36 shrink-0 text-xs text-gray-600">{nf.label}</span>
+                          <Button variant="ghost" size="sm" className="invisible" tabIndex={-1}>
+                            Quitar
+                          </Button>
+                        </div>
+                      )}
+                      {items.map((item, index) => (
+                        <div key={`${field.name}-${index}`} className="flex items-start gap-2">
+                          <div className="flex-1">
+                            <Input
+                              label={`${field.label} ${index + 1}`}
+                              labelHidden
+                              value={item.valor}
+                              placeholder={field.placeholder}
+                              maxLength={field.maxLength}
+                              onChange={(event) => {
+                                const next = [...items]
+                                next[index] = { ...next[index], valor: event.target.value }
+                                setValues((prev) => ({ ...prev, [field.name]: next }))
+                              }}
+                            />
+                          </div>
+                          {nf && (
+                            <div className="w-36 shrink-0">
+                              <Input
+                                label={nf.label}
+                                labelHidden
+                                type="number"
+                                min={nf.min ?? 0}
+                                max={nf.max}
+                                step={nf.step ?? 1}
+                                inputMode="numeric"
+                                placeholder={nf.placeholder ?? nf.label}
+                                title={nf.label}
+                                value={item.extras?.[nf.name] ?? ''}
+                                onChange={(event) => {
+                                  const next = [...items]
+                                  next[index] = {
+                                    ...next[index],
+                                    extras: { ...next[index].extras, [nf.name]: event.target.value },
+                                  }
+                                  setValues((prev) => ({ ...prev, [field.name]: next }))
+                                }}
+                              />
+                            </div>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const next = items.filter((_, position) => position !== index)
                               setValues((prev) => ({ ...prev, [field.name]: next }))
                             }}
-                          />
+                          >
+                            Quitar
+                          </Button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            const next = items.filter((_, position) => position !== index)
-                            setValues((prev) => ({ ...prev, [field.name]: next }))
-                          }}
-                        >
-                          Quitar
-                        </Button>
-                      </div>
-                    ))
+                      ))}
+                    </>
+                  )}
+                  {resumen && <p className="text-xs text-gray-600 tabular-nums">{resumen}</p>}
+                  {nf && validationError && (
+                    <p
+                      className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-800"
+                      role="alert"
+                    >
+                      {validationError}
+                    </p>
                   )}
                   <div>
                     <Button
                       variant="secondary"
                       size="sm"
                       onClick={() =>
-                        setValues((prev) => ({ ...prev, [field.name]: [...items, ''] }))
+                        setValues((prev) => ({
+                          ...prev,
+                          [field.name]: [
+                            ...items,
+                            { valor: '', extras: nf ? { [nf.name]: String(nf.defaultValue ?? 0) } : {} },
+                          ],
+                        }))
                       }
                     >
                       <Plus size={14} weight="bold" /> {field.addLabel ?? 'Agregar'}
@@ -287,7 +404,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
             return (
               <Fragment key={field.name}>
                 {encabezado}
-                <div>
+                <div className={field.fullWidth ? 'col-span-full' : undefined}>
                   <Select
                     label={field.label}
                     options={optionsFor(field)}
@@ -360,7 +477,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
           return (
             <Fragment key={field.name}>
               {encabezado}
-              <div>
+              <div className={field.fullWidth ? 'col-span-full' : undefined}>
                 <Input
                   label={field.label}
                   type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'datetime' ? 'datetime-local' : 'text'}

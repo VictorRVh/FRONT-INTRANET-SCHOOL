@@ -7,6 +7,15 @@ import type { Menu } from '@/lib/types'
 import { canonicalPath } from './workspaces'
 import { rootFromPath, tabId } from './modulos'
 
+const ETIQUETAS_DOCENTE: Record<string, string> = {
+  '/docente/hoy': 'Inicio',
+  '/docente/grupos': 'Mis asignaciones',
+  '/docente/evaluacion': 'Registro de notas',
+  '/docente/asistencia': 'Asistencia',
+  '/docente/convivencia': 'Convivencia escolar',
+  '/docente/informes': 'Informes académicos',
+}
+
 export function useBreadcrumbs(): BreadcrumbItem[] {
   const { pathname: currentPath, search } = useLocation()
   const pathname = canonicalPath(currentPath)
@@ -42,31 +51,32 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     const nombreSeccion = seccion ? `${seccion.curso} · ${seccion.aula}` : ''
 
     if (pathname === '/docente/grupos' && seccion) {
-      items.push({ label: 'Mis Secciones', to: '/docente/grupos' })
-      const tab = params.get('docenteTab') ?? 'estudiantes'
+      items.push({ label: 'Mis asignaciones', to: '/docente/grupos' })
+      items.push({ label: nombreSeccion })
+      return items
+    }
+
+    if (pathname === '/docente/tutor/enfoques-transversales') {
+      items.push({ label: 'Tutoría' })
+      items.push({ label: 'Evaluación de Enfoques Transversales' })
+      return items
+    }
+
+    if (pathname === '/docente/informes') {
+      items.push({ label: 'Informes académicos' })
+      return items
+    }
+
+    if (pathname === '/docente/aula-virtual') {
       items.push({
-        label: nombreSeccion,
-        to:
-          tab === 'estudiantes'
-            ? undefined
-            : `/docente/grupos?grupo=${grupoDocenteId}&docenteTab=estudiantes`,
+        label: 'Mis cursos',
+        to: grupoDocenteId > 0 ? '/docente/aula-virtual' : undefined,
       })
-      const etiquetaAsistencia: Record<string, string> = {
-        lista: 'Tomar lista',
-        resumen: 'Resumen del mes',
-        avisos: 'Avisos a Dirección',
-      }
-      if (tab === 'asistencia') {
-        items.push({ label: 'Asistencia' })
-        items.push({ label: etiquetaAsistencia[params.get('asistenciaTab') ?? 'lista'] ?? 'Tomar lista' })
-      } else if (tab === 'notas') {
-        items.push({ label: 'Notas' })
-      } else if (tab === 'resumen') {
-        items.push({ label: 'Resumen' })
-      } else if (tab === 'tutoria') {
-        items.push({ label: 'Tutoría' })
-      } else {
-        items.push({ label: 'Estudiantes' })
+      if (seccion) {
+        items.push({
+          label: `${seccion.curso} · ${seccion.aula}`,
+          to: `/docente/aula-virtual?grupo=${grupoDocenteId}`,
+        })
       }
       return items
     }
@@ -75,7 +85,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
 
     // Los módulos del portal se abren desde una sección: conservan ese contexto.
     if (seccion) {
-      items.push({ label: 'Mis Secciones', to: '/docente/grupos' })
+      items.push({ label: 'Mis asignaciones', to: '/docente/grupos' })
       items.push({ label: nombreSeccion, to: `/docente/grupos?grupo=${grupoDocenteId}` })
       if (current) items.push({ label: current.nombre })
       const pestañasPorRuta: Record<string, Record<string, string>> = {
@@ -93,7 +103,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
       return items
     }
 
-    if (current) items.push({ label: current.nombre })
+    if (current) items.push({ label: ETIQUETAS_DOCENTE[pathname] ?? current.nombre })
     return items
   }
 

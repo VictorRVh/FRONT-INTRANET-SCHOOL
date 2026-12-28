@@ -28,6 +28,14 @@ const DashboardPage = lazy(() =>
 const PreinscripcionFumPage = lazy(() =>
   import('@/features/preinscripcion/PreinscripcionFumPage').then((m) => ({ default: m.PreinscripcionFumPage })),
 )
+const TutorEnfoquesPage = lazy(() =>
+  import('@/features/docente-portal/TutorEnfoquesPage').then((m) => ({ default: m.TutorEnfoquesPage })),
+)
+const InformesAcademicosPage = lazy(() =>
+  import('@/features/docente-portal/InformesAcademicosPage').then((m) => ({
+    default: m.InformesAcademicosPage,
+  })),
+)
 
 const ADMIN_TAB_ROUTES: Record<string, string> = {
   '/usuarios': 'usuarios',
@@ -58,6 +66,10 @@ export function MenuRoute() {
   const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
 
   if (isDocentePortalRoute(pathname) && rolSlug !== 'docente') return <ForbiddenPage />
+
+  // Apartado Tutoría: se habilita por asignación de cargo (el backend valida esTutor).
+  if (pathname === '/docente/tutor/enfoques-transversales') return <TutorEnfoquesPage />
+  if (pathname === '/docente/informes') return <InformesAcademicosPage />
 
   if (pathname === '/administracion') return <AdministracionPage />
   if (pathname === '/institucion') return <InstitucionPage />

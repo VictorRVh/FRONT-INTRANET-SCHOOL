@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, DotsThreeVertical, PencilSimple, Plus } from '@phosphor-icons/react'
+import { DotsThreeVertical, PencilSimple, Plus } from '@phosphor-icons/react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { usePageBack } from '@/components/ui/PageBackContext'
 import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import type { DataTableColumn } from '@/components/ui/DataTable'
@@ -33,7 +34,7 @@ import { usePestanaDocente } from './pestana'
 const PESTANAS = ['estudiantes', 'asistencia', 'notas', 'resumen', 'tutoria'] as const
 const TARJETAS_POR_PAGINA = 12
 
-/** Mis Secciones: listado propio y detalle por sección. */
+/** Mis asignaciones: cursos y secciones asignados al docente. */
 export function GruposPage() {
   const [params, setParams] = useSearchParams()
   const filtroSolicitado = params.get('seccionesTab')
@@ -99,7 +100,7 @@ export function GruposPage() {
   return (
     <div>
       <PageHeader
-        title="Mis secciones"
+        title="Mis asignaciones"
         action={
           <Select
             label="Filtrar secciones"
@@ -433,6 +434,7 @@ interface DetalleGrupoProps {
 }
 
 function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
+  usePageBack({ label: 'Volver', onClick: onVolver })
   const [pestana] = usePestanaDocente(PESTANAS, 'estudiantes')
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
   const roster = useQuery({
@@ -447,15 +449,7 @@ function DetalleGrupo({ grupoId, onVolver }: DetalleGrupoProps) {
 
   return (
     <div>
-      <PageHeader
-        title={titulo}
-        action={
-          <Button variant="secondary" size="sm" onClick={onVolver}>
-            <ArrowLeft size={16} weight="bold" />
-            Volver
-          </Button>
-        }
-      />
+      <PageHeader title={titulo} />
 
       {pestana === 'estudiantes' && (
         <QueryState queries={[roster]}>
@@ -491,7 +485,7 @@ function ResumenSeccion({ grupoId }: { grupoId: number }) {
   })
 
   const accesos = [
-    { id: 'planificacion', label: 'Planificación', detalle: 'Plan del año, unidades y clases' },
+    { id: 'planificacion', label: 'Planificación', detalle: 'Plan del año y clases' },
     { id: 'convivencia', label: 'Convivencia', detalle: 'Faltas leves y reportes' },
   ]
 

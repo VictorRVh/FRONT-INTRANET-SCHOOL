@@ -5,17 +5,23 @@ export const competenciaConfig: CrudConfig = {
   ruta: '/competencia',
   title: 'Competencias',
   singular: 'competencia',
-  description: 'Competencias CNEB (área curricular) y PCI (curso).',
+  description: 'Competencias CNEB (área curricular) y PCI (área académica).',
   queryKey: 'competencia',
   searchField: 'nombre_competencia',
-  searchPlaceholder: 'Buscar por nombre…',
+  searchPlaceholder: 'Buscar por nombre.',
   columns: [
     { key: 'nombre_competencia', label: 'Nombre' },
     { key: 'area_curricular_id', label: 'Área curricular', kind: 'relation', path: 'area_curricular.nombre' },
-    { key: 'curso_id', label: 'Curso' },
+    { key: 'area_academica_id', label: 'Área académica', kind: 'relation', path: 'area_academica.nombre' },
   ],
   fields: [
-    { name: 'curso_id', label: 'Curso', type: 'select', required: true, source: 'cursos' },
+    {
+      name: 'area_academica_id',
+      label: 'Área académica',
+      type: 'select',
+      required: true,
+      source: 'areasAcademicas',
+    },
     {
       name: 'area_curricular_id',
       label: 'Área curricular',
@@ -25,7 +31,11 @@ export const competenciaConfig: CrudConfig = {
     { name: 'nombre_competencia', label: 'Nombre', type: 'text', required: true, maxLength: 150 },
   ],
   selectSources: {
-    cursos: { resource: 'curso', labelField: 'nombre' },
+    areasAcademicas: {
+      resource: 'area-academica',
+      labelField: ['grado.nombre', 'nombre'],
+      sort: 'nombre',
+    },
     'areas-curriculares': { resource: 'area-curricular', labelField: 'nombre', sort: 'nombre' },
   },
 }

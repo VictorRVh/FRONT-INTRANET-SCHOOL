@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ArrowLeft, CalendarDots } from '@phosphor-icons/react'
+import { CalendarDots } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
-import { Button } from '@/components/ui/Button'
+import { usePageBack } from '@/components/ui/PageBackContext'
 import { CrudPage } from '@/features/crud/CrudPage'
 import type { CrudConfig } from '@/features/crud/types'
 import { periodoConfig } from '@/features/periodo/config'
@@ -16,6 +16,7 @@ export function AnioLectivoPage() {
   const { search } = useLocation()
   const params = new URLSearchParams(search)
   const [periodosDe, setPeriodosDe] = useState<{ id: number; nombre: string } | null>(null)
+  usePageBack(periodosDe ? { label: 'Volver', onClick: () => setPeriodosDe(null) } : null)
 
   const puedeVerAnios = useMenuPermissions('/anio-lectivo')?.ver ?? false
   const puedeVerPeriodos = useMenuPermissions('/periodo')?.ver ?? false
@@ -36,17 +37,7 @@ export function AnioLectivoPage() {
       title: `Periodos de ${periodosDe.nombre}`,
       fixedFields: { anio_lectivo_id: periodosDe.id },
     }
-    return (
-      <div>
-        <div className="mb-4">
-          <Button variant="secondary" onClick={() => setPeriodosDe(null)}>
-            <ArrowLeft size={16} weight="bold" />
-            Volver
-          </Button>
-        </div>
-        <CrudPage config={configPeriodos} />
-      </div>
-    )
+    return <CrudPage config={configPeriodos} />
   }
 
   return (

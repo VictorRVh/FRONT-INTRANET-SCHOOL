@@ -85,7 +85,7 @@ export function TabNavigation({
         ref={containerRef}
         className={
           compact
-            ? 'relative flex w-full items-center justify-center gap-2'
+            ? 'relative flex w-full items-center justify-start gap-2'
             : scrollable
               ? 'flex w-full min-w-0 flex-nowrap gap-2 overflow-x-auto'
               : 'mb-6 flex flex-wrap gap-2'
@@ -94,7 +94,7 @@ export function TabNavigation({
         <div
           role="tablist"
           aria-label={label}
-          className="flex min-w-0 items-center justify-center gap-2"
+          className="flex min-w-0 items-center justify-start gap-2"
         >
           {visibleItems.map((item) => {
             const isActive = item.id === selectedId
@@ -131,7 +131,7 @@ export function TabNavigation({
         {open && overflow && (
           <div
             role="menu"
-            className="absolute top-10 left-1/2 z-50 grid max-h-72 w-full -translate-x-1/2 grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-gray-100 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
+            className="absolute top-10 left-0 z-50 grid max-h-72 w-full grid-cols-1 gap-2 overflow-y-auto rounded-lg border border-gray-100 bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,.08)]"
           >
             {overflowItems.map((item) => (
               <button

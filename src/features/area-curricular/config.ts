@@ -8,7 +8,7 @@ export const areaCurricularConfig: CrudConfig = {
   description: 'Catálogo CNEB de áreas curriculares, organizado por nivel.',
   queryKey: 'area-curricular',
   searchField: 'nombre',
-  searchPlaceholder: 'Buscar por nombre…',
+  searchPlaceholder: 'Buscar por nombre.',
   columns: [
     { key: 'nombre', label: 'Nombre' },
     { key: 'codigo', label: 'Código' },

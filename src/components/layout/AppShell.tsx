@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { PageLoader } from '@/components/ui/PageLoader'
@@ -7,6 +7,8 @@ import { useAdminNavigation } from '@/features/administracion/useAdminNavigation
 import { useModuleNavigation } from '@/features/navigation/useModuleNavigation'
 import { useBreadcrumbs } from '@/features/navigation/useBreadcrumbs'
 import { isTreasuryModule, rootFromPath, tabId } from '@/features/navigation/modulos'
+import { PageBackContext } from '@/components/ui/PageBackContext'
+import type { PageBackValue } from '@/components/ui/PageBackContext'
 import { PageNavigationProvider } from '@/components/ui/PageNavigationContext'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -34,6 +36,8 @@ export function AppShell({ workspace }: AppShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1',
   )
+  const [pageBack, setPageBack] = useState<PageBackValue | null>(null)
+  const pageBackValue = useMemo(() => ({ back: pageBack, setBack: setPageBack }), [pageBack])
   const breadcrumbs = useBreadcrumbs()
   const { pathname: currentPath } = useLocation()
   const pathname = canonicalPath(currentPath)
@@ -91,7 +95,6 @@ export function AppShell({ workspace }: AppShellProps) {
         ? [
             { id: 'que-seneno', label: 'Qué enseño' },
             { id: 'plan-anio', label: 'Plan del año' },
-            { id: 'unidades', label: 'Unidades' },
             { id: 'clases', label: 'Clases' },
           ]
       : pathname === '/docente/evaluacion'
@@ -194,10 +197,12 @@ export function AppShell({ workspace }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen">
+    <PageBackContext.Provider value={pageBackValue}>
+      <div className="min-h-screen">
       <Navbar
         onMenuClick={() => setSidebarOpen(true)}
         breadcrumbs={breadcrumbs}
+        back={pageBack}
         sidebarCollapsed={sidebarCollapsed}
         workspaceSwitch={
           availableWorkspaces[otherWorkspace]
@@ -229,6 +234,7 @@ export function AppShell({ workspace }: AppShellProps) {
           </PageNavigationProvider>
         </div>
       </main>
-    </div>
+      </div>
+    </PageBackContext.Provider>
   )
 }

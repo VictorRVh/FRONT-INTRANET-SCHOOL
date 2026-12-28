@@ -1,4 +1,4 @@
-import { ArrowLeft, WarningCircle } from '@phosphor-icons/react'
+import { WarningCircle } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { usePageBack } from '@/components/ui/PageBackContext'
 import { Steps } from '@/components/ui/Steps'
 import { apiErrorMessage, fieldErrors, http, isValidationError } from '@/lib/http'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
@@ -70,6 +71,7 @@ interface Registro extends Record<string, unknown> { id?: number }
 export function PreinscripcionFumPage() {
   const permisos = useMenuPermissions('/preinscripcion')
   const navigate = useNavigate()
+  usePageBack({ label: 'Volver', onClick: () => navigate('/preinscripcion') })
   const queryClient = useQueryClient()
   const [params] = useSearchParams()
   const id = Number(params.get('id')) || null
@@ -248,7 +250,7 @@ export function PreinscripcionFumPage() {
 
   return (
     <div>
-      <PageHeader title="Formulario Único de Matrícula" description={id ? `Solicitud ${String(registro?.codigo_solicitud ?? id)}` : 'Nueva solicitud'} action={<Button variant="secondary" onClick={() => navigate('/preinscripcion')}><ArrowLeft size={16} /> Volver</Button>} />
+      <PageHeader title="Formulario Único de Matrícula" description={id ? `Solicitud ${String(registro?.codigo_solicitud ?? id)}` : 'Nueva solicitud'} />
       {descripcionError && <div role="alert" className="mb-4 flex gap-2 text-sm text-gray-700"><WarningCircle size={16} />{descripcionError}</div>}
       <Steps steps={pasos} current={etapa} onStepClick={(destino) => { if (destino <= etapa) setEtapa(destino) }} />
       <div className="mt-6 min-h-96 uppercase">

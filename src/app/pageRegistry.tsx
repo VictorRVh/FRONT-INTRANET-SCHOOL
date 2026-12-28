@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from 'react'
 import { ajusteExamenConfig } from '@/features/ajuste-examen/config'
 import { apoderadoConfig } from '@/features/apoderado/config'
+import { areaAcademicaConfig } from '@/features/area-academica/config'
 import { areaCurricularConfig } from '@/features/area-curricular/config'
 import { archivoEntregaConfig } from '@/features/archivo-entrega/config'
 import { asistenciaDetalleConfig } from '@/features/asistencia-detalle/config'
@@ -44,6 +45,7 @@ const crudConfigs: Array<[string, CrudConfig]> = [
   ['/grado', gradoConfig],
   ['/seccion', seccionConfig],
   ['/area-curricular', areaCurricularConfig],
+  ['/area-academica', areaAcademicaConfig],
   ['/curso', cursoConfig],
   ['/dia-semana', diaSemanaConfig],
   ['/bloque-horario', bloqueHorarioConfig],
@@ -155,6 +157,16 @@ export const PAGE_REGISTRY: Record<string, ComponentType> = {
   ),
   '/docente/evaluacion': lazy(() =>
     import('@/features/docente-portal/EvaluacionPage').then((m) => ({ default: m.EvaluacionPage })),
+  ),
+  '/docente/tutor/enfoques-transversales': lazy(() =>
+    import('@/features/docente-portal/TutorEnfoquesPage').then((m) => ({
+      default: m.TutorEnfoquesPage,
+    })),
+  ),
+  '/docente/informes': lazy(() =>
+    import('@/features/docente-portal/InformesAcademicosPage').then((m) => ({
+      default: m.InformesAcademicosPage,
+    })),
   ),
   '/docente/convivencia': lazy(() =>
     import('@/features/docente-portal/ConvivenciaPage').then((m) => ({
