@@ -85,11 +85,12 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Input
-            label="Correo o DNI"
+            label="Correo"
+            inputKind="text"
             type="text"
             autoComplete="username"
             required
-            placeholder="correo@institucion.pe o 12345678"
+            placeholder="correo@institucion.pe"
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
             maxLength={150}

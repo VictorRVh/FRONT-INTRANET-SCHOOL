@@ -26,10 +26,15 @@ export function Input({
   const autoId = useId()
   const inputId = id ?? autoId
   const labelNormalizado = label.trim().toLowerCase()
+  const esEtiquetaMixta =
+    labelNormalizado.includes('correo') ||
+    labelNormalizado.includes(' o ')
+  const esEtiquetaNumerica =
+    /^(dni\b|teléfono\b|telefono\b|celular\b|ruc\b|número\b|numero\b|número de\b|numero de\b|edad\b|orden\b|cantidad\b|capacidad\b|monto\b|precio\b|voucher\b)/.test(labelNormalizado)
   const esCampoNumerico =
-    inputKind === 'numeric' ||
-    type === 'number' ||
-    /\b(dni|teléfono|telefono|celular|ruc|número|numero|edad|orden|cantidad|capacidad|monto|precio|voucher)\b/.test(labelNormalizado)
+    inputKind !== undefined
+      ? inputKind === 'numeric'
+      : type === 'number' || (!esEtiquetaMixta && esEtiquetaNumerica)
   const tipoFinal = esCampoNumerico ? 'text' : type
   const modoEntrada = esCampoNumerico
     ? type === 'number'
