@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router-dom'
 import { setConflictHandler } from '@/lib/http'
+import { ApplicationErrorBoundary } from '@/features/errors/ApplicationErrorBoundary'
+import { FeedbackBadge } from '@/components/ui/FeedbackBadge'
 import { router } from './router'
 
 const queryClient = new QueryClient({
@@ -19,7 +21,10 @@ setConflictHandler(() => {
 export function Providers() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ApplicationErrorBoundary>
+        <RouterProvider router={router} />
+        <FeedbackBadge />
+      </ApplicationErrorBoundary>
     </QueryClientProvider>
   )
 }

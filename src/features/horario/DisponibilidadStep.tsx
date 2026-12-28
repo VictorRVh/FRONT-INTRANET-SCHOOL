@@ -59,13 +59,13 @@ export function DisponibilidadStep({
 
   const disponibilidadDocenteQuery = useApiList<Disponibilidad>(
     'disponibilidad-docente',
-    { fields: [{ field: 'docente_id', value: docenteActual!.id }] },
+    { fields: docenteActual ? [{ field: 'docente_id', value: docenteActual.id }] : [] },
     { enabled: modo === 'docente' && Boolean(docenteActual) },
   )
 
   const disponibilidadCursoQuery = useApiList<Disponibilidad>(
     'disponibilidad-asignatura',
-    { fields: [{ field: 'area_academica_id', value: areaActual!.area_academica_id }] },
+    { fields: areaActual ? [{ field: 'area_academica_id', value: areaActual.area_academica_id }] : [] },
     { enabled: modo === 'asignatura' && Boolean(areaActual) },
   )
 
@@ -100,8 +100,10 @@ export function DisponibilidadStep({
           seleccionar: setDocenteId,
           vacio: 'No hay docentes registrados.',
           query: disponibilidadDocenteQuery,
-          guardar: (slots: SlotDisponibilidad[]) =>
-            horarioApi.guardarDisponibilidadDocente(docenteActual!.id, slots),
+          guardar: (slots: SlotDisponibilidad[]) => {
+            if (!docenteActual) throw new Error('Selecciona un docente.')
+            return horarioApi.guardarDisponibilidadDocente(docenteActual.id, slots)
+          },
           invalidar: ['disponibilidad-docente'],
         }
       : {
@@ -115,8 +117,10 @@ export function DisponibilidadStep({
           seleccionar: setAreaAcademicaId,
           vacio: 'El grado no tiene asignaturas registradas.',
           query: disponibilidadCursoQuery,
-          guardar: (slots: SlotDisponibilidad[]) =>
-            horarioApi.guardarDisponibilidadAsignatura(areaActual!.area_academica_id, slots),
+          guardar: (slots: SlotDisponibilidad[]) => {
+            if (!areaActual) throw new Error('Selecciona un área académica.')
+            return horarioApi.guardarDisponibilidadAsignatura(areaActual.area_academica_id, slots)
+          },
           invalidar: ['disponibilidad-asignatura'],
         }
 

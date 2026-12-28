@@ -19,6 +19,8 @@ import { CellValue } from './CellValue'
 import { CrudDetailModal } from './CrudDetailModal'
 import { CrudFormModal } from './CrudFormModal'
 import type { CrudConfig } from './types'
+import { useFeedbackStore } from '@/stores/feedback'
+import { apiErrorMessage } from '@/lib/http'
 
 interface CrudPageProps {
   config: CrudConfig
@@ -40,6 +42,7 @@ export function CrudPage({
 }: CrudPageProps) {
   const perms = useMenuPermissions(config.ruta)
   const queryClient = useQueryClient()
+  const showFeedback = useFeedbackStore((state) => state.show)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
   const [detailId, setDetailId] = useState<number | null>(null)
@@ -80,6 +83,10 @@ export function CrudPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [config.queryKey] })
       setDeleting(null)
+      showFeedback('success', 'Registro eliminado.')
+    },
+    onError: (error) => {
+      showFeedback('error', apiErrorMessage(error, 'No se pudo eliminar el registro.'))
     },
   })
 

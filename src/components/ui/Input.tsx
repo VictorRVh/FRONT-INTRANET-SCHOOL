@@ -5,6 +5,8 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
   labelHidden?: boolean
+  hint?: string
+  inputKind?: 'text' | 'numeric'
 }
 
 export function Input({
@@ -12,11 +14,50 @@ export function Input({
   error,
   id,
   labelHidden = false,
+  hint,
+  inputKind,
   className = '',
+  onChange,
+  placeholder,
+  inputMode,
+  type,
   ...props
 }: InputProps) {
   const autoId = useId()
   const inputId = id ?? autoId
+  const labelNormalizado = label.trim().toLowerCase()
+  const esCampoNumerico =
+    inputKind === 'numeric' ||
+    type === 'number' ||
+    /\b(dni|teléfono|telefono|celular|ruc|número|numero|edad|orden|cantidad|capacidad|monto|precio|voucher)\b/.test(labelNormalizado)
+  const tipoFinal = esCampoNumerico ? 'text' : type
+  const modoEntrada = esCampoNumerico
+    ? type === 'number'
+      ? 'decimal'
+      : 'numeric'
+    : inputMode
+  const ayudaFinal =
+    hint ??
+    (labelNormalizado === 'dni'
+      ? 'Ej. 12345678'
+      : esCampoNumerico
+        ? 'Solo números'
+        : undefined)
+  const placeholderFinal = placeholder ?? ayudaFinal
+
+  function manejarCambio(event: React.ChangeEvent<HTMLInputElement>) {
+    if (esCampoNumerico) {
+      let valor = type === 'number'
+        ? event.target.value.replace(/[^\d.,]/g, '').replace(',', '.')
+        : event.target.value.replace(/\D/g, '')
+      if (type === 'number') {
+        const partes = valor.split('.')
+        valor = partes.length > 1 ? `${partes.shift()}${partes.length ? `.${partes.join('')}` : ''}` : valor
+      }
+      if (valor !== event.target.value) event.target.value = valor
+    }
+    onChange?.(event)
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -28,12 +69,22 @@ export function Input({
       </label>
       <input
         id={inputId}
+        type={tipoFinal}
+        inputMode={modoEntrada}
         aria-invalid={error ? true : undefined}
-        className={`h-8 w-full rounded-lg border border-gray-500 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:outline-2 focus:outline-offset-1 disabled:opacity-50 ${
+        aria-describedby={hint ? `${inputId}-hint` : undefined}
+        onChange={manejarCambio}
+        placeholder={placeholderFinal}
+        className={`h-8 w-full rounded-lg border border-gray-300 bg-gray-75 px-4 text-sm text-gray-900 placeholder:text-gray-600 focus:border-gray-500 focus:outline-2 focus:outline-offset-1 disabled:opacity-50 ${
           error ? 'focus:outline-gray-900' : 'focus:outline-gray-500'
         } ${className}`}
         {...props}
       />
+      {hint && (
+        <p id={`${inputId}-hint`} className="text-xs text-gray-600">
+          {hint}
+        </p>
+      )}
       {error && <p className="text-xs text-gray-700">{error}</p>}
     </div>
   )

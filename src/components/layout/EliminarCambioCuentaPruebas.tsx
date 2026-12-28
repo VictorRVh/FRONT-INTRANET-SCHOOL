@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { apiErrorMessage, http, TOKEN_KEY } from '@/lib/http'
 import type { Envelope } from '@/lib/types'
 import { useAuthStore } from '@/stores/auth'
+import { fetchMe } from '@/features/shared/api'
 
 interface RolPrueba {
   nombre: string
@@ -15,6 +16,8 @@ export function EliminarCambioCuentaPruebas() {
   const usuario = useAuthStore((state) => state.usuario)
   const token = useAuthStore((state) => state.token)
   const setToken = useAuthStore((state) => state.setToken)
+  const setSession = useAuthStore((state) => state.setSession)
+  const clearSession = useAuthStore((state) => state.clearSession)
   const [changing, setChanging] = useState(false)
   const [error, setError] = useState('')
 
@@ -55,12 +58,17 @@ export function EliminarCambioCuentaPruebas() {
         '/dev/cambio-rol/cambiar',
         { rol: slug },
       )
-      if (useAuthStore.getState().token !== token || localStorage.getItem(TOKEN_KEY) !== token) {
+      if (!data.data.token) {
         setChanging(false)
+        setError('No se recibió una sesión nueva.')
         return
       }
       queryClient.clear()
+      clearSession()
       setToken(data.data.token)
+      const usuarioNuevo = await fetchMe()
+      setSession(usuarioNuevo)
+      void queryClient.invalidateQueries()
       window.location.assign('/')
     } catch (err) {
       setError(apiErrorMessage(err))

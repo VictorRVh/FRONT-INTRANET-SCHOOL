@@ -1,12 +1,13 @@
 import { SignOut, User } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { NotificationsBell } from '@/features/notificaciones/NotificationsBell'
 import { useAuthStore } from '@/stores/auth'
 
 export function ProfileMenu() {
   const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
 
@@ -20,7 +21,10 @@ export function ProfileMenu() {
   function handleLogout() {
     clearSession()
     queryClient.clear()
-    navigate('/login', { replace: true })
+    const workspace = location.pathname.startsWith('/aula-virtual')
+      ? 'aula-virtual'
+      : 'intranet'
+    navigate(`/login?workspace=${workspace}`, { replace: true })
   }
 
   function handleProfile() {

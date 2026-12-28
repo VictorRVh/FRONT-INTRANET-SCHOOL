@@ -12,6 +12,7 @@ export function setConflictHandler(handler: () => void): void {
 
 export const http = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30_000,
 })
 
 /**
@@ -56,7 +57,11 @@ http.interceptors.response.use(
 
 export function apiErrorMessage(error: unknown, fallback = 'Error de conexión'): string {
   if (axios.isAxiosError(error)) {
-    if (!error.response) return 'Error de conexión'
+    if (!error.response) {
+      return error.code === 'ECONNABORTED'
+        ? 'La solicitud tardó demasiado.'
+        : 'Error de conexión'
+    }
     return error.response.data?.message || fallback
   }
   return fallback

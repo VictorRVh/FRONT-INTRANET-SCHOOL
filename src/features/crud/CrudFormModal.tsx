@@ -14,6 +14,7 @@ import type { Envelope } from '@/lib/types'
 import { storeOne, updateOne } from '../shared/api'
 import { useSelectOptions } from './useSelectOptions'
 import type { CrudConfig, FieldConfig } from './types'
+import { useFeedbackStore } from '@/stores/feedback'
 
 interface CrudFormModalProps {
   config: CrudConfig
@@ -148,6 +149,7 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
 
 export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
   const queryClient = useQueryClient()
+  const showFeedback = useFeedbackStore((state) => state.show)
   const { options: sourceOptions, loading: sourcesLoading, error: sourcesError } = useSelectOptions(config.selectSources)
 
   const [values, setValues] = useState<FormValues>(() => {
@@ -176,7 +178,11 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
         void queryClient.invalidateQueries({ queryKey: ['periodo'] })
         void queryClient.invalidateQueries({ queryKey: ['historial-matricula'] })
       }
+      showFeedback('success', record ? 'Cambios guardados.' : 'Registro creado.')
       onClose()
+    },
+    onError: (error) => {
+      showFeedback('error', apiErrorMessage(error, 'No se pudo guardar el registro.'))
     },
   })
 
@@ -480,6 +486,7 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
               <div className={field.fullWidth ? 'col-span-full' : undefined}>
                 <Input
                   label={field.label}
+                  inputKind={field.type === 'number' || esDni ? 'numeric' : 'text'}
                   type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'datetime' ? 'datetime-local' : 'text'}
                   step={field.type === 'number' ? 'any' : undefined}
                   value={String(values[field.name] ?? '')}

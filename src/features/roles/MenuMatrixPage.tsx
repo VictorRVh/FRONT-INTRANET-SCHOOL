@@ -6,7 +6,6 @@ import { ListError } from '@/features/shared/ListError'
 import { Spinner } from '@/components/ui/Spinner'
 import { useRolesSelect } from '@/features/shared/useRolesSelect'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
-import { apiErrorMessage } from '@/lib/http'
 import type { Rol } from '@/lib/types'
 import { flattenTree, rolesApi } from '@/features/shared/api'
 import type { MenuRolPivot, MenuTreeNode } from '@/features/shared/api'
@@ -21,6 +20,8 @@ import {
   visibleRoots,
 } from './access'
 import type { AccessState, PresetId } from './access'
+import { useFeedbackStore } from '@/stores/feedback'
+import { apiErrorMessage } from '@/lib/http'
 
 type MatrixState = Record<number, Record<number, MenuRolPivot>>
 type AreaFilter = 'Todas' | 'Dirección' | 'Académica' | 'Bienestar' | 'Admin' | 'Comunidad'
@@ -101,6 +102,7 @@ function setKeySubtree(
 }
 
 export function MenuMatrixPage() {
+  const showFeedback = useFeedbackStore((state) => state.show)
   const menuPerms = useMenuPermissions('/roles')
   const canEdit = Boolean(menuPerms?.editar)
 
@@ -118,7 +120,7 @@ export function MenuMatrixPage() {
   const [activeModuleId, setActiveModuleId] = useState<number | null>(null)
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('Todas')
   const [popover, setPopover] = useState<PopoverState | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<unknown>(null)
 
   useEffect(() => {
     if (!arbol || roles.length === 0) return
@@ -201,8 +203,15 @@ export function MenuMatrixPage() {
       setSaved(vars.snapshot)
       setSaveError(null)
       setPopover(null)
+      showFeedback('success', 'Permisos guardados.')
+      void arbolQuery.refetch()
+      void rolesQuery.refetch()
     },
-    onError: (error) => setSaveError(apiErrorMessage(error)),
+    onMutate: () => setSaveError(null),
+    onError: (error) => {
+      setSaveError(error)
+      showFeedback('error', apiErrorMessage(error, 'No se pudieron guardar los permisos.'))
+    },
   })
 
   function updateCell(
@@ -357,9 +366,9 @@ export function MenuMatrixPage() {
         </div>
       </div>
 
-      {saveError && (
+      {saveError !== null && (
         <div className="mb-4">
-          <FormError error={new Error(saveError)} />
+          <FormError error={saveError} />
         </div>
       )}
 

@@ -34,7 +34,7 @@ export function HorarioStep({
 
   const grillaQuery = useApiPost<Grilla>(
     '/academico/horario/grilla',
-    { anio_lectivo_id: anioId, aula_id: aulaActual!.id, tipo },
+    { anio_lectivo_id: anioId, aula_id: aulaActual?.id, tipo },
     { enabled: Boolean(aulaActual) },
   )
 
@@ -65,7 +65,7 @@ export function HorarioStep({
   )
 
   return (
-    <QueryState queries={[aulasQuery, grillaQuery]}>
+    <QueryState queries={[aulasQuery, ...(aulaActual ? [grillaQuery] : [])]}>
       {!aulaActual ? (
         <p className="py-8 text-center text-sm text-gray-600">
           El grado no tiene aulas en el año lectivo seleccionado.

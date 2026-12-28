@@ -34,18 +34,20 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
 
   const verificacionQuery = useApiPost<Verificacion>(
     '/academico/horario/verificar',
-    { anio_lectivo_id: anioId, aula_id: aulaActual!.id },
+    { anio_lectivo_id: anioId, aula_id: aulaActual?.id },
     { enabled: Boolean(aulaActual) },
   )
 
   const generar = useMutation({
-    mutationFn: (reemplazar: boolean) =>
-      horarioApi.generar({
+    mutationFn: (reemplazar: boolean) => {
+      if (!aulaActual) throw new Error('Selecciona un aula.')
+      return horarioApi.generar({
         anio_lectivo_id: anioId,
-        aula_id: aulaActual!.id,
+        aula_id: aulaActual.id,
         tipo,
         reemplazar,
-      }),
+      })
+    },
     onSuccess: (resultado) => {
       setConfirmarReemplazo(false)
       onGenerated(resultado)

@@ -62,7 +62,7 @@ export function HorarioPage() {
 
   const gradosQuery = useApiList<Grado>(
     'grado',
-    { fields: [{ field: 'nivel_id', value: nivelActual!.id }] },
+    { fields: nivelActual ? [{ field: 'nivel_id', value: nivelActual.id }] : [] },
     { enabled: puedeVer && Boolean(nivelActual) },
   )
 
@@ -100,7 +100,7 @@ export function HorarioPage() {
         }
       />
 
-      <QueryState queries={[aniosQuery, nivelesQuery, diasQuery, bloquesQuery]}>
+      <QueryState queries={[aniosQuery, nivelesQuery, diasQuery, bloquesQuery, ...(nivelActual ? [gradosQuery] : [])]}>
         <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Select
             label="Año lectivo"
