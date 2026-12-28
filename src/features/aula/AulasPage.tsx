@@ -53,18 +53,23 @@ export function AulasPage() {
   )
 
   const aniosData = aniosQuery.data?.data
-  // Último año lectivo creado (la lista viene ordenada por id desc).
-  const ultimoAnio = aniosData?.[0]
+  // Año lectivo activo; si ninguno está marcado, el más reciente por nombre.
+  const anioVigente = useMemo(() => {
+    const listaAnios = aniosData ?? []
+    return (
+      listaAnios.find((anio) => anio.activo) ??
+      [...listaAnios].sort((a, b) => b.nombre.localeCompare(a.nombre))[0]
+    )
+  }, [aniosData])
 
   const aulaConfigFiltrada = useMemo<CrudConfig>(() => {
     const listaAnios = aniosData ?? []
-    const ultimo = listaAnios[0]
     const nivelActual = niveles.find((nivel) => nivel.nombre === nivelFilter)
     return {
       ...aulaConfig,
       fields: aulaConfig.fields.map((field) => {
-        if (field.name === 'anio_lectivo_id' && ultimo) {
-          return { ...field, defaultValue: ultimo.id }
+        if (field.name === 'anio_lectivo_id' && anioVigente) {
+          return { ...field, defaultValue: anioVigente.id }
         }
         if (field.name === 'nivel_id' && nivelActual) {
           return { ...field, defaultValue: nivelActual.id }
@@ -79,7 +84,7 @@ export function AulasPage() {
         {
           field: 'anio_lectivo_id',
           label: 'Año lectivo',
-          defaultValue: ultimo ? String(ultimo.id) : '',
+          defaultValue: anioVigente ? String(anioVigente.id) : '',
           options: [
             { value: '', label: 'Todos los años' },
             ...listaAnios.map((anio) => ({
@@ -90,7 +95,7 @@ export function AulasPage() {
         },
       ],
     }
-  }, [aniosData, nivelFilter, niveles])
+  }, [aniosData, anioVigente, nivelFilter, niveles])
 
   const aulaQuery = useQuery({
     queryKey: ['aula', 'view', aulaId],
@@ -140,7 +145,7 @@ export function AulasPage() {
   return (
     <div>
       <CrudPage
-        key={ultimoAnio?.id ?? 'sin-anio'}
+        key={anioVigente?.id ?? 'sin-anio'}
         config={aulaConfigFiltrada}
         headerExtra={
           <Select
