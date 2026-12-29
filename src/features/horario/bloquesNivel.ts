@@ -11,6 +11,6 @@ export function bloquesNivelConfig(nivel: string): CrudConfig {
     title: 'Bloques de horario',
     singular: 'bloque de horario',
     queryKey: 'bloque-horario',
-    fixedFields: { ...bloqueHorarioConfig.fixedFields, nivel },
+    fixedFields: { ...(bloqueHorarioConfig.fixedFields ?? {}), nivel },
   }
 }

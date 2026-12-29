@@ -13,6 +13,7 @@ import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import type { ResultadoGeneracion } from '@/features/shared/api'
 import { BloquesNivelModal } from './BloquesNivelModal'
+import { DiasSemanaModal } from './DiasSemanaModal'
 import { DisponibilidadStep } from './DisponibilidadStep'
 import { GenerarStep } from './GenerarStep'
 import { HorarioStep } from './HorarioStep'
@@ -44,6 +45,7 @@ export function HorarioPage() {
   const [resultado, setResultado] = useState<ResultadoGeneracion | null>(null)
   const [aulaGeneradaId, setAulaGeneradaId] = useState<number | null>(null)
   const [bloquesOpen, setBloquesOpen] = useState(false)
+  const [diasOpen, setDiasOpen] = useState(false)
 
   const aniosQuery = useApiList<AnioLectivoResumen>(
     'anio-lectivo',
@@ -92,11 +94,16 @@ export function HorarioPage() {
       <PageHeader
         title="Horario"
         action={
-          nivelActual && (permisosBloques?.ver || canEdit || canCreate) ? (
-            <Button variant="secondary" onClick={() => setBloquesOpen(true)}>
-              <Clock size={16} /> Bloques
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" onClick={() => setDiasOpen(true)}>
+              <Clock size={16} /> Días
             </Button>
-          ) : undefined
+            {nivelActual && (permisosBloques?.ver || canEdit || canCreate) ? (
+              <Button variant="secondary" onClick={() => setBloquesOpen(true)}>
+                <Clock size={16} /> Bloques
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
@@ -227,8 +234,14 @@ export function HorarioPage() {
       </QueryState>
 
       {bloquesOpen && nivelActual ? (
-        <BloquesNivelModal nivel={nivelActual.nombre} onClose={() => setBloquesOpen(false)} />
+        <BloquesNivelModal
+          nivel={nivelActual.nombre}
+          niveles={niveles}
+          onClose={() => setBloquesOpen(false)}
+        />
       ) : null}
+
+      {diasOpen ? <DiasSemanaModal onClose={() => setDiasOpen(false)} /> : null}
     </div>
   )
 }

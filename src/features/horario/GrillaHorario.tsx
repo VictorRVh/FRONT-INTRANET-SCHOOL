@@ -41,16 +41,23 @@ export function GrillaHorario({
           </tr>
         </thead>
         <tbody>
-          {bloques.map((bloque) => (
-            <tr key={bloque.id} className="border-t border-gray-100">
+          {bloques.map((bloque) => {
+            const receso = (bloque.tipo ?? '').trim().toLowerCase() === 'receso'
+            return (
+            <tr key={bloque.id} className={`border-t border-gray-100 ${receso ? 'bg-gray-50' : ''}`}>
               <th className="whitespace-nowrap px-4 py-2 text-left align-top font-medium text-gray-900">
                 {bloque.nombre}
+                {receso ? (
+                  <span className="ml-2 rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600">
+                    Receso
+                  </span>
+                ) : null}
                 <span
                   className={
                     horas === 'inline' ? 'ml-2 font-normal text-gray-600' : 'block font-normal text-gray-600'
                   }
                 >
-                  {bloque.hora_inicio.slice(0, 5)}–{bloque.hora_fin.slice(0, 5)}
+                  {bloque.hora_inicio.slice(0, 5)}-{bloque.hora_fin.slice(0, 5)}
                 </span>
               </th>
               {dias.map((dia) => (
@@ -59,7 +66,8 @@ export function GrillaHorario({
                 </td>
               ))}
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

@@ -83,6 +83,8 @@ export interface SelectSource {
   resource: string
   /** Campo(s) para armar la etiqueta; admite rutas anidadas como 'nivel.nombre' */
   labelField: string | string[]
+  /** Campo cuyo valor se envía (default 'id'). Útil para guardar texto (ej. 'nombre'). */
+  valueField?: string
   /** Campo por el que ordenar la lista de opciones (default 'id') */
   sort?: string
   /** Filtros del listado del recurso, ej. [{ field: 'rol_id', value: 7 }] */

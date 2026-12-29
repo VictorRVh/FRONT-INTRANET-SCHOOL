@@ -39,7 +39,10 @@ export function DisponibilidadGrid({
         bloques.map((bloque) => ({
           dia_semana_id: dia.id,
           bloque_horario_id: bloque.id,
-          disponible: !noDisponibles.has(claveSlot(dia.id, bloque.id)),
+          disponible:
+            (bloque.tipo ?? '').trim().toLowerCase() === 'receso'
+              ? false
+              : !noDisponibles.has(claveSlot(dia.id, bloque.id)),
         })),
       )
       return onSave(slots)
@@ -49,6 +52,7 @@ export function DisponibilidadGrid({
 
   function alternar(dia: DiaSemana, bloque: BloqueHorario) {
     if (!canEdit || !dia.laborable) return
+    if ((bloque.tipo ?? '').trim().toLowerCase() === 'receso') return
     const clave = claveSlot(dia.id, bloque.id)
     setNoDisponibles((prev) => {
       const next = new Set(prev)
@@ -69,6 +73,9 @@ export function DisponibilidadGrid({
         bloques={bloques}
         cellClassName={() => 'px-2 py-2 text-center'}
         renderCelda={(dia, bloque) => {
+          if ((bloque.tipo ?? '').trim().toLowerCase() === 'receso') {
+            return <span className="text-[12px] text-gray-500">Receso</span>
+          }
           const habilitado = dia.laborable
           const disponible = !noDisponibles.has(claveSlot(dia.id, bloque.id))
           return (

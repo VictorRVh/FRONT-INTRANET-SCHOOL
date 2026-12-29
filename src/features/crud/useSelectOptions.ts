@@ -38,7 +38,13 @@ export function useSelectOptions(sources: Record<string, SelectSource> | undefin
         })
         .filter(Boolean)
         .join(' ')
-      return { value: String(row.id), label: label || String(row.id), meta: row }
+      const rawValue = source.valueField
+        ? source.valueField.includes('.')
+          ? getNestedValue(row, source.valueField)
+          : row[source.valueField]
+        : row.id
+      const optionValue = String(rawValue ?? '')
+      return { value: optionValue, label: label || optionValue, meta: row }
     })
   })
 

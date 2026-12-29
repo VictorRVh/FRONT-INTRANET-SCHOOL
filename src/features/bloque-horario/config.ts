@@ -22,9 +22,35 @@ export const bloqueHorarioConfig: CrudConfig = {
     { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 50 },
     { name: 'hora_inicio', label: 'Hora de inicio', type: 'text', required: true, maxLength: 8, placeholder: '08:00' },
     { name: 'hora_fin', label: 'Hora de fin', type: 'text', required: true, maxLength: 8, placeholder: '08:45' },
-    { name: 'nivel', label: 'Nivel', type: 'text', maxLength: 20, placeholder: 'ej. primaria' },
-    { name: 'tipo', label: 'Tipo', type: 'text', maxLength: 20, placeholder: 'ej. clase' },
+    { name: 'nivel', label: 'Nivel', type: 'select', source: 'niveles' },
+    {
+      name: 'tipo',
+      label: 'Tipo',
+      type: 'select',
+      required: true,
+      defaultValue: 'clase',
+      options: [
+        { value: 'clase', label: 'Clase' },
+        { value: 'receso', label: 'Receso' },
+      ],
+    },
     { name: 'orden', label: 'Orden', type: 'number' },
     { name: 'activo', label: 'Activo', type: 'checkbox', defaultValue: true },
   ],
+  selectSources: {
+    niveles: {
+      resource: 'nivel',
+      labelField: 'nombre',
+      valueField: 'nombre',
+      sort: 'orden',
+    },
+  },
+  beforeSubmit: (payload) => ({
+    ...payload,
+    tipo: String(payload.tipo ?? 'clase').trim().toLowerCase(),
+    nivel:
+      payload.nivel === null || payload.nivel === undefined || payload.nivel === ''
+        ? null
+        : String(payload.nivel).trim(),
+  }),
 }

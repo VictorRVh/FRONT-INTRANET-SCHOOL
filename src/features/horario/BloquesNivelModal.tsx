@@ -7,31 +7,38 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
 import type { DataTableColumn } from '@/components/ui/DataTable'
 import { Modal } from '@/components/ui/Modal'
+import { Select } from '@/components/ui/Select'
 import { CrudFormModal } from '@/features/crud/CrudFormModal'
 import { FormError } from '@/features/shared/FormError'
 import { QueryState } from '@/features/shared/QueryState'
 import { deleteOne, storeOne } from '@/features/shared/api'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
-import type { BloqueHorario } from '@/features/shared/api'
+import type { BloqueHorario, Nivel } from '@/features/shared/api'
 import { bloquesNivelConfig } from './bloquesNivel'
 import { useBloquesNivel } from './api'
 
 interface BloquesNivelModalProps {
   nivel: string
+  niveles: Nivel[]
   onClose: () => void
 }
 
-export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
+function esReceso(bloque: BloqueHorario): boolean {
+  return (bloque.tipo ?? '').trim().toLowerCase() === 'receso'
+}
+
+export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModalProps) {
   const queryClient = useQueryClient()
   // Permite gestionar bloques desde Horario aunque el rol no tenga el menú propio.
   const permisosBloque = useMenuPermissions('/bloque-horario')
   const permisosHorario = useMenuPermissions('/horario')
   const permisos = permisosBloque ?? permisosHorario
-  const { query, propios, generales } = useBloquesNivel(nivel)
+  const [nivelSeleccionado, setNivelSeleccionado] = useState(nivel)
+  const { query, propios, generales } = useBloquesNivel(nivelSeleccionado)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
   const [deleting, setDeleting] = useState<BloqueHorario | null>(null)
-  const config = useMemo(() => bloquesNivelConfig(nivel), [nivel])
+  const config = useMemo(() => bloquesNivelConfig(nivelSeleccionado), [nivelSeleccionado])
 
   function invalidar() {
     void queryClient.invalidateQueries({ queryKey: ['horario', 'bloques'] })
@@ -48,7 +55,7 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
           tipo: bloque.tipo,
           orden: bloque.orden,
           activo: bloque.activo ?? true,
-          nivel,
+          nivel: nivelSeleccionado,
         })
       }
     },
@@ -64,7 +71,14 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
   })
 
   function abrirFormulario(bloque: BloqueHorario | null) {
-    setEditing(bloque ? (bloque as unknown as Record<string, unknown>) : null)
+    setEditing(
+      bloque
+        ? {
+            ...(bloque as unknown as Record<string, unknown>),
+            tipo: (bloque.tipo ?? 'clase').trim().toLowerCase(),
+          }
+        : null,
+    )
     setFormOpen(true)
   }
 
@@ -87,6 +101,15 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
       ),
     },
     { key: 'orden', label: 'Orden' },
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      render: (bloque) => (
+        <span className={esReceso(bloque) ? 'font-medium text-gray-900' : 'text-gray-700'}>
+          {esReceso(bloque) ? 'Receso' : 'Clase'}
+        </span>
+      ),
+    },
     {
       key: 'activo',
       label: 'Activo',
@@ -125,7 +148,7 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
   return (
     <Modal
       open
-      title={`Bloques — ${nivel}`}
+      title={`Bloques - ${nivelSeleccionado}`}
       onClose={onClose}
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -134,13 +157,21 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
       }
     >
       <div className="flex flex-col gap-4">
+        {niveles.length > 0 ? (
+          <Select
+            label="Nivel"
+            options={niveles.map((item) => ({ value: item.nombre, label: item.nombre }))}
+            value={nivelSeleccionado}
+            onChange={(event) => setNivelSeleccionado(event.target.value)}
+          />
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-gray-600">
             {propios.length === 0
               ? generales.length > 0
                 ? 'Este nivel aún no tiene bloques propios; se usan los generales.'
                 : 'Este nivel aún no tiene bloques propios.'
-              : `${propios.length} bloque${propios.length === 1 ? '' : 's'} de ${nivel}.`}
+              : `${propios.length} bloque${propios.length === 1 ? '' : 's'} de ${nivelSeleccionado}.`}
           </p>
           <div className="flex items-center gap-2">
             {puedeCopiar && permisos?.crear ? (

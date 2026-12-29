@@ -144,8 +144,11 @@ export function HorarioStep({
                   }`
                 }
                 renderCelda={(dia, bloque) => {
+                  if ((bloque.tipo ?? '').trim().toLowerCase() === 'receso') {
+                    return <span className="text-[12px] font-medium text-gray-500">Receso</span>
+                  }
                   const detalle = porSlot.get(claveSlot(dia.id, bloque.id))
-                  if (!detalle) return <span className="text-gray-300">—</span>
+                  if (!detalle) return <span className="text-gray-300">-</span>
                   return (
                     <div title={`${detalle.curso ?? ''} · ${detalle.docente ?? ''}`}>
                       <p className="font-medium text-gray-900">{detalle.curso ?? 'Asignatura'}</p>
