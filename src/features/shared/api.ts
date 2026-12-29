@@ -521,6 +521,18 @@ export async function updateProfile(payload: ProfilePayload): Promise<Usuario> {
   return data.data
 }
 
+export async function uploadAvatar(file: File): Promise<Usuario> {
+  const form = new FormData()
+  form.append('avatar', file)
+  const { data } = await http.post<Envelope<Usuario>>('/usuario/upload-avatar', form)
+  return data.data
+}
+
+export async function removeAvatar(): Promise<Usuario> {
+  const { data } = await http.post<Envelope<Usuario>>('/usuario/remove-avatar', {})
+  return data.data
+}
+
 /* ─────────────────────── Institucion ────────────────────── */
 
 export const institucionApi = {
