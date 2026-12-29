@@ -6,11 +6,12 @@ export type WorkspaceId = 'intranet' | 'aula-virtual'
 export const DOCENTE_INTRANET_ROUTES = [
   '/docente/hoy',
   '/docente/grupos',
+  '/docente/planificacion',
   '/docente/evaluacion',
   '/docente/asistencia',
+  '/docente/horario',
   '/docente/tutor/enfoques-transversales',
   '/docente/informes',
-  '/docente/convivencia',
 ] as const
 
 export const DOCENTE_AULA_ROUTES = ['/docente/aula-virtual'] as const
@@ -23,9 +24,10 @@ export const AULA_WORKSPACE_ROUTES = [
 const DOCENTE_ROUTE_LABELS: Record<string, string> = {
   '/docente/hoy': 'Inicio',
   '/docente/grupos': 'Mis asignaciones',
-  '/docente/evaluacion': 'Registro de notas',
+  '/docente/planificacion': 'Programación de sesiones',
+  '/docente/evaluacion': 'Notas',
   '/docente/asistencia': 'Asistencia',
-  '/docente/convivencia': 'Convivencia escolar',
+  '/docente/horario': 'Horario',
   '/docente/informes': 'Informes académicos',
   '/docente/tutor/enfoques-transversales': 'Evaluación de Enfoques Transversales',
   '/docente/aula-virtual': 'Aula Virtual',

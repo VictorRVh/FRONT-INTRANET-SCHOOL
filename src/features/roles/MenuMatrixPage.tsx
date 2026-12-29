@@ -21,7 +21,6 @@ import {
 } from './access'
 import type { AccessState, PresetId } from './access'
 import { useFeedbackStore } from '@/stores/feedback'
-import { apiErrorMessage } from '@/lib/http'
 
 type MatrixState = Record<number, Record<number, MenuRolPivot>>
 type AreaFilter = 'Todas' | 'Dirección' | 'Académica' | 'Bienestar' | 'Admin' | 'Comunidad'
@@ -210,7 +209,6 @@ export function MenuMatrixPage() {
     onMutate: () => setSaveError(null),
     onError: (error) => {
       setSaveError(error)
-      showFeedback('error', apiErrorMessage(error, 'No se pudieron guardar los permisos.'))
     },
   })
 

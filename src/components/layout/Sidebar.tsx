@@ -95,13 +95,34 @@ const INFORMES_DOCENTE_MENU: Menu = {
   permisos: { ver: true, crear: false, editar: false, eliminar: false },
 }
 
+const PROGRAMACION_DOCENTE_MENU: Menu = {
+  id: -8,
+  menu_padre_id: null,
+  nombre: 'Programación de sesiones',
+  icono: 'calendar-event',
+  ruta: '/docente/planificacion',
+  orden: 0,
+  permisos: { ver: true, crear: false, editar: false, eliminar: false },
+}
+
+const HORARIO_DOCENTE_MENU: Menu = {
+  id: -9,
+  menu_padre_id: null,
+  nombre: 'Horario',
+  icono: 'clock',
+  ruta: '/docente/horario',
+  orden: 0,
+  permisos: { ver: true, crear: false, editar: false, eliminar: false },
+}
+
 /** Orden de los apartados de Intranet del docente. */
 const ORDEN_DOCENTE_INTRANET: Record<string, number> = {
   '/docente/hoy': 0,
   '/docente/grupos': 1,
-  '/docente/evaluacion': 2,
+  '/docente/planificacion': 2,
   '/docente/asistencia': 3,
-  '/docente/convivencia': 4,
+  '/docente/horario': 4,
+  '/docente/evaluacion': 5,
 }
 
 function isAdminRoot(menu: Menu) {
@@ -278,6 +299,9 @@ export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: Sideb
   const allMenus = useAuthStore((state) => state.menus)
   const superAdmin = useAuthStore((state) => state.usuario?.rol?.slug === 'super_admin')
   const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
+  const puedeVerConvivencia =
+    workspace === 'intranet' &&
+    (rolSlug === 'control-diario' || rolSlug === 'bienestar-estudiantil')
   const workspaceMenus = menusForWorkspace(allMenus, workspace, rolSlug)
   const menus = workspaceMenus.filter(
     (menu) => !isHiddenMenu(menu) && !(superAdmin && menu.ruta === '/estudiante/aula-virtual'),
@@ -387,7 +411,19 @@ export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: Sideb
         </button>
 
         <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-4 lg:overflow-visible">
-          {esDocente && workspace === 'aula-virtual' ? (
+          {puedeVerConvivencia ? (
+            <NavLink
+              to={pathInWorkspace(workspace, '/docente/convivencia')}
+              onClick={onClose}
+              title={collapsed ? 'Convivencia escolar' : undefined}
+              className={({ isActive }) => navItemClassName(isActive, collapsed)}
+            >
+              <MenuGlyph icono="shield-check" />
+              <span className={`truncate${collapsed ? ' lg:hidden' : ''}`}>
+                Convivencia escolar
+              </span>
+            </NavLink>
+          ) : esDocente && workspace === 'aula-virtual' ? (
             puedeVerAulaVirtual ? (
               <NavLink
                 to={pathInWorkspace(workspace, '/docente/aula-virtual')}
@@ -410,10 +446,39 @@ export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: Sideb
                 <EmptyState title="Sin secciones" description="No hay menús disponibles." />
               )}
 
+              {['/docente/hoy', '/docente/grupos'].map((ruta) => {
+                const root = rootsDocenteIntranet.find((item) => item.ruta === ruta)
+                return root ? (
+                  <Fragment key={root.id}>{renderRoot(root)}</Fragment>
+                ) : null
+              })}
+
+              <NavItem
+                menu={PROGRAMACION_DOCENTE_MENU}
+                onClose={onClose}
+                collapsed={collapsed}
+                workspace={workspace}
+              />
+
               {rootsDocenteIntranet
-                .filter((root) => root.ruta !== '/docente/convivencia')
+                .filter((root) => root.ruta === '/docente/asistencia')
                 .map((root) => (
                   <Fragment key={root.id}>{renderRoot(root)}</Fragment>
+                ))}
+
+              <NavItem
+                menu={HORARIO_DOCENTE_MENU}
+                onClose={onClose}
+                collapsed={collapsed}
+                workspace={workspace}
+              />
+
+              {rootsDocenteIntranet
+                .filter((root) => root.ruta === '/docente/evaluacion')
+                .map((root) => (
+                  <Fragment key={root.id}>
+                    {renderRoot({ ...root, nombre: 'Notas' })}
+                  </Fragment>
                 ))}
 
               {mostrarTutor && (
@@ -457,11 +522,6 @@ export function Sidebar({ open, onClose, collapsed, onToggle, workspace }: Sideb
                 workspace={workspace}
               />
 
-              {rootsDocenteIntranet
-                .filter((root) => root.ruta === '/docente/convivencia')
-                .map((root) => (
-                  <Fragment key={root.id}>{renderRoot(root)}</Fragment>
-                ))}
             </>
           ) : (
             <>

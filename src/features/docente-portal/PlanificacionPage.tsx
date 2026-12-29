@@ -38,7 +38,7 @@ export function PlanificacionPage() {
     <QueryState queries={[grupos]}>
       <div>
         <PageHeader
-          title="Planificación"
+          title="Programación de sesiones"
           description={
             grupo
               ? [grupo.area_curricular, grupo.curso, grupo.aula].filter(Boolean).join(' · ')

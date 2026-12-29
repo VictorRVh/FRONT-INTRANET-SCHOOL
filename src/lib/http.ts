@@ -62,6 +62,8 @@ export function apiErrorMessage(error: unknown, fallback = 'Error de conexión')
         ? 'La solicitud tardó demasiado.'
         : 'Error de conexión'
     }
+    const status = error.response.status
+    if (status >= 500) return 'No se pudo completar la operación.'
     return error.response.data?.message || fallback
   }
   return fallback

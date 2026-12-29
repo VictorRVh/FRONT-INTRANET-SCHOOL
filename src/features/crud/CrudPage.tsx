@@ -20,7 +20,6 @@ import { CrudDetailModal } from './CrudDetailModal'
 import { CrudFormModal } from './CrudFormModal'
 import type { CrudConfig } from './types'
 import { useFeedbackStore } from '@/stores/feedback'
-import { apiErrorMessage } from '@/lib/http'
 
 interface CrudPageProps {
   config: CrudConfig
@@ -84,9 +83,6 @@ export function CrudPage({
       void queryClient.invalidateQueries({ queryKey: [config.queryKey] })
       setDeleting(null)
       showFeedback('success', 'Registro eliminado.')
-    },
-    onError: (error) => {
-      showFeedback('error', apiErrorMessage(error, 'No se pudo eliminar el registro.'))
     },
   })
 

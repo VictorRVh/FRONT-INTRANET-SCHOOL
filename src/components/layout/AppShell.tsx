@@ -25,12 +25,6 @@ interface AppShellProps {
 }
 
 const SIDEBAR_COLLAPSED_KEY = 'cramer_sidebar_collapsed'
-const SUBTABS_ASISTENCIA = [
-  { id: 'lista', label: 'Tomar lista' },
-  { id: 'resumen', label: 'Resumen del mes' },
-  { id: 'avisos', label: 'Avisos a Dirección' },
-]
-
 export function AppShell({ workspace }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
@@ -83,12 +77,6 @@ export function AppShell({ workspace }: AppShellProps) {
             { id: 'notas', label: 'Notas' },
             { id: 'resumen', label: 'Resumen' },
             ...(esTutorDelGrupo ? [{ id: 'tutoria', label: 'Tutoría' }] : []),
-          ]
-      : pathname === '/docente/asistencia'
-        ? [
-            { id: 'lista', label: 'Tomar lista' },
-            { id: 'resumen', label: 'Resumen del mes' },
-            { id: 'avisos', label: 'Avisos a Dirección' },
           ]
       : pathname === '/docente/planificacion'
         ? [
@@ -160,24 +148,30 @@ export function AppShell({ workspace }: AppShellProps) {
             }
           : moduleNavigation.selectTab
 
-  const submenus = esDetalleSeccion
-    ? [
-        {
-          parentId: 'asistencia',
-          tabs: SUBTABS_ASISTENCIA,
-          activeId: SUBTABS_ASISTENCIA.some((tab) => tab.id === params.get('asistenciaTab'))
-            ? params.get('asistenciaTab')!
-            : 'lista',
-          onSelect: (id: string) => {
-            setParams((prev) => {
-              const next = new URLSearchParams(prev)
-              next.set('asistenciaTab', id)
-              return next
-            })
+  const submenus =
+    esDetalleSeccion && localActiveTab === 'asistencia'
+      ? [
+          {
+            parentId: 'asistencia',
+            tabs: [
+              { id: 'lista', label: 'Tomar lista' },
+              { id: 'resumen', label: 'Resumen del mes' },
+            ],
+            activeId:
+              params.get('asistenciaTab') === 'resumen'
+                ? 'resumen'
+                : 'lista',
+            onSelect: (id: string) => {
+              setParams((prev) => {
+                const next = new URLSearchParams(prev)
+                next.set('asistenciaTab', id)
+                next.delete('detalle')
+                return next
+              })
+            },
           },
-        },
-      ]
-    : []
+        ]
+      : []
 
   const toggleSidebar = () => {
     const next = !sidebarCollapsed

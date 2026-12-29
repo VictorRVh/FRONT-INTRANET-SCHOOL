@@ -184,9 +184,6 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
       showFeedback('success', record ? 'Cambios guardados.' : 'Registro creado.')
       onClose()
     },
-    onError: (error) => {
-      showFeedback('error', apiErrorMessage(error, 'No se pudo guardar el registro.'))
-    },
   })
 
   const errors = fieldErrors(mutation.error)

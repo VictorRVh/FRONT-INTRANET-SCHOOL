@@ -155,6 +155,11 @@ export const PAGE_REGISTRY: Record<string, ComponentType> = {
       default: m.PlanificacionPage,
     })),
   ),
+  '/docente/horario': lazy(() =>
+    import('@/features/docente-portal/HorarioDocentePage').then((m) => ({
+      default: m.HorarioDocentePage,
+    })),
+  ),
   '/docente/evaluacion': lazy(() =>
     import('@/features/docente-portal/EvaluacionPage').then((m) => ({ default: m.EvaluacionPage })),
   ),
