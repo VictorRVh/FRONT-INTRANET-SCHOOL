@@ -126,9 +126,11 @@ export function GenerarStep({ anioId, aulaId, tipo, canEdit, onGenerated }: Gene
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-gray-600">
-                      {verificacionQuery.data.completo
-                        ? 'Listo para generar el horario.'
-                        : 'Corrige los errores antes de generar el horario.'}
+                      {!verificacionQuery.data.completo
+                        ? 'Corrige los errores antes de generar el horario.'
+                        : verificacionQuery.data.problemas.length > 0
+                          ? 'Puedes generar el horario; las advertencias no bloquean la generación.'
+                          : 'La carga y los docentes están completos.'}
                     </p>
                     <Button
                       onClick={() => generar.mutate(false)}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { Trash, UploadSimple } from '@phosphor-icons/react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -8,9 +9,9 @@ import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { changePassword } from '@/features/shared/api'
 import { FormError } from '@/features/shared/FormError'
-import { fieldErrors } from '@/lib/http'
+import { apiErrorMessage, assetUrl, fieldErrors } from '@/lib/http'
 import { useAuthStore } from '@/stores/auth'
-import { updateProfile } from '@/features/shared/api'
+import { removeAvatar, updateProfile, uploadAvatar } from '@/features/shared/api'
 import type { ProfilePayload } from '@/features/shared/api'
 
 function emptyToNull(value: string): string | null {
@@ -32,6 +33,13 @@ export function ProfilePage() {
     direccion: usuario?.direccion ?? '',
   }))
   const [profileOk, setProfileOk] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    usuario?.avatar_url ? assetUrl(usuario.avatar_url) : null,
+  )
+  const [avatarError, setAvatarError] = useState('')
+  const [avatarOk, setAvatarOk] = useState(false)
 
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -44,6 +52,37 @@ export function ProfilePage() {
     onSuccess: (data) => {
       setSession(data)
       setProfileOk(true)
+    },
+  })
+  const avatarMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedAvatar) throw new Error('Selecciona una foto.')
+      return uploadAvatar(selectedAvatar)
+    },
+    onSuccess: (data) => {
+      setSession(data)
+      setSelectedAvatar(null)
+      setAvatarPreview(data.avatar_url ? assetUrl(data.avatar_url) : null)
+      setAvatarError('')
+      setAvatarOk(true)
+    },
+    onError: (error) => {
+      setAvatarOk(false)
+      setAvatarError(apiErrorMessage(error, 'No se pudo subir la foto.'))
+    },
+  })
+  const removeAvatarMutation = useMutation({
+    mutationFn: removeAvatar,
+    onSuccess: (data) => {
+      setSession(data)
+      setSelectedAvatar(null)
+      setAvatarPreview(null)
+      setAvatarError('')
+      setAvatarOk(true)
+    },
+    onError: (error) => {
+      setAvatarOk(false)
+      setAvatarError(apiErrorMessage(error, 'No se pudo eliminar la foto.'))
     },
   })
 
@@ -68,6 +107,38 @@ export function ProfilePage() {
   function set<K extends keyof ProfilePayload>(key: K, value: ProfilePayload[K]) {
     setProfileOk(false)
     setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  function seleccionarAvatar(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setAvatarOk(false)
+    setAvatarError('')
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setAvatarError('La foto debe ser JPG, PNG o WebP.')
+      event.target.value = ''
+      return
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setAvatarError('La foto no puede superar los 4 MB.')
+      event.target.value = ''
+      return
+    }
+
+    setSelectedAvatar(file)
+    const reader = new FileReader()
+    reader.onload = () => setAvatarPreview(typeof reader.result === 'string' ? reader.result : null)
+    reader.readAsDataURL(file)
+  }
+
+  function quitarSeleccionAvatar() {
+    setSelectedAvatar(null)
+    setAvatarOk(false)
+    setAvatarError('')
+    setAvatarPreview(usuario?.avatar_url ? assetUrl(usuario.avatar_url) : null)
+    if (fileRef.current) fileRef.current.value = ''
   }
 
   function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
@@ -108,10 +179,20 @@ export function ProfilePage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="p-6 lg:col-span-8">
-          <div className="mb-6 flex items-center gap-4">
-            <span className="flex size-14 items-center justify-center rounded-xl bg-gray-900 text-base font-medium text-white">
-              {iniciales || '?'}
-            </span>
+          <div className="mb-6 grid gap-4 sm:grid-cols-[112px_minmax(0,1fr)]">
+            <div className="flex justify-center sm:justify-start">
+              {avatarPreview ? (
+                <img
+                  src={avatarPreview}
+                  alt={`Foto de ${usuario.nombres} ${usuario.apellidos}`}
+                  className="size-28 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex size-28 items-center justify-center rounded-full bg-gray-900 text-xl font-semibold text-white">
+                  {iniciales || '?'}
+                </span>
+              )}
+            </div>
             <div className="min-w-0">
               <p className="truncate text-base font-semibold text-gray-900">
                 {usuario.nombres} {usuario.apellidos}
@@ -120,6 +201,74 @@ export function ProfilePage() {
                 {usuario.rol ? <Badge tone="solid">{usuario.rol.nombre}</Badge> : <Badge>Sin rol</Badge>}
                 {usuario.dni && <Badge>DNI {usuario.dni}</Badge>}
               </div>
+
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={seleccionarAvatar}
+              />
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={avatarMutation.isPending || removeAvatarMutation.isPending}
+                >
+                  <UploadSimple size={16} />
+                  {avatarPreview ? 'Cambiar foto' : 'Subir foto'}
+                </Button>
+                {selectedAvatar && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      loading={avatarMutation.isPending}
+                      onClick={() => avatarMutation.mutate()}
+                    >
+                      Guardar foto
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={quitarSeleccionAvatar}
+                      disabled={avatarMutation.isPending}
+                    >
+                      Cancelar
+                    </Button>
+                  </>
+                )}
+                {usuario.avatar_url && !selectedAvatar && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    loading={removeAvatarMutation.isPending}
+                    onClick={() => removeAvatarMutation.mutate()}
+                  >
+                    <Trash size={16} />
+                    Eliminar
+                  </Button>
+                )}
+              </div>
+              {selectedAvatar && (
+                <p className="mt-2 text-xs text-gray-600">
+                  Foto lista para subir · {selectedAvatar.name}
+                </p>
+              )}
+              {avatarError && (
+                <p className="mt-2 text-xs text-gray-700" role="alert">
+                  {avatarError}
+                </p>
+              )}
+              {avatarOk && (
+                <p className="mt-2 text-xs text-gray-700" role="status">
+                  Foto actualizada correctamente.
+                </p>
+              )}
             </div>
           </div>
 

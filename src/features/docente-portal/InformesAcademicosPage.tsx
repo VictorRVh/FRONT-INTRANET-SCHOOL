@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
+import { SectionCard } from '@/components/ui/SectionCard'
 import { QueryState } from '@/features/shared/QueryState'
 import { docenteApi } from '@/features/shared/api'
 import type { GrupoDocente } from '@/features/shared/api'
@@ -12,6 +15,12 @@ import {
   notaCalculadaNodo,
   promedioFinalBimestre,
 } from './notasJerarquia'
+import {
+  agruparSeccionesDocente,
+  FILTROS_SECCIONES_DOCENTE,
+  nombreAulaCortaDocente,
+  TARJETAS_SECCION_POR_PAGINA,
+} from './navigation'
 
 /**
  * Informes académicos del docente: resultados por estudiante y competencia
@@ -21,6 +30,18 @@ export function InformesAcademicosPage() {
   const [params, setParams] = useSearchParams()
   const grupoId = Number(params.get('grupo')) || 0
   const periodoId = Number(params.get('periodo')) || 0
+  const filtroSolicitado = params.get('seccionesTab')
+  const filtro = FILTROS_SECCIONES_DOCENTE.some((item) => item.id === filtroSolicitado)
+    ? filtroSolicitado!
+    : 'primaria'
+  const [paginaSeleccionada, setPaginaSeleccionada] = useState({
+    filtro: 'primaria',
+    pagina: 1,
+  })
+  const pagina = paginaSeleccionada.filtro === filtro ? paginaSeleccionada.pagina : 1
+  const setPagina = (nuevaPagina: number) => {
+    setPaginaSeleccionada({ filtro, pagina: nuevaPagina })
+  }
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
   const periodos = useQuery({ queryKey: ['docente', 'periodos'], queryFn: docenteApi.periodos })
@@ -37,6 +58,35 @@ export function InformesAcademicosPage() {
     setParams(siguiente)
   }
 
+  function cambiarFiltro(valor: string) {
+    const siguiente = new URLSearchParams(params)
+    siguiente.set('seccionesTab', valor)
+    siguiente.delete('grupo')
+    siguiente.delete('periodo')
+    setParams(siguiente)
+  }
+
+  const tarjetas = agruparSeccionesDocente(
+    filtro === 'tutorados'
+      ? (grupos.data ?? []).filter((item) => item.es_tutor)
+      : (grupos.data ?? []).filter(
+          (item) =>
+            item.es_tutor === false &&
+            (filtro === 'primaria'
+              ? /Primaria/i.test(item.aula)
+              : /Secundaria/i.test(item.aula)),
+        ),
+  )
+  const ultimaPagina = Math.max(
+    1,
+    Math.ceil(tarjetas.length / TARJETAS_SECCION_POR_PAGINA),
+  )
+  const paginaVisible = Math.min(pagina, ultimaPagina)
+  const tarjetasPagina = tarjetas.slice(
+    (paginaVisible - 1) * TARJETAS_SECCION_POR_PAGINA,
+    paginaVisible * TARJETAS_SECCION_POR_PAGINA,
+  )
+
   return (
     <div>
       <PageHeader
@@ -48,43 +98,86 @@ export function InformesAcademicosPage() {
         }
         action={
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Select
-              label="Curso y sección"
-              labelHidden
-              containerClassName="w-full sm:w-64"
-              value={grupo ? String(grupoId) : ''}
-              onChange={(evento) => cambiar('grupo', evento.target.value)}
-              options={[
-                { value: '', label: 'Elige curso y sección' },
-                ...(grupos.data ?? []).map((item) => ({
-                  value: String(item.grupo_id),
-                  label: [item.area_curricular, item.curso, item.aula].filter(Boolean).join(' · '),
-                })),
-              ]}
-            />
-            <Select
-              label="Bimestre"
-              labelHidden
-              containerClassName="w-52"
-              value={periodoActivo || ''}
-              onChange={(evento) => cambiar('periodo', evento.target.value)}
-              options={[
-                { value: '', label: 'Seleccione bimestre' },
-                ...(periodos.data ?? []).map((periodo) => ({
-                  value: String(periodo.periodo_id),
-                  label: periodo.vencido ? `${periodo.nombre} · cerrado` : periodo.nombre,
-                })),
-              ]}
-            />
+            {!grupo ? (
+              <Select
+                label="Filtrar secciones"
+                labelHidden
+                containerClassName="w-44"
+                value={filtro}
+                onChange={(evento) => cambiarFiltro(evento.target.value)}
+                options={FILTROS_SECCIONES_DOCENTE.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                }))}
+              />
+            ) : (
+              <Select
+                label="Bimestre"
+                labelHidden
+                containerClassName="w-52"
+                value={periodoActivo || ''}
+                onChange={(evento) => cambiar('periodo', evento.target.value)}
+                options={[
+                  { value: '', label: 'Seleccione bimestre' },
+                  ...(periodos.data ?? []).map((periodo) => ({
+                    value: String(periodo.periodo_id),
+                    label: periodo.vencido ? `${periodo.nombre} · cerrado` : periodo.nombre,
+                  })),
+                ]}
+              />
+            )}
           </div>
         }
       />
 
       <QueryState queries={[grupos, periodos]}>
         {!grupo ? (
-          <EmptyState
-            title={(grupos.data ?? []).length === 0 ? 'Sin cursos asignados' : 'Elige curso y sección'}
-          />
+          tarjetas.length === 0 ? (
+            <EmptyState
+              title={filtro === 'tutorados' ? 'Sin aulas tutoradas' : 'Sin cursos asignados'}
+            />
+          ) : (
+            <div className="mt-4 lg:mt-0">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {tarjetasPagina.map((tarjeta) => (
+                  <SectionCard
+                    key={tarjeta.key}
+                    title={`Aula: ${nombreAulaCortaDocente(tarjeta.aula)}`}
+                    metaLine={
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <span className="block truncate font-medium text-gray-700">
+                          {tarjeta.curso}
+                        </span>
+                        <span className="block truncate">{tarjeta.totalEstudiantes} alumnos</span>
+                      </div>
+                    }
+                    leftAction={
+                      <button
+                        type="button"
+                        onClick={() => cambiar('grupo', String(tarjeta.grupos[0].grupo_id))}
+                        className="text-xs font-medium text-gray-700 hover:text-gray-900"
+                      >
+                        Ver informe →
+                      </button>
+                    }
+                    rightAction={null}
+                  />
+                ))}
+              </div>
+              <Pagination
+                pagination={{
+                  total: tarjetas.length,
+                  perPage: TARJETAS_SECCION_POR_PAGINA,
+                  currentPage: paginaVisible,
+                  lastPage: ultimaPagina,
+                  from: (paginaVisible - 1) * TARJETAS_SECCION_POR_PAGINA + 1,
+                  to: Math.min(paginaVisible * TARJETAS_SECCION_POR_PAGINA, tarjetas.length),
+                }}
+                onPageChange={setPagina}
+                loading={grupos.isFetching}
+              />
+            </div>
+          )
         ) : periodoActivo === 0 ? (
           <EmptyState title="Sin periodo activo" />
         ) : (

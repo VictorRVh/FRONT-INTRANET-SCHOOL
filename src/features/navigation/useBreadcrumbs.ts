@@ -10,9 +10,10 @@ import { rootFromPath, tabId } from './modulos'
 const ETIQUETAS_DOCENTE: Record<string, string> = {
   '/docente/hoy': 'Inicio',
   '/docente/grupos': 'Mis asignaciones',
-  '/docente/evaluacion': 'Registro de notas',
+  '/docente/planificacion': 'Programación de sesiones',
+  '/docente/evaluacion': 'Notas',
   '/docente/asistencia': 'Asistencia',
-  '/docente/convivencia': 'Convivencia escolar',
+  '/docente/horario': 'Horario',
   '/docente/informes': 'Informes académicos',
 }
 
@@ -67,6 +68,16 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
       return items
     }
 
+    if (pathname === '/docente/planificacion') {
+      items.push({ label: 'Programación de sesiones' })
+      return items
+    }
+
+    if (pathname === '/docente/horario') {
+      items.push({ label: 'Horario' })
+      return items
+    }
+
     if (pathname === '/docente/aula-virtual') {
       items.push({
         label: 'Mis cursos',
@@ -81,6 +92,11 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
       return items
     }
 
+    if (pathname === '/docente/convivencia') {
+      items.push({ label: 'Convivencia escolar' })
+      return items
+    }
+
     const current = findMenuByRuta(menus, pathname)
 
     // Los módulos del portal se abren desde una sección: conservan ese contexto.
@@ -89,11 +105,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
       items.push({ label: nombreSeccion, to: `/docente/grupos?grupo=${grupoDocenteId}` })
       if (current) items.push({ label: current.nombre })
       const pestañasPorRuta: Record<string, Record<string, string>> = {
-        '/docente/asistencia': {
-          lista: 'Tomar lista',
-          resumen: 'Resumen del mes',
-          avisos: 'Avisos a Dirección',
-        },
+        '/docente/asistencia': {},
       }
       const pestañaActiva = params.get('docenteTab')
       const etiquetaPestaña = pestañaActiva

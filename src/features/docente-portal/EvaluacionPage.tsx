@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
+import { SectionCard } from '@/components/ui/SectionCard'
 import { QueryState } from '@/features/shared/QueryState'
 import { apiErrorMessage } from '@/lib/http'
 import {
@@ -19,6 +21,12 @@ import { docenteApi } from '@/features/shared/api'
 import type { GrupoDocente } from '@/features/shared/api'
 import { ConfiguracionEvaluacionModal } from './ConfiguracionEvaluacionModal'
 import { SelectorCompetencias } from './SelectorCompetencias'
+import {
+  agruparSeccionesDocente,
+  FILTROS_SECCIONES_DOCENTE,
+  TARJETAS_SECCION_POR_PAGINA,
+  nombreAulaCortaDocente,
+} from './navigation'
 import {
   columnasNotas,
   construirArbolNotas,
@@ -39,6 +47,18 @@ export function EvaluacionPage({
   const [params, setParams] = useSearchParams()
   const grupoId = Number(params.get('grupo')) || 0
   const periodoId = Number(params.get('periodo')) || 0
+  const filtroSolicitado = params.get('seccionesTab')
+  const filtro = FILTROS_SECCIONES_DOCENTE.some((item) => item.id === filtroSolicitado)
+    ? filtroSolicitado!
+    : 'primaria'
+  const [paginaSeleccionada, setPaginaSeleccionada] = useState({
+    filtro: 'primaria',
+    pagina: 1,
+  })
+  const pagina = paginaSeleccionada.filtro === filtro ? paginaSeleccionada.pagina : 1
+  const setPagina = (nuevaPagina: number) => {
+    setPaginaSeleccionada({ filtro, pagina: nuevaPagina })
+  }
 
   const grupos = useQuery({ queryKey: ['docente', 'grupos'], queryFn: docenteApi.grupos })
   const gruposTutor = useQuery({
@@ -48,14 +68,54 @@ export function EvaluacionPage({
   const periodos = useQuery({ queryKey: ['docente', 'periodos'], queryFn: docenteApi.periodos })
   const gruposPropios = grupos.data ?? []
   const idsPropios = new Set(gruposPropios.map((item) => item.grupo_id))
+  const gruposTutorDisponibles = (gruposTutor.data ?? []).filter(
+    (item) => !idsPropios.has(item.grupo_id),
+  )
   const gruposDisponibles = [
     ...gruposPropios,
-    ...(gruposTutor.data ?? []).filter((item) => !idsPropios.has(item.grupo_id)),
+    ...gruposTutorDisponibles,
   ]
   const grupo = gruposDisponibles.find((item) => item.grupo_id === grupoId)
 
+  function cambiarFiltro(valor: string) {
+    const siguiente = new URLSearchParams(params)
+    siguiente.set('seccionesTab', valor)
+    siguiente.delete('grupo')
+    setParams(siguiente)
+  }
+
+  const fuenteNotas =
+    filtro === 'tutorados'
+      ? gruposDisponibles.filter((item) => item.es_tutor)
+      : gruposPropios
+  const tarjetasNotas = agruparSeccionesDocente(fuenteNotas).filter((tarjeta) =>
+    filtro === 'tutorados'
+      ? tarjeta.esTutor
+      : tarjeta.nivel.toLowerCase() === filtro,
+  )
+  const nivelesNotas =
+    filtro === 'tutorados'
+      ? ['Primaria', 'Secundaria', 'Sin nivel']
+      : [filtro === 'primaria' ? 'Primaria' : 'Secundaria']
+  const ultimaPaginaNotas = Math.max(
+    1,
+    Math.ceil(tarjetasNotas.length / TARJETAS_SECCION_POR_PAGINA),
+  )
+  const paginaNotasVisible = Math.min(pagina, ultimaPaginaNotas)
+  const tarjetasNotasPagina = tarjetasNotas.slice(
+    (paginaNotasVisible - 1) * TARJETAS_SECCION_POR_PAGINA,
+    paginaNotasVisible * TARJETAS_SECCION_POR_PAGINA,
+  )
+
   const periodoActivo =
     periodoId > 0 ? periodoId : (periodos.data?.find((item) => !item.vencido)?.periodo_id ?? 0)
+
+  function abrirGrupo(grupoSeleccionado: GrupoDocente) {
+    const siguiente = new URLSearchParams(params)
+    siguiente.set('grupo', String(grupoSeleccionado.grupo_id))
+    if (periodoActivo > 0) siguiente.set('periodo', String(periodoActivo))
+    setParams(siguiente)
+  }
 
   function cambiarPeriodo(valor: string) {
     const siguiente = new URLSearchParams(params)
@@ -63,35 +123,6 @@ export function EvaluacionPage({
     else siguiente.delete('periodo')
     setParams(siguiente)
   }
-
-  const selectorGrupo = !embedded ? (
-    <Select
-      label="Curso y sección"
-      labelHidden
-      containerClassName="w-full sm:w-64"
-      value={grupo ? String(grupoId) : ''}
-      onChange={(evento) => {
-        const siguiente = new URLSearchParams(params)
-        if (evento.target.value) siguiente.set('grupo', evento.target.value)
-        else siguiente.delete('grupo')
-        setParams(siguiente)
-      }}
-      options={[
-        { value: '', label: 'Elige curso y sección' },
-        ...gruposDisponibles.map((item) => ({
-          value: String(item.grupo_id),
-          label: [
-            item.es_tutor ? 'Tutoría' : null,
-            item.area_curricular,
-            item.curso,
-            item.aula,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        })),
-      ]}
-    />
-  ) : null
 
   const selectorPeriodo = (
     <Select
@@ -122,8 +153,19 @@ export function EvaluacionPage({
           }
           action={
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {selectorGrupo}
-              {selectorPeriodo}
+              {!grupo ? (
+                <Select
+                  label="Filtrar secciones"
+                  labelHidden
+                  containerClassName="w-44"
+                  value={filtro}
+                  onChange={(evento) => cambiarFiltro(evento.target.value)}
+                  options={FILTROS_SECCIONES_DOCENTE.map((item) => ({
+                    value: item.id,
+                    label: item.label,
+                  }))}
+                />
+              ) : selectorPeriodo}
             </div>
           }
         />
@@ -131,9 +173,78 @@ export function EvaluacionPage({
 
       <QueryState queries={[grupos, periodos]}>
         {!grupo ? (
-          <EmptyState
-            title={gruposDisponibles.length === 0 ? 'Sin cursos asignados' : 'Elige curso y sección'}
-          />
+          gruposDisponibles.length === 0 ? (
+            <EmptyState title="Sin cursos asignados" />
+          ) : (
+            <>
+              {tarjetasNotas.length === 0 ? (
+                <EmptyState
+                  title={filtro === 'tutorados' ? 'Sin aulas tutoradas' : 'Sin cursos asignados'}
+                />
+              ) : (
+                <div className="mt-4 lg:mt-0">
+                  <div className="space-y-6">
+                    {nivelesNotas.map((nivel) => {
+                      const tarjetasNivel = tarjetasNotasPagina.filter(
+                        (tarjeta) => tarjeta.nivel === nivel,
+                      )
+                      if (tarjetasNivel.length === 0) return null
+                      return (
+                        <section key={nivel}>
+                          {filtro === 'tutorados' && (
+                            <h2 className="mb-4 text-base font-semibold text-gray-900">{nivel}</h2>
+                          )}
+                          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {tarjetasNivel.map((tarjeta) => (
+                              <SectionCard
+                                key={tarjeta.key}
+                                title={`Aula: ${nombreAulaCortaDocente(tarjeta.aula)}`}
+                                metaLine={
+                                  <div className="flex min-w-0 flex-col gap-1">
+                                    <span className="block truncate font-medium text-gray-700">
+                                      {tarjeta.curso}
+                                    </span>
+                                    <span className="block truncate">
+                                      {tarjeta.totalEstudiantes} alumnos
+                                    </span>
+                                  </div>
+                                }
+                                leftAction={
+                                  <button
+                                    type="button"
+                                    onClick={() => abrirGrupo(tarjeta.grupos[0])}
+                                    className="text-xs font-medium text-gray-700 hover:text-gray-900"
+                                  >
+                                    Ver notas →
+                                  </button>
+                                }
+                                rightAction={null}
+                              />
+                            ))}
+                          </div>
+                        </section>
+                      )
+                    })}
+                  </div>
+                  <Pagination
+                    pagination={{
+                      total: tarjetasNotas.length,
+                      perPage: TARJETAS_SECCION_POR_PAGINA,
+                      currentPage: paginaNotasVisible,
+                      lastPage: ultimaPaginaNotas,
+                      from: (paginaNotasVisible - 1) * TARJETAS_SECCION_POR_PAGINA + 1,
+                      to: Math.min(
+                        paginaNotasVisible * TARJETAS_SECCION_POR_PAGINA,
+                        tarjetasNotas.length,
+                      ),
+                    }}
+                    onPageChange={setPagina}
+                    loading={grupos.isFetching}
+                  />
+                </div>
+              )}
+            </>
+          )
         ) : periodoActivo === 0 ? (
           <EmptyState title="Sin periodo activo" />
         ) : (

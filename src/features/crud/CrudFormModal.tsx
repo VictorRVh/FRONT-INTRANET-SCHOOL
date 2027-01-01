@@ -144,7 +144,10 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
     }
     if (field.source) {
       const source = config.selectSources?.[field.source]
-      payload[field.name] = source?.valueType === 'string' ? text : Number(text)
+      const usaValorTexto =
+        source?.valueType === 'string' ||
+        (Boolean(source?.valueField) && source?.valueType !== 'number')
+      payload[field.name] = usaValorTexto ? text : Number(text)
       continue
     }
     payload[field.name] = text
@@ -185,9 +188,6 @@ export function CrudFormModal({ config, record, onClose }: CrudFormModalProps) {
       }
       showFeedback('success', record ? 'Cambios guardados.' : 'Registro creado.')
       onClose()
-    },
-    onError: (error) => {
-      showFeedback('error', apiErrorMessage(error, 'No se pudo guardar el registro.'))
     },
   })
 

@@ -21,18 +21,22 @@ import { docenteApi } from '@/features/shared/api'
 import { AsistenciaEstudiantes } from './AsistenciaEstudiantes'
 import { AsistenciaPage } from './AsistenciaPage'
 import { EvaluacionPage } from './EvaluacionPage'
-import { FILTROS_SECCIONES_DOCENTE } from './navigation'
+import {
+  agruparSeccionesDocente,
+  FILTROS_SECCIONES_DOCENTE,
+  nombreAulaCortaDocente,
+  type SeccionAsignadaDocente,
+  TARJETAS_SECCION_POR_PAGINA,
+} from './navigation'
 import type {
   Citacion,
   DetalleHorario,
-  GrupoDocente,
   InicioDocente,
   RegistroTutoria,
 } from '@/features/shared/api'
 import { usePestanaDocente } from './pestana'
 
 const PESTANAS = ['estudiantes', 'asistencia', 'notas', 'resumen', 'tutoria'] as const
-const TARJETAS_POR_PAGINA = 12
 
 /** Mis asignaciones: cursos y secciones asignados al docente. */
 export function GruposPage() {
@@ -79,7 +83,7 @@ export function GruposPage() {
     )
   }
 
-  const tarjetasCurso = agruparPorAulaYCurso(grupos.data ?? [])
+  const tarjetasCurso = agruparSeccionesDocente(grupos.data ?? [])
   const tarjetasFiltradas = tarjetasCurso.filter((tarjeta) =>
     filtroAulas === 'tutorados'
       ? tarjeta.esTutor
@@ -89,11 +93,11 @@ export function GruposPage() {
     filtroAulas === 'tutorados'
       ? ['Primaria', 'Secundaria', 'Sin nivel']
       : [filtroAulas === 'primaria' ? 'Primaria' : 'Secundaria']
-  const ultimaPagina = Math.max(1, Math.ceil(tarjetasFiltradas.length / TARJETAS_POR_PAGINA))
+  const ultimaPagina = Math.max(1, Math.ceil(tarjetasFiltradas.length / TARJETAS_SECCION_POR_PAGINA))
   const paginaVisible = Math.min(pagina, ultimaPagina)
   const tarjetasPagina = tarjetasFiltradas.slice(
-    (paginaVisible - 1) * TARJETAS_POR_PAGINA,
-    paginaVisible * TARJETAS_POR_PAGINA,
+    (paginaVisible - 1) * TARJETAS_SECCION_POR_PAGINA,
+    paginaVisible * TARJETAS_SECCION_POR_PAGINA,
   )
   const hoy = inicio.data ? diaIso(inicio.data.fecha) : 1
 
@@ -169,7 +173,7 @@ export function GruposPage() {
                         return (
                           <SectionCard
                             key={tarjeta.key}
-                            title={`Aula: ${nombreAulaCorta(tarjeta.aula)}`}
+                            title={`Aula: ${nombreAulaCortaDocente(tarjeta.aula)}`}
                             topRightAction={
                               <AccionesTarjetaSeccion
                                 asistenciaLabel={estado.pendiente ? 'Tomar lista' : 'Ver asistencia'}
@@ -215,11 +219,11 @@ export function GruposPage() {
                 <Pagination
                   pagination={{
                     total: tarjetasFiltradas.length,
-                    perPage: TARJETAS_POR_PAGINA,
+                    perPage: TARJETAS_SECCION_POR_PAGINA,
                     currentPage: paginaVisible,
                     lastPage: ultimaPagina,
-                    from: (paginaVisible - 1) * TARJETAS_POR_PAGINA + 1,
-                    to: Math.min(paginaVisible * TARJETAS_POR_PAGINA, tarjetasFiltradas.length),
+                    from: (paginaVisible - 1) * TARJETAS_SECCION_POR_PAGINA + 1,
+                    to: Math.min(paginaVisible * TARJETAS_SECCION_POR_PAGINA, tarjetasFiltradas.length),
                   }}
                   onPageChange={setPagina}
                   loading={grupos.isFetching}
@@ -295,45 +299,8 @@ function AccionesTarjetaSeccion({
   )
 }
 
-interface SeccionAsignada {
-  key: string
-  aula: string
-  nivel: string
-  grupos: GrupoDocente[]
-  curso: string
-  totalEstudiantes: number
-  esTutor: boolean
-}
-
-function agruparPorAulaYCurso(grupos: GrupoDocente[]): SeccionAsignada[] {
-  const tarjetas = new Map<string, SeccionAsignada>()
-
-  for (const grupo of grupos) {
-    const curso = grupo.area_curricular ?? grupo.curso
-    const key = `${grupo.aula_id}:${grupo.anio_lectivo}:${curso}`
-    const tarjeta = tarjetas.get(key)
-    if (tarjeta) {
-      tarjeta.grupos.push(grupo)
-      tarjeta.esTutor ||= grupo.es_tutor
-      continue
-    }
-
-    tarjetas.set(key, {
-      key,
-      aula: grupo.aula,
-      nivel: nivelAula(grupo.aula),
-      grupos: [grupo],
-      curso,
-      totalEstudiantes: grupo.total_estudiantes,
-      esTutor: grupo.es_tutor,
-    })
-  }
-
-  return [...tarjetas.values()]
-}
-
 function estadoSeccion(
-  seccion: SeccionAsignada,
+  seccion: SeccionAsignadaDocente,
   horario: DetalleHorario[],
   inicio: InicioDocente | undefined,
   hoy: number,
@@ -417,17 +384,6 @@ function diaCorto(dia: number): string {
   return ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][dia] ?? ''
 }
 
-function nombreAulaCorta(aula: string): string {
-  const coincidencia = aula.match(/^(\S+)\s+(?:Primaria|Secundaria)\s+(\S+)/i)
-  return coincidencia ? `${coincidencia[1]} ${coincidencia[2]}` : aula
-}
-
-function nivelAula(aula: string): string {
-  const coincidencia = aula.match(/\b(Primaria|Secundaria)\b/i)
-  if (!coincidencia) return 'Sin nivel'
-  return coincidencia[1].toLowerCase() === 'secundaria' ? 'Secundaria' : 'Primaria'
-}
-
 interface DetalleGrupoProps {
   grupoId: number
   onVolver: () => void
@@ -486,7 +442,6 @@ function ResumenSeccion({ grupoId }: { grupoId: number }) {
 
   const accesos = [
     { id: 'planificacion', label: 'Planificación', detalle: 'Plan del año y clases' },
-    { id: 'convivencia', label: 'Convivencia', detalle: 'Faltas leves y reportes' },
   ]
 
   return (

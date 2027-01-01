@@ -7,7 +7,6 @@ import { DataTable } from '@/components/ui/DataTable'
 import type { DataTableColumn } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
-import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -17,16 +16,22 @@ import type { Pagination as PaginationInfo } from '@/lib/types'
 import { docenteApi, fechaHoy, horaCorta } from '@/features/shared/api'
 import type {
   AsistenciaDia,
-  AvisoInasistencia,
   EstudianteRoster,
   HistorialAsistencia,
   ResumenAsistenciaMes,
 } from '@/features/shared/api'
 import { MESES, usePestanaDocente } from './pestana'
+import { SectionCard } from '@/components/ui/SectionCard'
+import {
+  agruparSeccionesDocente,
+  FILTROS_SECCIONES_DOCENTE,
+  nombreAulaCortaDocente,
+  TARJETAS_SECCION_POR_PAGINA,
+} from './navigation'
 
 type EstadoAsistencia = 'presente' | 'tardanza' | 'ausente' | 'justificado'
 
-const PESTANAS = ['lista', 'resumen', 'avisos'] as const
+const PESTANAS = ['lista', 'resumen'] as const
 
 const ESTADOS: Array<{ id: EstadoAsistencia; label: string }> = [
   { id: 'presente', label: 'Presente' },
@@ -39,7 +44,7 @@ interface ResumenAsistenciaMesConClases extends ResumenAsistenciaMes {
   clases: HistorialAsistencia[]
 }
 
-/** Asistencia de tus clases: tomar lista, resumen del mes y avisos a Dirección. */
+/** Asistencia de tus clases: tomar lista y resumen mensual por sección. */
 export function AsistenciaPage({
   embedded = false,
 }: { embedded?: boolean } = {}) {
@@ -52,6 +57,18 @@ export function AsistenciaPage({
   const grupoId = Number(params.get('grupo')) || 0
   const detalleSolicitado = Number(params.get('detalle')) || 0
   const fecha = params.get('fecha') || fechaHoy()
+  const filtroSolicitado = params.get('seccionesTab')
+  const filtroAulas = FILTROS_SECCIONES_DOCENTE.some((filtro) => filtro.id === filtroSolicitado)
+    ? filtroSolicitado!
+    : 'primaria'
+  const [paginaSeleccionada, setPaginaSeleccionada] = useState({
+    filtro: 'primaria',
+    pagina: 1,
+  })
+  const pagina = paginaSeleccionada.filtro === filtroAulas ? paginaSeleccionada.pagina : 1
+  const setPagina = (nuevaPagina: number) => {
+    setPaginaSeleccionada({ filtro: filtroAulas, pagina: nuevaPagina })
+  }
   const diaFecha = useMemo(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null
     const [anio, mes, dia] = fecha.split('-').map(Number)
@@ -96,27 +113,6 @@ export function AsistenciaPage({
   const controles =
     pestana === 'lista' ? (
       <>
-        {!embedded && (
-          <Select
-            label="Grupo"
-            labelHidden
-            containerClassName="w-56"
-            value={grupoId || ''}
-            onChange={(evento) => {
-              const siguiente = new URLSearchParams(params)
-              siguiente.set('grupo', evento.target.value)
-              siguiente.delete('detalle')
-              setParams(siguiente)
-            }}
-            options={[
-              { value: '', label: 'Seleccione grupo' },
-              ...(grupos.data ?? []).map((grupo) => ({
-                value: String(grupo.grupo_id),
-                label: `${grupo.curso} · ${grupo.aula}`,
-              })),
-            ]}
-          />
-        )}
         {mostrarSelectorHorario && (
           <Select
             label="Horario"
@@ -145,6 +141,46 @@ export function AsistenciaPage({
       </>
     ) : null
 
+  const tarjetasCurso = agruparSeccionesDocente(grupos.data ?? [])
+  const tarjetasFiltradas = tarjetasCurso.filter((tarjeta) =>
+    filtroAulas === 'tutorados'
+      ? tarjeta.esTutor
+      : tarjeta.nivel.toLowerCase() === filtroAulas,
+  )
+  const ultimaPagina = Math.max(
+    1,
+    Math.ceil(tarjetasFiltradas.length / TARJETAS_SECCION_POR_PAGINA),
+  )
+  const paginaVisible = Math.min(pagina, ultimaPagina)
+  const tarjetasPagina = tarjetasFiltradas.slice(
+    (paginaVisible - 1) * TARJETAS_SECCION_POR_PAGINA,
+    paginaVisible * TARJETAS_SECCION_POR_PAGINA,
+  )
+
+  function cambiarFiltro(valor: string) {
+    const siguiente = new URLSearchParams(params)
+    siguiente.set('seccionesTab', valor)
+    siguiente.delete('grupo')
+    siguiente.delete('detalle')
+    setParams(siguiente)
+  }
+
+  function abrirTarjeta(grupoIdTarjeta: number) {
+    const siguiente = new URLSearchParams(params)
+    siguiente.set('grupo', String(grupoIdTarjeta))
+    siguiente.delete('detalle')
+    siguiente.set('docenteTab', 'lista')
+    setParams(siguiente)
+  }
+
+  function abrirResumenTarjeta(grupoIdTarjeta: number) {
+    const siguiente = new URLSearchParams(params)
+    siguiente.set('grupo', String(grupoIdTarjeta))
+    siguiente.set('docenteTab', 'resumen')
+    siguiente.delete('detalle')
+    setParams(siguiente)
+  }
+
   return (
     <div>
       {embedded ? (
@@ -159,15 +195,62 @@ export function AsistenciaPage({
                 ? 'Insumo mensual para el reporte a Dirección'
                 : 'Estudiantes con 60 días o más sin asistir'
           }
-          action={controles}
+          action={
+            pestana === 'lista' && grupoId === 0 ? (
+              <Select
+                label="Filtrar secciones"
+                labelHidden
+                containerClassName="w-44"
+                value={filtroAulas}
+                onChange={(evento) => cambiarFiltro(evento.target.value)}
+                options={FILTROS_SECCIONES_DOCENTE.map((filtro) => ({
+                  value: filtro.id,
+                  label: filtro.label,
+                }))}
+              />
+            ) : controles
+          }
         />
       )}
 
       <QueryState queries={[grupos, horario]}>
         {pestana === 'resumen' ? (
-          <ResumenMes grupoId={embedded && grupoId > 0 ? grupoId : undefined} />
-        ) : pestana === 'avisos' ? (
-          <AvisosDireccion />
+          grupoId > 0 ? (
+            <ResumenMes grupoId={grupoId} />
+          ) : (
+            tarjetasFiltradas.length === 0 ? (
+              <EmptyState
+                title={filtroAulas === 'tutorados' ? 'Sin aulas tutoradas' : 'Sin secciones asignadas'}
+              />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {tarjetasPagina.map((tarjeta) => (
+                  <SectionCard
+                    key={tarjeta.key}
+                    title={`Aula: ${nombreAulaCortaDocente(tarjeta.aula)}`}
+                    metaLine={
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <span className="block truncate font-medium text-gray-700">
+                          {tarjeta.curso}
+                        </span>
+                        <span className="block truncate">{tarjeta.totalEstudiantes} alumnos</span>
+                      </div>
+                    }
+                    leftAction={
+                      <button
+                        type="button"
+                        onClick={() => abrirResumenTarjeta(tarjeta.grupos[0].grupo_id)}
+                        className="text-xs font-medium text-gray-700 hover:text-gray-900"
+                      >
+                        Ver resumen →
+                      </button>
+                    }
+                    rightAction={null}
+                  />
+                ))}
+              </div>
+            )
+          )
         ) : fechaSinClase ? (
           <p role="alert" className="text-sm text-gray-900">
             La fecha seleccionada no corresponde a una clase programada de esta sección. Elige una fecha del día de clase.
@@ -184,28 +267,83 @@ export function AsistenciaPage({
             ) : null}
           </QueryState>
         ) : (
-          <EmptyState
-            title={
-              mostrarSelectorHorario
-                ? 'Elige un horario'
-                : grupoId > 0
-                  ? 'Elige una clase de esta sección'
-                  : 'Elige una clase para tomar lista'
-            }
-            description={
-              mostrarSelectorHorario
-                ? 'Selecciona el bloque horario de esta sección.'
-                : grupoId > 0
-                ? 'Selecciona la fecha y una clase programada de esta sección.'
-                : 'Selecciona un grupo, la fecha y una clase disponible para registrar la asistencia.'
-            }
-          />
+          grupoId === 0 ? (
+            tarjetasFiltradas.length === 0 ? (
+              <EmptyState
+                title={filtroAulas === 'tutorados' ? 'Sin aulas tutoradas' : 'Sin secciones asignadas'}
+              />
+            ) : (
+              <div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {tarjetasPagina.map((tarjeta) => (
+                    <SectionCard
+                      key={tarjeta.key}
+                      title={`Aula: ${nombreAulaCortaDocente(tarjeta.aula)}`}
+                      metaLine={
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <span className="block truncate font-medium text-gray-700">
+                            {tarjeta.curso}
+                          </span>
+                          <span className="block truncate">{tarjeta.totalEstudiantes} alumnos</span>
+                        </div>
+                      }
+                      leftAction={
+                        <button
+                          type="button"
+                          onClick={() => abrirTarjeta(tarjeta.grupos[0].grupo_id)}
+                          className="text-xs font-medium text-gray-700 hover:text-gray-900"
+                        >
+                          Tomar lista →
+                        </button>
+                      }
+                      rightAction={
+                        <button
+                          type="button"
+                          onClick={() => abrirResumenTarjeta(tarjeta.grupos[0].grupo_id)}
+                          className="text-xs font-medium text-gray-700 hover:text-gray-900"
+                        >
+                          Resumen del mes
+                        </button>
+                      }
+                    />
+                  ))}
+                </div>
+                <Pagination
+                  pagination={{
+                    total: tarjetasFiltradas.length,
+                    perPage: TARJETAS_SECCION_POR_PAGINA,
+                    currentPage: paginaVisible,
+                    lastPage: ultimaPagina,
+                    from: (paginaVisible - 1) * TARJETAS_SECCION_POR_PAGINA + 1,
+                    to: Math.min(
+                      paginaVisible * TARJETAS_SECCION_POR_PAGINA,
+                      tarjetasFiltradas.length,
+                    ),
+                  }}
+                  onPageChange={setPagina}
+                  loading={grupos.isFetching}
+                />
+              </div>
+            )
+          ) : (
+            <EmptyState
+              title={
+                mostrarSelectorHorario
+                  ? 'Elige un horario'
+                  : 'Elige una clase de esta sección'
+              }
+              description={
+                mostrarSelectorHorario
+                  ? 'Selecciona el bloque horario de esta sección.'
+                  : 'Selecciona la fecha y una clase programada de esta sección.'
+              }
+            />
+          )
         )}
       </QueryState>
     </div>
   )
 }
-
 interface EditorAsistenciaProps {
   asistencia: AsistenciaDia
 }
@@ -490,131 +628,6 @@ function ResumenMes({ grupoId }: { grupoId?: number }) {
           </div>
         </>
       </QueryState>
-    </div>
-  )
-}
-
-/** Avisos a Dirección: racha ≥ 60 días sin asistir → derivación al Director. */
-function AvisosDireccion() {
-  const queryClient = useQueryClient()
-  const [aviso, setAviso] = useState<AvisoInasistencia | null>(null)
-  const [motivo, setMotivo] = useState('')
-  const [mensaje, setMensaje] = useState('')
-
-  const avisos = useQuery({
-    queryKey: ['docente', 'asistencia-avisos'],
-    queryFn: docenteApi.asistenciaAvisos,
-  })
-
-  const derivar = useMutation({
-    mutationFn: () =>
-      docenteApi.asistenciaAvisoDerivar(
-        aviso?.aviso_id ?? 0,
-        motivo || 'Inasistencia prolongada (60 días o más)',
-      ),
-    onSuccess: () => {
-      setAviso(null)
-      setMotivo('')
-      setMensaje('Aviso derivado a Dirección. El retiro lo decide el Director.')
-      void queryClient.invalidateQueries({ queryKey: ['docente'] })
-    },
-    onError: (error) => setMensaje(apiErrorMessage(error, 'No se pudo derivar el aviso.')),
-  })
-
-  const columnas: DataTableColumn<AvisoInasistencia>[] = [
-    {
-      key: 'nombre',
-      label: 'Estudiante',
-      render: (fila) => <span className="font-medium text-gray-900">{fila.nombre_completo}</span>,
-    },
-    { key: 'aula', label: 'Aula', render: (fila) => fila.aula },
-    {
-      key: 'dias',
-      label: 'Días sin asistir',
-      numeric: true,
-      render: (fila) => <span className="tabular-nums">{fila.dias_consecutivos}</span>,
-    },
-    {
-      key: 'ultima',
-      label: 'Última asistencia',
-      render: (fila) => fila.fecha_ultima_asistencia ?? '—',
-    },
-    {
-      key: 'estado',
-      label: 'Estado',
-      render: (fila) => (
-        <Badge tone={fila.estado === 'derivada' ? 'solid' : 'neutral'}>
-          {fila.estado === 'derivada' ? `Derivado a ${fila.derivado_a ?? 'Dirección'}` : 'Pendiente'}
-        </Badge>
-      ),
-    },
-    {
-      key: 'acciones',
-      label: 'Acción',
-      render: (fila) =>
-        fila.estado === 'derivada' ? (
-          <span className="text-xs text-gray-600">En manos de Dirección</span>
-        ) : (
-          <Button variant="secondary" size="sm" onClick={() => setAviso(fila)}>
-            Derivar a Dirección
-          </Button>
-        ),
-    },
-  ]
-
-  return (
-    <div>
-      {mensaje && (
-        <div className="mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
-          {mensaje}
-        </div>
-      )}
-
-      <QueryState queries={[avisos]}>
-        <div className="contents">
-          <DataTable
-            columns={columnas}
-            rows={avisos.data ?? []}
-            rowKey={(fila) => String(fila.aviso_id)}
-            loading={avisos.isLoading}
-            emptyTitle="Sin avisos de inasistencia"
-            emptyDescription="Ningún estudiante lleva 60 días o más sin asistir."
-          />
-        </div>
-      </QueryState>
-
-      <Modal
-        open={aviso !== null}
-        title="Derivar aviso a Dirección"
-        onClose={() => setAviso(null)}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setAviso(null)}>
-              Cancelar
-            </Button>
-            <Button loading={derivar.isPending} onClick={() => derivar.mutate()}>
-              Derivar
-            </Button>
-          </>
-        }
-      >
-        <p className="mb-3 text-sm text-gray-700">
-          {aviso?.nombre_completo} lleva{' '}
-          <strong className="tabular-nums">{aviso?.dias_consecutivos}</strong> días sin asistir. El
-          aviso pasa a Dirección; el retiro del estudiante lo decide el Director.
-        </p>
-        <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="motivo-aviso">
-          Motivo (opcional)
-        </label>
-        <textarea
-          id="motivo-aviso"
-          rows={3}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
-          placeholder="Contexto que quieras dejarle a Dirección"
-          value={motivo}
-          onChange={(evento) => setMotivo(evento.target.value)}
-        />
-      </Modal>
     </div>
   )
 }

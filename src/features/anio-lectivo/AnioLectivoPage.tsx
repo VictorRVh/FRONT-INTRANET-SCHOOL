@@ -8,7 +8,6 @@ import type { CrudConfig } from '@/features/crud/types'
 import { periodoConfig } from '@/features/periodo/config'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import { HorarioPage } from '@/features/horario/HorarioPage'
 import { CalendarioAnual } from './CalendarioPage'
 import { anioLectivoConfig } from './config'
 
@@ -26,7 +25,6 @@ export function AnioLectivoPage() {
   const tabs = [
     { id: 'anios', label: 'Años' },
     { id: 'calendarizacion', label: 'Calendarización' },
-    { id: 'horario', label: 'Horario' },
   ]
   const requested = params.get('anioTab')
   const active = tabs.find((tab) => tab.id === requested) ?? tabs[0]
@@ -44,8 +42,6 @@ export function AnioLectivoPage() {
     <div>
       {active.id === 'calendarizacion' ? (
         <CalendarioAnual />
-      ) : active.id === 'horario' ? (
-        <HorarioPage />
       ) : (
         <CrudPage
           config={anioLectivoConfig}

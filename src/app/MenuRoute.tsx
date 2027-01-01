@@ -36,6 +36,21 @@ const InformesAcademicosPage = lazy(() =>
     default: m.InformesAcademicosPage,
   })),
 )
+const ConvivenciaDocentePage = lazy(() =>
+  import('@/features/docente-portal/ConvivenciaPage').then((m) => ({
+    default: m.ConvivenciaPage,
+  })),
+)
+const PlanificacionDocentePage = lazy(() =>
+  import('@/features/docente-portal/PlanificacionPage').then((m) => ({
+    default: m.PlanificacionPage,
+  })),
+)
+const HorarioDocentePage = lazy(() =>
+  import('@/features/docente-portal/HorarioDocentePage').then((m) => ({
+    default: m.HorarioDocentePage,
+  })),
+)
 
 const ADMIN_TAB_ROUTES: Record<string, string> = {
   '/usuarios': 'usuarios',
@@ -65,11 +80,27 @@ export function MenuRoute() {
   const menus = useAuthStore((state) => state.menus)
   const rolSlug = useAuthStore((state) => state.usuario?.rol?.slug)
 
-  if (isDocentePortalRoute(pathname) && rolSlug !== 'docente') return <ForbiddenPage />
+  if (
+    isDocentePortalRoute(pathname) &&
+    rolSlug !== 'docente' &&
+    !(
+      pathname === '/docente/convivencia' &&
+      (rolSlug === 'control-diario' || rolSlug === 'bienestar-estudiantil')
+    )
+  ) return <ForbiddenPage />
+
+  if (
+    pathname === '/docente/convivencia' &&
+    (rolSlug === 'control-diario' || rolSlug === 'bienestar-estudiantil')
+  ) {
+    return <ConvivenciaDocentePage />
+  }
 
   // Apartado Tutoría: se habilita por asignación de cargo (el backend valida esTutor).
   if (pathname === '/docente/tutor/enfoques-transversales') return <TutorEnfoquesPage />
   if (pathname === '/docente/informes') return <InformesAcademicosPage />
+  if (pathname === '/docente/planificacion') return <PlanificacionDocentePage />
+  if (pathname === '/docente/horario') return <HorarioDocentePage />
 
   if (pathname === '/administracion') return <AdministracionPage />
   if (pathname === '/institucion') return <InstitucionPage />

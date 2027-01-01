@@ -17,6 +17,10 @@ export const HIDDEN_ROUTES = new Set([
   '/calendarizacion',
   '/aula',
   '/seccion',
+  // Catálogos internos del horario: se gestionan desde sus modales.
+  '/bloque-horario',
+  '/dia-semana',
+  '/horario-detalle',
   // Tesorería: estos CRUD ya no se muestran; el comprobante se gestiona desde Pagos.
   '/aplicacion-pago',
   '/comprobante-pago',

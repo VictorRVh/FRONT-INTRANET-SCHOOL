@@ -58,7 +58,7 @@ export function GrillaHorario({
                     horas === 'inline' ? 'ml-2 font-normal text-gray-600' : 'block font-normal text-gray-600'
                   }
                 >
-                  {bloque.hora_inicio.slice(0, 5)}–{bloque.hora_fin.slice(0, 5)}
+                  {bloque.hora_inicio.slice(0, 5)}-{bloque.hora_fin.slice(0, 5)}
                 </span>
               </th>
               {dias.map((dia) => (

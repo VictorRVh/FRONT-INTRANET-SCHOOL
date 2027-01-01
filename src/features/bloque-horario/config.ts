@@ -40,4 +40,12 @@ export const bloqueHorarioConfig: CrudConfig = {
     { name: 'orden', label: 'Orden', type: 'number' },
     { name: 'activo', label: 'Activo', type: 'checkbox', defaultValue: true },
   ],
+  beforeSubmit: (payload) => ({
+    ...payload,
+    tipo: String(payload.tipo ?? 'sesion').trim().toLowerCase(),
+    nivel:
+      payload.nivel === null || payload.nivel === undefined || payload.nivel === ''
+        ? null
+        : String(payload.nivel).trim(),
+  }),
 }

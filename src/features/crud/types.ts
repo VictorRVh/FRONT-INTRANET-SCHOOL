@@ -83,7 +83,7 @@ export interface SelectSource {
   resource: string
   /** Campo(s) para armar la etiqueta; admite rutas anidadas como 'nivel.nombre' */
   labelField: string | string[]
-  /** Campo que se envía como valor (default 'id'). */
+  /** Campo cuyo valor se envía (default 'id'). Útil para guardar texto (ej. 'nombre'). */
   valueField?: string
   /** Tipo del valor enviado al backend (default 'number'). */
   valueType?: 'number' | 'string'
