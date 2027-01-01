@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { BloqueHorario, DiaSemana } from '@/features/shared/api'
+import { esBloqueRecreo } from './utils'
 
 interface GrillaHorarioProps {
   dias: DiaSemana[]
@@ -41,10 +42,17 @@ export function GrillaHorario({
           </tr>
         </thead>
         <tbody>
-          {bloques.map((bloque) => (
-            <tr key={bloque.id} className="border-t border-gray-100">
+          {bloques.map((bloque) => {
+            const esRecreo = esBloqueRecreo(bloque)
+            return (
+            <tr key={bloque.id} className={`border-t border-gray-100 ${esRecreo ? 'bg-gray-50' : ''}`}>
               <th className="whitespace-nowrap px-4 py-2 text-left align-top font-medium text-gray-900">
                 {bloque.nombre}
+                {esRecreo ? (
+                  <span className="ml-2 rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-600">
+                    Recreo
+                  </span>
+                ) : null}
                 <span
                   className={
                     horas === 'inline' ? 'ml-2 font-normal text-gray-600' : 'block font-normal text-gray-600'
@@ -59,7 +67,8 @@ export function GrillaHorario({
                 </td>
               ))}
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

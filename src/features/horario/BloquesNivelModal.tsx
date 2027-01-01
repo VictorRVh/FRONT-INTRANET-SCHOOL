@@ -15,6 +15,7 @@ import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import type { BloqueHorario } from '@/features/shared/api'
 import { bloquesNivelConfig } from './bloquesNivel'
 import { useBloquesNivel } from './api'
+import { etiquetaTipoBloque } from './utils'
 
 interface BloquesNivelModalProps {
   nivel: string
@@ -83,6 +84,21 @@ export function BloquesNivelModal({ nivel, onClose }: BloquesNivelModalProps) {
         <span>
           {bloque.hora_inicio ? bloque.hora_inicio.slice(0, 5) : '—'}–
           {bloque.hora_fin ? bloque.hora_fin.slice(0, 5) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      render: (bloque) => (
+        <span
+          className={
+            etiquetaTipoBloque(bloque) === 'Recreo'
+              ? 'rounded-full border border-gray-300 bg-gray-50 px-2 py-0.5 text-[11px] font-semibold text-gray-700'
+              : 'text-gray-700'
+          }
+        >
+          {etiquetaTipoBloque(bloque)}
         </span>
       ),
     },

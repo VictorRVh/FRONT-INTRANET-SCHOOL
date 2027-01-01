@@ -6,14 +6,12 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
 import { FormError } from '@/features/shared/FormError'
 import { QueryState } from '@/features/shared/QueryState'
-import { AulaSelect } from './AulaSelect'
 import { horarioApi, useApiPost } from '@/features/shared/api'
 import type { ResultadoGeneracion, Verificacion } from '@/features/shared/api'
-import { useAulasGrado } from './api'
 
 interface GenerarStepProps {
   anioId: number
-  gradoId: number
+  aulaId: number
   tipo: 'oficial' | 'provisional'
   canEdit: boolean
   onGenerated: (resultado: ResultadoGeneracion) => void
@@ -28,26 +26,23 @@ function Metrica({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: GenerarStepProps) {
-  const { query: aulasQuery, aulas, aulaActual, selectAula } = useAulasGrado(anioId, gradoId)
+export function GenerarStep({ anioId, aulaId, tipo, canEdit, onGenerated }: GenerarStepProps) {
   const [confirmarReemplazo, setConfirmarReemplazo] = useState(false)
 
   const verificacionQuery = useApiPost<Verificacion>(
     '/academico/horario/verificar',
-    { anio_lectivo_id: anioId, aula_id: aulaActual?.id },
-    { enabled: Boolean(aulaActual) },
+    { anio_lectivo_id: anioId, aula_id: aulaId },
+    { enabled: Boolean(aulaId) },
   )
 
   const generar = useMutation({
-    mutationFn: (reemplazar: boolean) => {
-      if (!aulaActual) throw new Error('Selecciona un aula.')
-      return horarioApi.generar({
+    mutationFn: (reemplazar: boolean) =>
+      horarioApi.generar({
         anio_lectivo_id: anioId,
-        aula_id: aulaActual.id,
+        aula_id: aulaId,
         tipo,
         reemplazar,
-      })
-    },
+      }),
     onSuccess: (resultado) => {
       setConfirmarReemplazo(false)
       onGenerated(resultado)
@@ -61,20 +56,9 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
 
   return (
     <>
-      <QueryState queries={[aulasQuery]}>
-        {!aulaActual ? (
-          <p className="py-8 text-center text-sm text-gray-600">
-            El grado no tiene aulas en el año lectivo seleccionado.
-          </p>
-        ) : (
-          <>
-            <div className="mb-4">
-              <AulaSelect aulas={aulas} valueId={aulaActual.id} onChange={selectAula} />
-            </div>
-
-            <QueryState queries={[verificacionQuery]}>
-              {verificacionQuery.data ? (
-                <div className="flex flex-col gap-4">
+      <QueryState queries={[verificacionQuery]}>
+        {verificacionQuery.data ? (
+          <div className="flex flex-col gap-4">
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <Metrica label="Capacidad semanal" value={`${verificacionQuery.data.capacidad} h`} />
                     <Metrica label="Horas registradas" value={`${verificacionQuery.data.total_horas} h`} />
@@ -116,11 +100,24 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
                       {
                         key: 'docente',
                         label: 'Docente',
-                        render: (curso) => (
-                          <span className={curso.docente ? 'text-gray-700' : 'text-gray-600'}>
-                            {curso.docente ?? 'Sin docente'}
-                          </span>
-                        ),
+                        render: (curso) => {
+                          if (!curso.docente) {
+                            return <span className="text-gray-600">Sin docente</span>
+                          }
+                          const carga = verificacionQuery.data?.docentes.find(
+                            (docente) => docente.docente_id === curso.docente_id,
+                          )
+                          return (
+                            <div>
+                              <span className="text-gray-700">{curso.docente}</span>
+                              {carga ? (
+                                <span className="block text-[11px] text-gray-500">
+                                  {carga.horas} h en el año · {carga.aulas ?? 0} aula(s)
+                                </span>
+                              ) : null}
+                            </div>
+                          )
+                        },
                       },
                     ]}
                     emptyTitle="Sin asignaturas"
@@ -130,7 +127,7 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-gray-600">
                       {verificacionQuery.data.completo
-                        ? 'La carga y los docentes están completos.'
+                        ? 'Listo para generar el horario.'
                         : 'Corrige los errores antes de generar el horario.'}
                     </p>
                     <Button
@@ -143,11 +140,8 @@ export function GenerarStep({ anioId, gradoId, tipo, canEdit, onGenerated }: Gen
                   </div>
 
                   {generar.error && !confirmarReemplazo ? <FormError error={generar.error} /> : null}
-                </div>
-              ) : null}
-            </QueryState>
-          </>
-        )}
+          </div>
+        ) : null}
       </QueryState>
 
       <ConfirmDialog

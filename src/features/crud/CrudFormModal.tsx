@@ -138,8 +138,13 @@ function buildPayload(config: CrudConfig, values: FormValues): Record<string, un
       payload[field.name] = null
       continue
     }
-    if (field.type === 'number' || field.source) {
+    if (field.type === 'number') {
       payload[field.name] = Number(text)
+      continue
+    }
+    if (field.source) {
+      const source = config.selectSources?.[field.source]
+      payload[field.name] = source?.valueType === 'string' ? text : Number(text)
       continue
     }
     payload[field.name] = text

@@ -1648,7 +1648,7 @@ export interface BloqueHorario {
 export interface Disponibilidad {
   id: number
   docente_id?: number
-  area_academica_id?: number
+  curso_id?: number
   dia_semana_id: number
   bloque_horario_id: number
   disponible: boolean
@@ -1658,6 +1658,15 @@ export interface SlotDisponibilidad {
   dia_semana_id: number
   bloque_horario_id: number
   disponible: boolean
+}
+
+export interface OcupacionHorario {
+  dia_semana_id: number
+  bloque_horario_id: number
+  aula_id: number
+  aula: string
+  curso?: string
+  docente?: string | null
 }
 
 export interface VerificacionCurso {
@@ -1689,11 +1698,24 @@ export interface Verificacion {
     seccion: string | null
   }
   dias_laborables: Array<{ id: number; nombre: string; orden: number }>
-  bloques: Array<{ id: number; nombre: string; hora_inicio: string; hora_fin: string }>
+  bloques: Array<{
+    id: number
+    nombre: string
+    hora_inicio: string
+    hora_fin: string
+    tipo?: string | null
+    orden?: number
+  }>
   capacidad: number
   total_horas: number
   cursos: VerificacionCurso[]
-  docentes: Array<{ docente_id: number; docente: string; horas: number; cursos: number }>
+  docentes: Array<{
+    docente_id: number
+    docente: string
+    horas: number
+    aulas?: number
+    cursos: number
+  }>
   problemas: VerificacionProblema[]
   completo: boolean
 }
@@ -1717,17 +1739,40 @@ export interface HorarioDetalleGrilla {
   observacion: string | null
 }
 
+export interface GrillaGrupo {
+  id: number
+  curso_id: number
+  curso: string
+  docente_id: number | null
+  docente: string | null
+  horas_semanales: number
+  asignadas: number
+}
+
 export interface Grilla {
   horario: HorarioResumen | null
   dias: Array<{ id: number; nombre: string; orden: number; laborable: boolean }>
-  bloques: Array<{ id: number; nombre: string; hora_inicio: string; hora_fin: string; orden: number }>
+  bloques: Array<{
+    id: number
+    nombre: string
+    hora_inicio: string
+    hora_fin: string
+    orden: number
+    tipo?: string | null
+  }>
   detalles: HorarioDetalleGrilla[]
+  grupos: GrillaGrupo[]
+}
+
+export interface PendienteMotivo {
+  tipo: string
+  cantidad: number
 }
 
 export interface ResultadoGeneracion {
   horario: HorarioResumen & { aula?: Aula; anio_lectivo?: AnioLectivoResumen }
   asignados: number
-  pendientes: Array<{ curso: string; faltan: number }>
+  pendientes: Array<{ curso: string; faltan: number; motivos?: PendienteMotivo[] }>
   resumen: Verificacion
 }
 
@@ -1763,9 +1808,9 @@ export const horarioApi = {
     fetchAll<Disponibilidad>('disponibilidad-docente', {
       fields: [{ field: 'docente_id', value: docenteId }],
     }),
-  disponibilidadAsignatura: (areaAcademicaId: number) =>
+  disponibilidadAsignatura: (cursoId: number) =>
     fetchAll<Disponibilidad>('disponibilidad-asignatura', {
-      fields: [{ field: 'area_academica_id', value: areaAcademicaId }],
+      fields: [{ field: 'curso_id', value: cursoId }],
     }),
 
   verificar: async (anioLectivoId: number, aulaId: number): Promise<Verificacion> => {
@@ -1802,6 +1847,23 @@ export const horarioApi = {
     return data.data
   },
 
+  asignar: async (payload: {
+    horario_id: number
+    grupo_id: number
+    dia_semana_id: number
+    bloque_horario_id: number
+  }): Promise<HorarioDetalleGrilla> => {
+    const { data } = await http.post<Envelope<HorarioDetalleGrilla>>(
+      '/academico/horario/asignar',
+      payload,
+    )
+    return data.data
+  },
+
+  quitar: async (detalleId: number): Promise<void> => {
+    await http.post<Envelope<null>>('/academico/horario/quitar', { detalle_id: detalleId })
+  },
+
   guardarDisponibilidadDocente: async (docenteId: number, slots: SlotDisponibilidad[]) => {
     const { data } = await http.post<Envelope<{ docente_id: number; no_disponibles: number }>>(
       '/academico/horario/disponibilidad-docente',
@@ -1811,13 +1873,13 @@ export const horarioApi = {
   },
 
   guardarDisponibilidadAsignatura: async (
-    areaAcademicaId: number,
+    cursoId: number,
     slots: SlotDisponibilidad[],
   ) => {
     const { data } = await http.post<
-      Envelope<{ area_academica_id: number; no_disponibles: number }>
+      Envelope<{ curso_id: number; no_disponibles: number }>
     >('/academico/horario/disponibilidad-asignatura', {
-      area_academica_id: areaAcademicaId,
+      curso_id: cursoId,
       slots,
     })
     return data.data

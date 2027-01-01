@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/Select'
 import { TabNavigation } from '@/components/ui/TabNavigation'
 import { useApiList } from '@/features/shared/api'
-import type { AnioLectivoResumen, DiaSemana, Grado, Nivel } from '@/features/shared/api'
+import type { AnioLectivoResumen, Aula, DiaSemana, Grado, Nivel } from '@/features/shared/api'
 import { QueryState } from '@/features/shared/QueryState'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
@@ -27,6 +27,18 @@ const PASOS = [
 type PasoId = (typeof PASOS)[number]['id']
 type TipoHorario = 'oficial' | 'provisional'
 
+const MOTIVOS_PENDIENTE: Record<string, string> = {
+  aula_ocupada: 'Aula ocupada por otro curso',
+  docente_ocupado: 'Docente ocupado en otra sección',
+  docente_no_disponible: 'Docente no disponible',
+  curso_no_disponible: 'Bloque no disponible para el curso',
+  capacidad: 'Sin bloques disponibles',
+}
+
+function etiquetaMotivo(tipo: string): string {
+  return MOTIVOS_PENDIENTE[tipo] ?? tipo
+}
+
 export function HorarioPage() {
   const queryClient = useQueryClient()
   const permisosHorario = useMenuPermissions('/horario')
@@ -41,8 +53,8 @@ export function HorarioPage() {
   const [tipo, setTipo] = useState<TipoHorario>('oficial')
   const [nivelId, setNivelId] = useState<number | null>(null)
   const [gradoId, setGradoId] = useState<number | null>(null)
+  const [aulaId, setAulaId] = useState<number | null>(null)
   const [resultado, setResultado] = useState<ResultadoGeneracion | null>(null)
-  const [aulaGeneradaId, setAulaGeneradaId] = useState<number | null>(null)
   const [bloquesOpen, setBloquesOpen] = useState(false)
 
   const aniosQuery = useApiList<AnioLectivoResumen>(
@@ -69,6 +81,20 @@ export function HorarioPage() {
   const grados = gradosQuery.data?.data ?? []
   const gradoActual = grados.find((grado) => grado.id === gradoId) ?? grados[0]
 
+  const aulasQuery = useApiList<Aula>(
+    'aula',
+    {
+      sort: 'id',
+      fields: [
+        { field: 'grado_id', value: gradoActual?.id ?? 0 },
+        { field: 'anio_lectivo_id', value: anioActual?.id ?? 0 },
+      ],
+    },
+    { enabled: puedeVer && Boolean(gradoActual) && Boolean(anioActual) },
+  )
+  const aulas = aulasQuery.data?.data ?? []
+  const aulaActual = aulas.find((aula) => aula.id === aulaId) ?? aulas[0] ?? null
+
   const dias = diasQuery.data?.data ?? []
 
   if (!puedeVer) return <ForbiddenPage />
@@ -77,12 +103,10 @@ export function HorarioPage() {
 
   function limpiarGeneracion() {
     setResultado(null)
-    setAulaGeneradaId(null)
   }
 
   function onGenerated(data: ResultadoGeneracion) {
     setResultado(data)
-    setAulaGeneradaId(data.horario.aula?.id ?? null)
     void queryClient.invalidateQueries({ queryKey: ['/academico/horario/grilla'] })
     setPaso('horario')
   }
@@ -100,14 +124,24 @@ export function HorarioPage() {
         }
       />
 
-      <QueryState queries={[aniosQuery, nivelesQuery, diasQuery, bloquesQuery, ...(nivelActual ? [gradosQuery] : [])]}>
-        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <QueryState
+        queries={[
+          aniosQuery,
+          nivelesQuery,
+          diasQuery,
+          bloquesQuery,
+          ...(nivelActual ? [gradosQuery] : []),
+          ...(gradoActual ? [aulasQuery] : []),
+        ]}
+      >
+        <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-5">
           <Select
             label="Año lectivo"
             options={anios.map((anio) => ({ value: String(anio.id), label: anio.nombre }))}
             value={anioActual ? String(anioActual.id) : ''}
             onChange={(event) => {
               setAnioId(Number(event.target.value))
+              setAulaId(null)
               limpiarGeneracion()
             }}
           />
@@ -130,6 +164,7 @@ export function HorarioPage() {
             onChange={(event) => {
               setNivelId(Number(event.target.value))
               setGradoId(null)
+              setAulaId(null)
               limpiarGeneracion()
             }}
           />
@@ -139,9 +174,23 @@ export function HorarioPage() {
             value={gradoActual ? String(gradoActual.id) : ''}
             onChange={(event) => {
               setGradoId(Number(event.target.value))
+              setAulaId(null)
               limpiarGeneracion()
             }}
             disabled={grados.length === 0}
+          />
+          <Select
+            label="Sección"
+            options={aulas.map((aula) => ({
+              value: String(aula.id),
+              label: aula.seccion?.nombre ?? aula.nombre,
+            }))}
+            value={aulaActual ? String(aulaActual.id) : ''}
+            onChange={(event) => {
+              setAulaId(Number(event.target.value))
+              limpiarGeneracion()
+            }}
+            disabled={aulas.length === 0}
           />
         </div>
 
@@ -154,6 +203,11 @@ export function HorarioPage() {
           <EmptyState
             title="Sin grados"
             description="El nivel seleccionado no tiene grados registrados."
+          />
+        ) : !aulaActual ? (
+          <EmptyState
+            title="Sin secciones"
+            description="El grado no tiene secciones (aulas) registradas en el año lectivo seleccionado."
           />
         ) : (
           <>
@@ -170,19 +224,31 @@ export function HorarioPage() {
                   Horario {resultado.horario.tipo} generado · {resultado.asignados} bloques asignados
                 </p>
                 {resultado.pendientes.length > 0 ? (
-                  <p className="mt-1">
-                    Sin cupo:{' '}
-                    {resultado.pendientes
-                      .map((pendiente) => `${pendiente.curso} (${pendiente.faltan} h)`)
-                      .join(' · ')}
-                  </p>
+                  <div className="mt-2">
+                    <p className="font-semibold text-gray-900">Cursos pendientes</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-4">
+                      {resultado.pendientes.map((pendiente) => (
+                        <li key={pendiente.curso}>
+                          <span className="font-medium text-gray-900">{pendiente.curso}</span> (
+                          {pendiente.faltan} h sin asignar)
+                          {pendiente.motivos && pendiente.motivos.length > 0
+                            ? ` · ${pendiente.motivos
+                                .map((motivo) => `${etiquetaMotivo(motivo.tipo)} (${motivo.cantidad})`)
+                                .join(', ')}`
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : null}
               </div>
             ) : null}
 
             {paso === 'disponibilidad' ? (
               <DisponibilidadStep
+                anioId={anioActual.id}
                 gradoId={gradoActual.id}
+                tipo={tipo}
                 dias={dias}
                 bloques={bloques}
                 canEdit={canEdit}
@@ -190,20 +256,21 @@ export function HorarioPage() {
               />
             ) : paso === 'generar' ? (
               <GenerarStep
+                key={`${anioActual.id}-${aulaActual.id}-${tipo}`}
                 anioId={anioActual.id}
-                gradoId={gradoActual.id}
+                aulaId={aulaActual.id}
                 tipo={tipo}
                 canEdit={canCreate}
                 onGenerated={onGenerated}
               />
             ) : (
               <HorarioStep
-                key={`${anioActual.id}-${gradoActual.id}-${tipo}`}
+                key={`${anioActual.id}-${aulaActual.id}-${tipo}`}
                 anioId={anioActual.id}
                 anioNombre={anioActual.nombre}
-                gradoId={gradoActual.id}
+                aula={aulaActual}
                 tipo={tipo}
-                initialAulaId={aulaGeneradaId}
+                canEdit={canEdit}
               />
             )}
 

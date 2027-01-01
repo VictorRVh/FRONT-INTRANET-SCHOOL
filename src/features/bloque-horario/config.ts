@@ -18,12 +18,25 @@ export const bloqueHorarioConfig: CrudConfig = {
     { key: 'orden', label: 'Orden' },
     { key: 'activo', label: 'Activo', kind: 'boolean', booleanLabels: ['No', 'Sí'] },
   ],
+  selectSources: {
+    niveles: { resource: 'nivel', labelField: 'nombre', valueField: 'nombre', valueType: 'string', sort: 'orden' },
+  },
   fields: [
     { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 50 },
     { name: 'hora_inicio', label: 'Hora de inicio', type: 'text', required: true, maxLength: 8, placeholder: '08:00' },
     { name: 'hora_fin', label: 'Hora de fin', type: 'text', required: true, maxLength: 8, placeholder: '08:45' },
-    { name: 'nivel', label: 'Nivel', type: 'text', maxLength: 20, placeholder: 'ej. primaria' },
-    { name: 'tipo', label: 'Tipo', type: 'text', maxLength: 20, placeholder: 'ej. clase' },
+    { name: 'nivel', label: 'Nivel', type: 'select', source: 'niveles' },
+    {
+      name: 'tipo',
+      label: 'Tipo',
+      type: 'select',
+      required: true,
+      defaultValue: 'sesion',
+      options: [
+        { value: 'sesion', label: 'Sesión' },
+        { value: 'recreo', label: 'Recreo' },
+      ],
+    },
     { name: 'orden', label: 'Orden', type: 'number' },
     { name: 'activo', label: 'Activo', type: 'checkbox', defaultValue: true },
   ],
