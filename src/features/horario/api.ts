@@ -23,8 +23,8 @@ function normalizar(valor: string | null | undefined): string {
 }
 
 /**
- * Bloques del nivel con respaldo a los generales (sin nivel).
- * El backend aplica la misma regla al generar el horario y devolver la grilla.
+ * Bloques propios del nivel. Cada nivel administra sus propios bloques y no
+ * se usan bloques generales ni de otro nivel.
  */
 export function useBloquesNivel(nivel: string | null | undefined, enabled = true) {
   const query = useApiList<BloqueHorario>('bloque-horario', { sort: 'orden' }, { enabled })
@@ -33,21 +33,10 @@ export function useBloquesNivel(nivel: string | null | undefined, enabled = true
   const nivelNormalizado = normalizar(nivel)
   const delNivel = (bloque: BloqueHorario) =>
     nivelNormalizado !== '' && normalizar(bloque.nivel) === nivelNormalizado
-  const esGeneral = (bloque: BloqueHorario) => normalizar(bloque.nivel) === ''
   const estaActivo = (bloque: BloqueHorario) => bloque.activo !== false
 
   const propios = todos.filter(delNivel)
-  const generales = todos.filter(esGeneral)
+  const bloques = propios.filter(estaActivo)
 
-  const propiosActivos = propios.filter(estaActivo)
-  const generalesActivos = generales.filter(estaActivo)
-
-  const bloques =
-    propiosActivos.length > 0
-      ? propiosActivos
-      : generalesActivos.length > 0
-        ? generalesActivos
-        : todos.filter(estaActivo)
-
-  return { query, propios, generales, bloques }
+  return { query, propios, bloques }
 }

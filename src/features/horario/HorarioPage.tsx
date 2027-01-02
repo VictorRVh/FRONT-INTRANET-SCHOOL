@@ -11,7 +11,7 @@ import type { AnioLectivoResumen, Aula, DiaSemana, Grado, Nivel } from '@/featur
 import { QueryState } from '@/features/shared/QueryState'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import { ForbiddenPage } from '@/pages/ForbiddenPage'
-import type { ResultadoGeneracion } from '@/features/shared/api'
+import type { ResultadoGeneracion, ResultadoGeneracionConjunta } from '@/features/shared/api'
 import { BloquesNivelModal } from './BloquesNivelModal'
 import { DiasSemanaModal } from './DiasSemanaModal'
 import { DisponibilidadStep } from './DisponibilidadStep'
@@ -55,7 +55,9 @@ export function HorarioPage() {
   const [nivelId, setNivelId] = useState<number | null>(null)
   const [gradoId, setGradoId] = useState<number | null>(null)
   const [aulaId, setAulaId] = useState<number | null>(null)
-  const [resultado, setResultado] = useState<ResultadoGeneracion | null>(null)
+  const [resultado, setResultado] = useState<
+    ResultadoGeneracion | ResultadoGeneracionConjunta | null
+  >(null)
   const [bloquesOpen, setBloquesOpen] = useState(false)
   const [diasOpen, setDiasOpen] = useState(false)
 
@@ -107,7 +109,7 @@ export function HorarioPage() {
     setResultado(null)
   }
 
-  function onGenerated(data: ResultadoGeneracion) {
+  function onGenerated(data: ResultadoGeneracion | ResultadoGeneracionConjunta) {
     setResultado(data)
     void queryClient.invalidateQueries({ queryKey: ['/academico/horario/grilla'] })
     setPaso('horario')
@@ -216,6 +218,18 @@ export function HorarioPage() {
             title="Sin secciones"
             description="El grado no tiene secciones (aulas) registradas en el año lectivo seleccionado."
           />
+        ) : bloques.length === 0 ? (
+          <EmptyState
+            title="Sin bloques del nivel"
+            description={`El nivel ${nivelActual?.nombre ?? ''} aún no tiene bloques de horario activos. Crea los bloques del nivel para configurar y generar el horario.`}
+            action={
+              nivelActual && (permisosBloques?.ver || canEdit || canCreate) ? (
+                <Button variant="secondary" onClick={() => setBloquesOpen(true)}>
+                  <Clock size={16} /> Gestionar bloques
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <>
             <TabNavigation
@@ -227,15 +241,24 @@ export function HorarioPage() {
 
             {paso === 'horario' && resultado ? (
               <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-4 text-xs text-gray-700">
-                <p className="font-semibold text-gray-900">
-                  Horario {resultado.horario.tipo} generado · {resultado.asignados} bloques asignados
-                </p>
+                {'horarios' in resultado ? (
+                  <p className="font-semibold text-gray-900">
+                    Generación conjunta por {resultado.alcance} ({resultado.objetivo.nombre}) ·{' '}
+                    {resultado.asignados} bloques en {resultado.total_aulas} secciones
+                  </p>
+                ) : (
+                  <p className="font-semibold text-gray-900">
+                    Horario {resultado.horario.tipo} generado · {resultado.asignados} bloques
+                    asignados
+                  </p>
+                )}
                 {resultado.pendientes.length > 0 ? (
                   <div className="mt-2">
                     <p className="font-semibold text-gray-900">Cursos pendientes</p>
                     <ul className="mt-1 list-disc space-y-1 pl-4">
-                      {resultado.pendientes.map((pendiente) => (
-                        <li key={pendiente.curso}>
+                      {resultado.pendientes.map((pendiente, index) => (
+                        <li key={`${pendiente.aula_id ?? 'seccion'}-${pendiente.curso}-${index}`}>
+                          {pendiente.aula ? `${pendiente.aula} · ` : null}
                           <span className="font-medium text-gray-900">{pendiente.curso}</span> (
                           {pendiente.faltan} h sin asignar)
                           {pendiente.motivos && pendiente.motivos.length > 0
@@ -266,6 +289,10 @@ export function HorarioPage() {
                 key={`${anioActual.id}-${aulaActual.id}-${tipo}`}
                 anioId={anioActual.id}
                 aulaId={aulaActual.id}
+                gradoId={gradoActual.id}
+                gradoNombre={gradoActual.nombre}
+                nivelId={nivelActual?.id ?? 0}
+                nivelNombre={nivelActual?.nombre ?? ''}
                 tipo={tipo}
                 canEdit={canCreate}
                 onGenerated={onGenerated}

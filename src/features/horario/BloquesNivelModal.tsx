@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Copy, Pencil, Plus, Trash } from '@phosphor-icons/react'
+import { Pencil, Plus, Trash } from '@phosphor-icons/react'
 import { ActionButton } from '@/components/ui/ActionButton'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -9,9 +9,8 @@ import type { DataTableColumn } from '@/components/ui/DataTable'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { CrudFormModal } from '@/features/crud/CrudFormModal'
-import { FormError } from '@/features/shared/FormError'
 import { QueryState } from '@/features/shared/QueryState'
-import { deleteOne, storeOne } from '@/features/shared/api'
+import { deleteOne } from '@/features/shared/api'
 import { useMenuPermissions } from '@/features/shared/useMenuPermissions'
 import type { BloqueHorario, Nivel } from '@/features/shared/api'
 import { bloquesNivelConfig } from './bloquesNivel'
@@ -31,7 +30,7 @@ export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModal
   const permisosHorario = useMenuPermissions('/horario')
   const permisos = permisosBloque ?? permisosHorario
   const [nivelSeleccionado, setNivelSeleccionado] = useState(nivel)
-  const { query, propios, generales } = useBloquesNivel(nivelSeleccionado)
+  const { query, propios } = useBloquesNivel(nivelSeleccionado)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
   const [deleting, setDeleting] = useState<BloqueHorario | null>(null)
@@ -41,23 +40,6 @@ export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModal
     void queryClient.invalidateQueries({ queryKey: ['horario', 'bloques'] })
     void queryClient.invalidateQueries({ queryKey: ['bloque-horario'] })
   }
-
-  const copiar = useMutation({
-    mutationFn: async () => {
-      for (const bloque of generales) {
-        await storeOne('bloque-horario', {
-          nombre: bloque.nombre,
-          hora_inicio: bloque.hora_inicio,
-          hora_fin: bloque.hora_fin,
-          tipo: bloque.tipo,
-          orden: bloque.orden,
-          activo: bloque.activo ?? true,
-          nivel: nivelSeleccionado,
-        })
-      }
-    },
-    onSuccess: invalidar,
-  })
 
   const eliminar = useMutation({
     mutationFn: (id: number) => deleteOne('bloque-horario', id),
@@ -146,8 +128,6 @@ export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModal
     )
   }
 
-  const puedeCopiar = propios.length === 0 && generales.length > 0
-
   return (
     <Modal
       open
@@ -171,22 +151,10 @@ export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModal
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-gray-600">
             {propios.length === 0
-              ? generales.length > 0
-                ? 'Este nivel aún no tiene bloques propios; se usan los generales.'
-                : 'Este nivel aún no tiene bloques propios.'
+              ? `Este nivel aún no tiene bloques propios de ${nivelSeleccionado}.`
               : `${propios.length} bloque${propios.length === 1 ? '' : 's'} de ${nivelSeleccionado}.`}
           </p>
           <div className="flex items-center gap-2">
-            {puedeCopiar && permisos?.crear ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => copiar.mutate()}
-                loading={copiar.isPending}
-              >
-                <Copy size={14} /> Copiar generales
-              </Button>
-            ) : null}
             {permisos?.crear ? (
               <Button size="sm" onClick={() => abrirFormulario(null)}>
                 <Plus size={14} weight="bold" /> Nuevo
@@ -195,8 +163,6 @@ export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModal
           </div>
         </div>
 
-        {copiar.error ? <FormError error={copiar.error} /> : null}
-
         <QueryState queries={[query]}>
           <DataTable
             columns={columns}
@@ -204,11 +170,7 @@ export function BloquesNivelModal({ nivel, niveles, onClose }: BloquesNivelModal
             rowKey={(bloque) => bloque.id}
             minWidthClassName="min-w-0"
             emptyTitle="Sin bloques del nivel"
-            emptyDescription={
-              generales.length > 0
-                ? 'Copia los bloques generales y edítalos para este nivel.'
-                : 'Crea el primer bloque de este nivel.'
-            }
+            emptyDescription="Usa el botón Nuevo para crear el primer bloque de este nivel."
             rowActions={
               permisos?.editar || permisos?.eliminar
                 ? (bloque) => (

@@ -25,7 +25,7 @@ export const bloqueHorarioConfig: CrudConfig = {
     { name: 'nombre', label: 'Nombre', type: 'text', required: true, maxLength: 50 },
     { name: 'hora_inicio', label: 'Hora de inicio', type: 'text', required: true, maxLength: 8, placeholder: '08:00' },
     { name: 'hora_fin', label: 'Hora de fin', type: 'text', required: true, maxLength: 8, placeholder: '08:45' },
-    { name: 'nivel', label: 'Nivel', type: 'select', source: 'niveles' },
+    { name: 'nivel', label: 'Nivel', type: 'select', source: 'niveles', required: true },
     {
       name: 'tipo',
       label: 'Tipo',
@@ -43,9 +43,6 @@ export const bloqueHorarioConfig: CrudConfig = {
   beforeSubmit: (payload) => ({
     ...payload,
     tipo: String(payload.tipo ?? 'sesion').trim().toLowerCase(),
-    nivel:
-      payload.nivel === null || payload.nivel === undefined || payload.nivel === ''
-        ? null
-        : String(payload.nivel).trim(),
+    nivel: String(payload.nivel ?? '').trim(),
   }),
 }

@@ -1781,11 +1781,70 @@ export interface PendienteMotivo {
   cantidad: number
 }
 
+export interface VerificacionConjuntaAula {
+  aula_id: number
+  aula: string
+  grado: string | null
+  nivel: string | null
+  seccion: string | null
+  capacidad: number
+  total_horas: number
+  asignaturas: number
+  docentes: number
+  completo: boolean
+  problemas: VerificacionProblema[]
+}
+
+export interface VerificacionConjunta {
+  alcance: 'grado' | 'nivel'
+  objetivo: { tipo: string; id: number; nombre: string }
+  aulas: VerificacionConjuntaAula[]
+  dias_laborables: Array<{ id: number; nombre: string; orden: number }>
+  capacidad: number
+  total_horas: number
+  asignaturas: number
+  docentes: Array<{
+    docente_id: number
+    docente: string
+    horas: number
+    aulas?: number
+    cursos: number
+  }>
+  problemas: VerificacionProblema[]
+  completo: boolean
+}
+
+export interface PendienteGeneracion {
+  curso: string
+  faltan: number
+  motivos?: PendienteMotivo[]
+  aula_id?: number
+  aula?: string
+}
+
 export interface ResultadoGeneracion {
   horario: HorarioResumen & { aula?: Aula; anio_lectivo?: AnioLectivoResumen }
   asignados: number
-  pendientes: Array<{ curso: string; faltan: number; motivos?: PendienteMotivo[] }>
+  pendientes: PendienteGeneracion[]
   resumen: Verificacion
+}
+
+export interface ResultadoGeneracionConjunta {
+  alcance: 'grado' | 'nivel'
+  objetivo: { tipo: string; id: number; nombre: string }
+  tipo: string
+  total_aulas: number
+  asignados: number
+  horarios: Array<{
+    aula_id: number
+    aula: string
+    seccion: string | null
+    grado: string | null
+    horario: HorarioResumen
+    asignados: number
+    pendientes: PendienteGeneracion[]
+  }>
+  pendientes: PendienteGeneracion[]
 }
 
 export const horarioApi = {
@@ -1841,6 +1900,32 @@ export const horarioApi = {
   }): Promise<ResultadoGeneracion> => {
     const { data } = await http.post<Envelope<ResultadoGeneracion>>(
       '/academico/horario/generar',
+      payload,
+    )
+    return data.data
+  },
+
+  verificarConjunto: async (payload: {
+    anio_lectivo_id: number
+    grado_id?: number
+    nivel_id?: number
+  }): Promise<VerificacionConjunta> => {
+    const { data } = await http.post<Envelope<VerificacionConjunta>>(
+      '/academico/horario/verificar-conjunto',
+      payload,
+    )
+    return data.data
+  },
+
+  generarConjunto: async (payload: {
+    anio_lectivo_id: number
+    grado_id?: number
+    nivel_id?: number
+    tipo: 'oficial' | 'provisional'
+    reemplazar?: boolean
+  }): Promise<ResultadoGeneracionConjunta> => {
+    const { data } = await http.post<Envelope<ResultadoGeneracionConjunta>>(
+      '/academico/horario/generar-conjunto',
       payload,
     )
     return data.data
